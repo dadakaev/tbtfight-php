@@ -55,7 +55,7 @@ const PRODUCTS = [
     category: 'apparel',
     name: 'TBT Kids T-Shirt',
     subtitle: 'Kinder 4–13 Jahre',
-    desc: 'Robustes Team-Shirt für die Kindergruppe — ideal für das tägliche Training.',
+    desc: 'Robustes Team-Shirt für die Kindergruppe, ideal für das tägliche Training.',
     price: 2500,
     sizes: ['116', '128', '140', '152', '164'],
     code: 'KT',
@@ -118,7 +118,6 @@ function renderProducts() {
   root.innerHTML = list.map((p) => `
     <article class="product-card">
       <div class="product-visual">
-        ${p.badge ? `<span class="product-badge ${p.badgeType}">${p.badge}</span>` : ''}
         <strong>${p.code}</strong>
         <span>${p.subtitle}</span>
       </div>
