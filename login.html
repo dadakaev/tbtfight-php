@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Anmelden | TBT Fight Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#111214" stroke="#D91E2A" stroke-width="2.5" />
+            <path d="M16 18H48L44 43L32 51L20 43L16 18Z" fill="#1B1D22" stroke="#FAF9F7" stroke-width="2" />
+            <text x="32" y="38" text-anchor="middle" fill="#FAF9F7" font-family="Barlow Condensed, Arial, sans-serif" font-weight="900" font-size="18">TBT</text>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>TBT FIGHT CLUB</strong>
+          <span data-i18n="brand.authSub">Mitglieder &amp; QR Check-In</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="/" data-i18n="nav.home">← Startseite</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section" style="min-height: calc(100vh - 140px); display: flex; align-items: center;">
+    <div class="container" style="max-width: 480px;">
+      <div class="card" style="padding: 32px;">
+        <span class="eyebrow" data-i18n="login.eyebrow">TBT Kabinett</span>
+        <h2 id="form-title">Anmelden</h2>
+        <p class="small muted" id="form-sub">Melde dich mit Passwort oder deinem einmaligen Einladungscode an.</p>
+
+        <div class="filter-bar" style="margin: 10px 0 6px; flex-wrap: wrap;">
+          <button class="filter-btn active" type="button" id="tab-login">Login</button>
+          <button class="filter-btn" type="button" id="tab-invite">Einladungscode</button>
+          <button class="filter-btn" type="button" id="tab-signup">Registrieren</button>
+        </div>
+
+        <form id="auth-form" style="display: grid; gap: 14px; margin-top: 8px;">
+          <div id="invite-wrap" style="display: none;">
+            <label class="small muted" for="inviteCode">Einladungscode (einmalig nutzbar)</label>
+            <input id="inviteCode" type="text" placeholder="TBT-XXXX" autocomplete="one-time-code" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);text-transform:uppercase;letter-spacing:0.16em;font-weight:700;" />
+          </div>
+          <div id="name-wrap" style="display: none;">
+            <label class="small muted" for="fullName">Vollständiger Name</label>
+            <input id="fullName" type="text" placeholder="z. B. Adam Magomedov" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+          </div>
+          <div id="phone-wrap" style="display: none;">
+            <label class="small muted" for="phone">Telefon / WhatsApp (optional)</label>
+            <input id="phone" type="tel" placeholder="+43 676 ..." style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+          </div>
+          <div id="email-wrap">
+            <label class="small muted" for="email">E-Mail</label>
+            <input id="email" type="email" required placeholder="name@email.at" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+          </div>
+          <div id="password-wrap">
+            <label class="small muted" for="password">Passwort</label>
+            <input id="password" type="password" required minlength="6" placeholder="Mindestens 6 Zeichen" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+          </div>
+
+          <div id="auth-error" style="display:none;padding:10px 12px;border-radius:10px;background:rgba(217,30,42,0.16);border:1px solid rgba(217,30,42,0.45);color:#ff9ea4;font-size:0.88rem;"></div>
+
+          <button class="btn btn-red full" type="submit" id="submit-btn">Anmelden</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/assets/i18n.js"></script>
+  <script src="/assets/auth.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const nextUrl = params.get('next');
+    let mode = params.get('mode') === 'invite' ? 'invite' : 'login';
+
+    const tabLogin = document.getElementById('tab-login');
+    const tabInvite = document.getElementById('tab-invite');
+    const tabSignup = document.getElementById('tab-signup');
+    const inviteWrap = document.getElementById('invite-wrap');
+    const nameWrap = document.getElementById('name-wrap');
+    const phoneWrap = document.getElementById('phone-wrap');
+    const emailWrap = document.getElementById('email-wrap');
+    const passwordWrap = document.getElementById('password-wrap');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const inviteInput = document.getElementById('inviteCode');
+    const formTitle = document.getElementById('form-title');
+    const formSub = document.getElementById('form-sub');
+    const submitBtn = document.getElementById('submit-btn');
+    const errBox = document.getElementById('auth-error');
+
+    function setMode(next) {
+      mode = next;
+      const isLogin = mode === 'login';
+      const isInvite = mode === 'invite';
+      const isSignup = mode === 'signup';
+
+      tabLogin.classList.toggle('active', isLogin);
+      tabInvite.classList.toggle('active', isInvite);
+      tabSignup.classList.toggle('active', isSignup);
+
+      inviteWrap.style.display = isInvite ? 'block' : 'none';
+      nameWrap.style.display = isSignup ? 'block' : 'none';
+      phoneWrap.style.display = isSignup ? 'block' : 'none';
+      emailWrap.style.display = isInvite ? 'none' : 'block';
+      passwordWrap.style.display = isInvite ? 'none' : 'block';
+
+      inviteInput.required = isInvite;
+      emailInput.required = !isInvite;
+      passwordInput.required = !isInvite;
+
+      if (isInvite) {
+        formTitle.textContent = 'Einladung einlösen';
+        formSub.textContent = 'Gib deinen persönlichen Code vom Gym ein. Nach einmaliger Nutzung wird er automatisch deaktiviert.';
+        submitBtn.textContent = 'Beitreten →';
+      } else if (isSignup) {
+        formTitle.textContent = 'Konto erstellen';
+        formSub.textContent = 'Registriere dich mit E-Mail und Passwort für dein Trainingskabinett.';
+        submitBtn.textContent = 'Registrieren';
+      } else {
+        formTitle.textContent = 'Anmelden';
+        formSub.textContent = 'Melde dich an, um per QR-Code einzuchecken und deine Trainings zu verfolgen.';
+        submitBtn.textContent = 'Anmelden';
+      }
+      errBox.style.display = 'none';
+    }
+
+    tabLogin.addEventListener('click', () => setMode('login'));
+    tabInvite.addEventListener('click', () => setMode('invite'));
+    tabSignup.addEventListener('click', () => setMode('signup'));
+    setMode(mode);
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errBox.style.display = 'none';
+      submitBtn.disabled = true;
+      const orig = submitBtn.textContent;
+      submitBtn.textContent = 'Bitte warten…';
+
+      try {
+        if (mode === 'invite') {
+          await window.TBTAuth.claimInviteCode(inviteInput.value);
+        } else if (mode === 'signup') {
+          await window.TBTAuth.signUp(
+            document.getElementById('fullName').value,
+            emailInput.value,
+            passwordInput.value,
+            document.getElementById('phone').value
+          );
+        } else {
+          await window.TBTAuth.signIn(emailInput.value, passwordInput.value);
+        }
+
+        if (nextUrl && nextUrl.startsWith('/')) {
+          window.location.href = nextUrl;
+          return;
+        }
+
+        const meRes = await window.TBTAuth.apiFetch('/api/me');
+        const me = await meRes.json().catch(() => ({}));
+        const role = me.profile?.role;
+        if (['owner', 'coach', 'trainer', 'developer'].includes(role)) {
+          window.location.href = '/admin';
+        } else {
+          window.location.href = '/dashboard';
+        }
+      } catch (err) {
+        errBox.textContent = err.message || 'Fehler bei der Anmeldung.';
+        errBox.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = orig;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Check-In | TBT Fight Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/dashboard">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#111214" stroke="#D91E2A" stroke-width="2.5" />
+            <path d="M16 18H48L44 43L32 51L20 43L16 18Z" fill="#1B1D22" stroke="#FAF9F7" stroke-width="2" />
+            <text x="32" y="38" text-anchor="middle" fill="#FAF9F7" font-family="Barlow Condensed, Arial, sans-serif" font-weight="900" font-size="18">TBT</text>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>TBT FIGHT CLUB</strong>
+          <span>QR Check-In</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="/dashboard" data-i18n="nav.dashboard">Mein Kabinett</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section" style="min-height: calc(100vh - 140px); display: flex; align-items: center;">
+    <div class="container" style="max-width: 480px;">
+      <div class="card" style="text-align: center; padding: 36px 28px; align-items: center;" id="scan-card">
+        <div id="scan-icon" style="font-size: 3.6rem; line-height: 1;">⏳</div>
+        <h2 id="scan-title" data-i18n="scan.checking">Check-In wird geprüft…</h2>
+        <p class="muted" id="scan-sub" data-i18n="scan.wait">Einen kurzen Moment bitte.</p>
+        <div id="scan-extra" style="display:none; padding: 12px 18px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border-strong); margin-top: 8px; width: 100%;"></div>
+        <div style="display:flex; gap:10px; margin-top: 14px; width: 100%; justify-content: center; flex-wrap: wrap;">
+          <a class="btn btn-red" href="/dashboard" data-i18n="scan.toDash">Zu meinen Trainings</a>
+          <a class="btn btn-ghost" href="/" data-i18n="scan.toHome">Startseite</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/assets/i18n.js"></script>
+  <script src="/assets/auth.js"></script>
+  <script>
+    async function run() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('t');
+      const iconEl = document.getElementById('scan-icon');
+      const titleEl = document.getElementById('scan-title');
+      const subEl = document.getElementById('scan-sub');
+      const extraEl = document.getElementById('scan-extra');
+
+      if (!token) {
+        iconEl.textContent = '📷';
+        titleEl.textContent = window.TBTI18n.t('scan.noTokenTitle');
+        subEl.textContent = window.TBTI18n.t('scan.noTokenSub');
+        return;
+      }
+
+      if (!window.TBTAuth.getAccessToken()) {
+        window.location.href = `/login?next=${encodeURIComponent('/scan?t=' + encodeURIComponent(token))}`;
+        return;
+      }
+
+      const r = await window.TBTAuth.apiFetch('/api/checkin', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      });
+
+      if (r.status === 401) {
+        window.location.href = `/login?next=${encodeURIComponent('/scan?t=' + encodeURIComponent(token))}`;
+        return;
+      }
+
+      const data = await r.json().catch(() => ({}));
+      if (data.status === 'success') {
+        iconEl.textContent = '✅';
+        titleEl.textContent = window.TBTI18n.t('scan.okTitle');
+        titleEl.style.color = '#4ade80';
+        subEl.textContent = `${data.sessionName} · ${window.TBTAuth.fmtDateTime(data.startsAt)}`;
+        extraEl.style.display = 'block';
+        extraEl.innerHTML = `<span class="small muted">${window.TBTI18n.t('scan.totalText')}</span><div class="price-big" style="margin-top:4px;color:var(--gold-light);">${data.totalCheckins}</div>`;
+      } else if (data.status === 'already') {
+        iconEl.textContent = '👍';
+        titleEl.textContent = window.TBTI18n.t('scan.alreadyTitle');
+        subEl.textContent = window.TBTI18n.t('scan.alreadySub', { name: data.sessionName });
+      } else {
+        iconEl.textContent = '⚠️';
+        titleEl.textContent = window.TBTI18n.t('scan.expiredTitle');
+        titleEl.style.color = '#ff6b74';
+        subEl.textContent = data.error || window.TBTI18n.t('scan.expiredSub');
+      }
+    }
+    run();
+  </script>
+</body>
+</html>

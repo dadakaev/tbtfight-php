@@ -1,0 +1,17 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to sensitive files and internal library
+    RewriteRule ^(\.env|config\.php|lib/) - [F,L]
+
+    # Pass Authorization header through to PHP (needed on FastCGI / PHP-FPM)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Serve existing static assets directly
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule \.(css|js|svg|png|jpg|jpeg|webp|ico|woff2?|json)$ - [L]
+
+    # Route everything else through index.php
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>

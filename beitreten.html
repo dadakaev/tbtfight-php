@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beitreten | TBT Fight Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#111214" stroke="#D91E2A" stroke-width="2.5" />
+            <path d="M16 18H48L44 43L32 51L20 43L16 18Z" fill="#1B1D22" stroke="#FAF9F7" stroke-width="2" />
+            <text x="32" y="38" text-anchor="middle" fill="#FAF9F7" font-family="Barlow Condensed, Arial, sans-serif" font-weight="900" font-size="18">TBT</text>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>TBT FIGHT CLUB</strong>
+          <span>Mitglieder-Zugang</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="/login">Passwort-Login</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section" style="min-height: calc(100vh - 140px); display: flex; align-items: center;">
+    <div class="container" style="max-width: 440px;">
+      <div class="card" style="padding: 32px;">
+        <span class="eyebrow">Einmal-Einladung</span>
+        <h2>Beitreten</h2>
+        <p class="small muted">Gib deinen persönlichen Code ein. Nach dem ersten Login wird der Code automatisch deaktiviert.</p>
+
+        <form id="invite-form" style="display: grid; gap: 14px; margin-top: 16px;">
+          <div>
+            <label class="small muted" for="code">Zugangscode</label>
+            <input id="code" type="text" required placeholder="TBT-XXXX" autocomplete="one-time-code" style="width:100%;margin-top:6px;padding:14px 16px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);text-transform:uppercase;letter-spacing:0.18em;font-size:1.1rem;font-weight:700;" />
+          </div>
+          <div id="err" style="display:none;padding:10px 12px;border-radius:10px;background:rgba(217,30,42,0.16);border:1px solid rgba(217,30,42,0.45);color:#ff9ea4;font-size:0.88rem;"></div>
+          <button class="btn btn-red full" type="submit" id="submit-btn">Einloggen →</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/assets/auth.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const codeInput = document.getElementById('code');
+    const errBox = document.getElementById('err');
+    const submitBtn = document.getElementById('submit-btn');
+
+    async function redeem(rawCode) {
+      const target = String(rawCode || '').trim().toUpperCase();
+      if (!target) return;
+      errBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Wird geprüft…';
+      try {
+        await window.TBTAuth.claimInviteCode(target);
+        window.location.href = '/dashboard';
+      } catch (err) {
+        errBox.textContent = err.message || 'Ungültiger oder bereits benutzter Code.';
+        errBox.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Einloggen →';
+      }
+    }
+
+    document.getElementById('invite-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      redeem(codeInput.value);
+    });
+
+    const initialCode = params.get('c');
+    if (initialCode) {
+      codeInput.value = initialCode.toUpperCase();
+      redeem(initialCode);
+    }
+  </script>
+</body>
+</html>
