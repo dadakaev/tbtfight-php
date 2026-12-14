@@ -1000,3 +1000,13 @@ html, body {
     justify-content: center;
   }
 }
+
+/* Center variant text inside product card dropdown */
+.product-controls select {
+  text-align: center;
+  text-align-last: center;
+  -moz-text-align-last: center;
+}
+.product-controls select option {
+  text-align: center;
+}
