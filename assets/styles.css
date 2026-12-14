@@ -1039,3 +1039,65 @@ html, body {
     gap: 24px 16px !important;
   }
 }
+
+/* === Fix subpage header overlap (/login, /dashboard, /admin) === */
+.brand-badge {
+  display: none !important;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-decoration: none;
+}
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+.brand-copy strong {
+  white-space: nowrap;
+}
+.brand-copy > span:not(.brand-tag) {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 768px) {
+  .brand-copy > span:not(.brand-tag) {
+    display: none !important;
+  }
+  .header-actions .btn-sm {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  /* Clean single-row tabs inside cards (e.g. /login) */
+  .card .filter-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .card .filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .card .filter-bar .filter-btn {
+    flex: 1 0 auto;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    min-height: 36px;
+    text-align: center;
+  }
+  .card {
+    padding: 22px 18px !important;
+  }
+}
