@@ -897,3 +897,53 @@ html, body {
     padding: 10px 8px;
   }
 }
+
+/* === Header & Component Refinements === */
+.brand-tag { display: none !important; }
+.lang-switch { display: none !important; }
+
+/* Exact concentric border-radius on product cards: 28px - 16px = 12px */
+.product-card {
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+.product-visual {
+  border-radius: calc(var(--radius-lg) - 16px);
+}
+.product-controls select,
+.product-controls .btn {
+  border-radius: calc(var(--radius-lg) - 16px);
+}
+
+/* Unsere Programme: keep 3 cards in ONE horizontally scrollable row */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (max-width: 900px) {
+  #training .grid-3 {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 14px;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+  }
+  #training .grid-3::-webkit-scrollbar {
+    display: none;
+  }
+  #training .grid-3 .prog-card {
+    flex: 0 0 80%;
+    max-width: 320px;
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 768px) {
+  .hero-header {
+    margin-bottom: 10px;
+  }
+}
