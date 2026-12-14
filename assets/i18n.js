@@ -405,7 +405,10 @@ window.TBTI18n = (function () {
   };
 
   function getLang() {
-  try { localStorage.setItem(LANG_KEY, 'de'); } catch {}
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === 'ru' || saved === 'de') return saved;
+  } catch {}
   return 'de';
 }
 
@@ -433,7 +436,8 @@ window.TBTI18n = (function () {
   }
 
   function setLang(lang) {
-    current = 'de'; lang = 'de';
+    if (lang !== 'de' && lang !== 'ru') return;
+  current = lang;
     try { localStorage.setItem(LANG_KEY, lang); } catch {}
     applyDOM();
     listeners.forEach((fn) => fn(current));

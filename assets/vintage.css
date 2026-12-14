@@ -635,3 +635,177 @@ h1, h2, h3, h4, .section-head h2 {
   line-height: 1.5 !important;
   margin: 0 !important;
 }
+
+/* === CHAMPIONSHIP-BELT HEADER WITH SPARTAN HELMET BUCKLE === */
+.site-header--belt {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  overflow: visible !important;
+  background:
+    radial-gradient(circle at 12px 10px, rgba(232,222,200,0.28) 2px, transparent 3px),
+    radial-gradient(circle at 12px calc(100% - 10px), rgba(232,222,200,0.22) 2px, transparent 3px),
+    radial-gradient(circle at calc(100% - 12px) 10px, rgba(232,222,200,0.28) 2px, transparent 3px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 10px), rgba(232,222,200,0.22) 2px, transparent 3px),
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #343330 0%, #1E1E1E 55%, #141312 100%) !important;
+  border-top: 2px solid #5C4F3C;
+  border-bottom: 3px solid #0E0D0C !important;
+}
+
+.header-belt-grid {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr !important;
+  align-items: center !important;
+  height: 62px !important;
+  gap: 8px !important;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.header-belt-grid .header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.header-belt-buckle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 105;
+  padding: 6px 14px 8px;
+  margin-bottom: -18px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #282725 0%, #181715 100%);
+  border: 2px solid #8C7A5B;
+  border-top: none;
+  border-bottom-left-radius: 50% 24px;
+  border-bottom-right-radius: 50% 24px;
+  color: var(--text-light);
+  text-decoration: none;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(232, 222, 200, 0.14);
+}
+.spartan-logo-svg {
+  width: 56px;
+  height: 48px;
+  display: block;
+}
+
+/* Mobile-only DE / RU switcher inside #main-nav drawer */
+.mobile-lang-switch {
+  display: none;
+}
+@media (max-width: 760px) {
+  .header-belt-grid {
+    height: 58px !important;
+  }
+  .header-belt-buckle {
+    padding: 5px 12px 7px;
+    margin-bottom: -16px;
+  }
+  .spartan-logo-svg {
+    width: 48px;
+    height: 42px;
+  }
+  .header-belt-grid .menu-toggle,
+  .header-belt-grid .icon-btn,
+  .header-belt-grid .cart-btn {
+    border: 1.5px solid #8C7A5B !important;
+    border-radius: 3px !important;
+    background: rgba(30, 30, 30, 0.9) !important;
+    color: var(--text-light) !important;
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+  .main-nav {
+    top: 58px !important;
+    padding-top: 28px !important;
+  }
+  .mobile-lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    margin-top: 10px;
+    border: 1.5px solid #8C7A5B;
+    border-radius: 3px;
+    overflow: hidden;
+    align-self: center;
+  }
+  .mobile-lang-switch button {
+    background: #1E1E1E;
+    color: #C9B99F;
+    border: none;
+    padding: 8px 20px;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  .mobile-lang-switch button.active {
+    background: var(--accent-red);
+    color: var(--text-light);
+  }
+}
+
+/* Give hero breathing room beneath the downward championship-belt buckle */
+.hero {
+  padding-top: 30px !important;
+}
+
+/* Red circular Spartan ink stamp overlapping bottom-left corner of hero photo */
+.hero-spartan-stamp {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 6;
+  width: 78px;
+  height: 78px;
+  transform: rotate(-8deg);
+  opacity: 0.88;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+.hero-spartan-stamp svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Lift hero overlay copy above the bottom-left stamp */
+.hero-photo-overlay--main {
+  padding-bottom: 92px !important;
+}
+@media (max-width: 768px) {
+  .hero-spartan-stamp {
+    width: 66px;
+    height: 66px;
+    bottom: 10px;
+    left: 10px;
+  }
+  .hero-photo-overlay--main {
+    padding-bottom: 82px !important;
+  }
+}
+
+/* Corner rivets on bottom sticky steel nameplate */
+.live-status-bar {
+  background:
+    radial-gradient(circle at 8px 8px, rgba(232,222,200,0.38) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 8px calc(100% - 8px), rgba(232,222,200,0.3) 1.5px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 8px) 8px, rgba(232,222,200,0.38) 1.5px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), rgba(232,222,200,0.3) 1.5px, transparent 2.5px),
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #2C2B28 0%, #1B1A18 100%) !important;
+  border: 1.5px solid #5C4F3C !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+}
