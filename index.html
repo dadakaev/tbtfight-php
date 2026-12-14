@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TBT Fight Club Wien | Kampfsport, Kindertraining & Team-Shop</title>
   <meta name="description" content="TBT Fight Club in 1160 Wien (Hasnerstraße 76, U3/U6). Training für Kinder (4–13) und Jugendliche/Erwachsene (14+), Gründer & Cheftrainer Bekhan Bachaev." />
-  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="theme-color" content="#1E1E1E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/styles.css" />
+  <link rel="stylesheet" href="assets/vintage.css" />
 </head>
 <body>
   <!-- Sticky Apple-Glass Nav -->
@@ -62,7 +63,7 @@
         <div class="hero-bento">
           <div class="hero-photo-card">
             <img src="assets/images/hero-gym.jpg" alt="TBT Fight Club Trainingshalle in Wien bei Tageslicht" width="1280" height="720" fetchpriority="high" />
-            <div class="hero-photo-overlay hero-photo-overlay--main">
+            <span class="hero-vs hero-vs-tl" aria-hidden="true">VS</span><span class="hero-vs hero-vs-br" aria-hidden="true">VS</span><span class="hero-poster-stamp" aria-hidden="true"><span>TBT</span><small>EST.</small></span><div class="hero-photo-overlay hero-photo-overlay--main">
               <h1 data-i18n-html="hero.title">DISZIPLIN.<br />GEMEINSCHAFT.<br />KAMPFGEIST.</h1>
               <p class="hero-sub" data-i18n-html="hero.lead">
                 Ehrliches Kampfsporttraining für <strong>Kinder (4–13)</strong>, Jugendliche und Erwachsene (14+) unter der Leitung von Gründer &amp; Cheftrainer <strong>Bekhan Bachaev</strong>.
@@ -139,9 +140,13 @@
     <!-- High-Contrast Black Spotlight for Founder -->
     <section class="spotlight" id="trainer">
       <div class="container spotlight-grid">
-        <div class="spotlight-visual" aria-hidden="true">
-          <span>BB</span>
-          <small>FOUNDER</small>
+        <div class="spotlight-visual spotlight-star" aria-hidden="true">
+          <svg class="star-badge-svg" viewBox="0 0 220 210" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="110,6 140,74 214,80 158,128 175,200 110,162 45,200 62,128 6,80 80,74" fill="#36495E" stroke="#E8DEC8" stroke-width="5" stroke-linejoin="miter"/>
+            <polygon points="110,20 134,78 197,84 149,124 163,185 110,152 57,185 71,124 23,84 86,78" fill="none" stroke="#E8DEC8" stroke-width="1.5" stroke-dasharray="5,4"/>
+            <text x="110" y="106" text-anchor="middle" fill="#E8DEC8" font-family="Oswald, sans-serif" font-weight="700" font-size="52" letter-spacing="2">BB</text>
+            <text x="110" y="132" text-anchor="middle" fill="#E8DEC8" font-family="Oswald, sans-serif" font-weight="600" font-size="14" letter-spacing="3">FOUNDER</text>
+          </svg>
         </div>
         <div>
           <span class="spotlight-label">Gründer &amp; Cheftrainer</span>
@@ -165,31 +170,32 @@
           <h2 data-i18n="sched.title">Trainingsplan</h2>
           <p class="section-sub">Montag bis Freitag in der Hasnerstraße 76, 1160 Wien.</p>
         </div>
-        <div class="schedule-wrap">
-          <table class="schedule-table">
-            <thead>
-              <tr>
-                <th data-i18n="sched.thGroup">Gruppe</th>
-                <th data-i18n="sched.thDays">Tage</th>
-                <th data-i18n="sched.thTime">Uhrzeit</th>
-                <th data-i18n="sched.thNote">Hinweis</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong data-i18n="sched.kidsName">Kinder (4–13 Jahre)</strong></td>
-                <td data-i18n="sched.kidsDays">Montag bis Freitag</td>
-                <td><span class="time-plain" data-i18n="sched.kidsTime">18:00 Uhr</span></td>
-                <td class="muted" data-i18n="sched.kidsNote">Einstieg jederzeit nach kurzer Anmeldung</td>
-              </tr>
-              <tr>
-                <td><strong data-i18n="sched.adultsName">Jugend &amp; Erwachsene (14+)</strong></td>
-                <td data-i18n="sched.adultsDays">Montag bis Freitag</td>
-                <td><span class="time-plain" data-i18n="sched.adultsTime">19:00 Uhr</span></td>
-                <td class="muted" data-i18n="sched.adultsNote">Anfänger &amp; Fortgeschrittene willkommen</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="matchup-board">
+          <div class="matchup-top">
+            <span class="matchup-stars" aria-hidden="true">★★</span>
+            <span class="matchup-title">MATCHUP</span>
+            <span class="matchup-stars" aria-hidden="true">★★</span>
+          </div>
+          <div class="matchup-card matchup-kids">
+            <div class="matchup-bar matchup-bar-blue">
+              <span aria-hidden="true">★</span>
+              <span data-i18n="sched.kidsName">Kinder (4–13 Jahre)</span> · <span data-i18n="sched.kidsTime">18:00</span>
+              <span aria-hidden="true">★</span>
+            </div>
+            <div class="matchup-body">
+              <p><strong data-i18n="sched.kidsDays">Montag bis Freitag</strong>. <span data-i18n="sched.kidsNote">Einstieg jederzeit nach kurzer Anmeldung</span>.</p>
+            </div>
+          </div>
+          <div class="matchup-card matchup-adults">
+            <div class="matchup-bar matchup-bar-red">
+              <span aria-hidden="true">★</span>
+              <span data-i18n="sched.adultsName">Jugend &amp; Erwachsene (14+)</span> · <span data-i18n="sched.adultsTime">19:00</span>
+              <span aria-hidden="true">★</span>
+            </div>
+            <div class="matchup-body">
+              <p><strong data-i18n="sched.adultsDays">Montag bis Freitag</strong>. <span data-i18n="sched.adultsNote">Anfänger &amp; Fortgeschrittene willkommen</span>.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -229,6 +235,12 @@
 
     <!-- Team-Shop -->
     <section class="section" id="shop">
+    <div class="vintage-divider-ribbon" aria-hidden="true">
+      <div class="vdr-stripe"></div>
+      <div class="vdr-center">★ SHOP ★ GEAR ★</div>
+      <div class="vdr-stripe"></div>
+    </div>
+
       <div class="container">
         <div class="section-head shop-head">
           <div>

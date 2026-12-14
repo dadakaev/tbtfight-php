@@ -1,0 +1,613 @@
+/* ============================================================================
+   TBT FIGHT CLUB — VINTAGE BOXING POSTER / FIGHT NIGHT THEME
+   ============================================================================ */
+:root {
+  --bg-parchment: #E8DEC8;
+  --bg-card: #D8C9AD;
+  --bg-card-soft: #DFD3BC;
+  --accent-red: #A6261E;
+  --accent-red-dark: #841D17;
+  --accent-blue: #36495E;
+  --bg-dark-steel: #1E1E1E;
+  --bg-footer: #191816;
+  --text-primary: #24201C;
+  --text-muted: #5A5043;
+  --text-light: #E8DEC8;
+  --border-ink: #8C7A5B;
+
+  /* Map existing variables seamlessly */
+  --bg: var(--bg-parchment);
+  --surface: var(--bg-card);
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
+  --border: var(--border-ink);
+  --border-strong: #5E503B;
+  --red: var(--accent-red);
+  --red-text: var(--accent-red);
+  --radius-lg: 3px;
+  --radius: 3px;
+  --radius-sm: 2px;
+}
+
+/* Aged parchment paper base + subtle grain texture */
+html, body {
+  background-color: var(--bg-parchment) !important;
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 250, 238, 0.45), transparent 60%),
+    radial-gradient(ellipse at 85% 90%, rgba(130, 108, 76, 0.14), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(36, 32, 28, 0.015) 0px, rgba(36, 32, 28, 0.015) 1px, transparent 1px, transparent 3px);
+  color: var(--text-primary) !important;
+  font-family: 'Inter', 'PT Sans', -apple-system, sans-serif !important;
+}
+
+h1, h2, h3, h4, .section-head h2 {
+  font-family: 'Roboto Slab', 'Oswald', Georgia, serif !important;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.section {
+  background: transparent !important;
+}
+.section-surface {
+  background: rgba(216, 201, 173, 0.35) !important;
+  border-top: 1px solid rgba(140, 122, 91, 0.4);
+  border-bottom: 1px solid rgba(140, 122, 91, 0.4);
+}
+.section-head h2 {
+  text-transform: uppercase;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.section-sub {
+  color: var(--text-muted) !important;
+}
+
+/* Sharp rugged buttons */
+.btn, .btn-sm, .btn-red, .btn-ghost, .btn-white, .btn-outline-white {
+  border-radius: 3px !important;
+  font-family: 'Oswald', 'Inter', sans-serif !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+}
+.btn-red {
+  background: var(--accent-red) !important;
+  color: var(--text-light) !important;
+  border: 2px solid #6E1812 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 rgba(36, 32, 28, 0.35) !important;
+}
+.btn-red:hover { background: var(--accent-red-dark) !important; }
+.btn-ghost {
+  background: var(--bg-parchment) !important;
+  color: var(--text-primary) !important;
+  border: 2px solid var(--text-primary) !important;
+}
+.btn-white {
+  background: var(--bg-parchment) !important;
+  color: var(--bg-dark-steel) !important;
+  border: 2px solid var(--border-ink) !important;
+}
+.btn-outline-white {
+  background: rgba(30, 30, 30, 0.7) !important;
+  color: var(--text-light) !important;
+  border: 2px solid var(--text-light) !important;
+}
+
+/* === 1. DARK BRUSHED STEEL STICKY HEADER === */
+.site-header {
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #2A2927 0%, #1E1E1E 60%, #161514 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 3px solid #0E0D0C !important;
+  box-shadow: 0 2px 0 rgba(166, 38, 30, 0.65), 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+.site-header .brand-copy strong {
+  font-family: 'Roboto Slab', 'Oswald', serif !important;
+  font-weight: 900 !important;
+  color: var(--text-light) !important;
+  letter-spacing: 0.04em !important;
+  text-shadow: 0 1px 0 #000;
+}
+.main-nav a {
+  color: #C9B99F !important;
+  font-family: 'Oswald', sans-serif !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600 !important;
+}
+.main-nav a:hover { color: var(--text-light) !important; }
+@media (max-width: 760px) {
+  .main-nav {
+    background: #1E1E1E !important;
+    border-bottom: 3px solid var(--accent-red) !important;
+  }
+}
+.icon-btn, .cart-btn, .icon-cart-btn, .menu-toggle {
+  background: rgba(232, 222, 200, 0.08) !important;
+  color: var(--text-light) !important;
+  border: 1.5px solid #6E6251 !important;
+  border-radius: 3px !important;
+}
+.cart-count {
+  background: var(--accent-red) !important;
+  color: var(--text-light) !important;
+  border-radius: 2px !important;
+  font-family: 'Oswald', sans-serif;
+}
+
+/* === 2. HERO VINTAGE POSTER === */
+.hero {
+  background: transparent !important;
+  padding: 20px 0 40px !important;
+}
+.hero-header {
+  justify-content: center !important;
+  margin-bottom: 16px !important;
+}
+.hero-label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-ink);
+  border-radius: 2px;
+  padding: 6px 14px;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.1em !important;
+  box-shadow: 0 2px 4px rgba(36, 32, 28, 0.12);
+}
+.hero-label::before, .hero-label::after {
+  content: '★';
+  color: var(--accent-red);
+  font-size: 0.72rem;
+}
+
+.hero-photo-card {
+  border-radius: 3px !important;
+  border: 3px solid var(--accent-blue) !important;
+  outline: 2px solid var(--accent-red);
+  outline-offset: -8px;
+  box-shadow: 0 8px 20px rgba(36, 32, 28, 0.22);
+  background: #1E1E1E !important;
+}
+.hero-photo-card img {
+  filter: sepia(0.22) contrast(1.06) brightness(0.92);
+}
+.hero-vs {
+  position: absolute;
+  z-index: 4;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  color: var(--text-light);
+  background: var(--accent-red);
+  border: 1.5px solid var(--text-light);
+  padding: 2px 6px;
+  line-height: 1.1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.hero-vs-tl { top: 14px; left: 14px; }
+.hero-vs-br { bottom: 14px; right: 14px; }
+.hero-poster-stamp {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px dashed rgba(232, 222, 200, 0.85);
+  background: rgba(30, 30, 30, 0.62);
+  color: var(--text-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-12deg);
+}
+.hero-poster-stamp span { font-size: 1rem; letter-spacing: 0.08em; }
+.hero-poster-stamp small { font-size: 0.56rem; letter-spacing: 0.14em; margin-top: 2px; opacity: 0.85; }
+
+.hero-photo-overlay--main h1 {
+  font-family: 'Roboto Slab', 'Oswald', serif !important;
+  color: var(--text-light) !important;
+  text-transform: none !important;
+  font-weight: 900 !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+.hero-photo-overlay--main h1 .accent-red {
+  color: #D93B30 !important;
+}
+.hero-photo-overlay--main .hero-sub {
+  color: rgba(232, 222, 200, 0.94) !important;
+}
+.hero-glass-tag {
+  background: var(--accent-blue) !important;
+  color: var(--text-light) !important;
+  border: 1px solid rgba(232, 222, 200, 0.55) !important;
+  border-radius: 2px !important;
+  backdrop-filter: none !important;
+  font-family: 'Oswald', sans-serif !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* === 3. PROGRAMS — VINTAGE FIGHTER CARDS === */
+.prog-card {
+  background: var(--bg-card) !important;
+  border: 2px solid var(--border-ink) !important;
+  outline: 1px solid rgba(36, 32, 28, 0.25);
+  outline-offset: -5px;
+  border-radius: 3px !important;
+  box-shadow: 0 4px 10px rgba(36, 32, 28, 0.12) !important;
+}
+.prog-card-media {
+  border-radius: 2px 2px 0 0 !important;
+  border-bottom: 3px solid var(--accent-blue);
+}
+.prog-card-media img {
+  filter: sepia(0.18) contrast(1.05);
+}
+.prog-card-body h3 {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--accent-blue);
+  color: var(--text-light) !important;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 5px 12px;
+  border-radius: 2px;
+  font-size: 1rem !important;
+  margin-bottom: 8px;
+}
+.prog-card-body p {
+  color: var(--text-primary) !important;
+}
+.prog-meta {
+  border-top: 1px dashed var(--border-ink) !important;
+  padding-top: 12px !important;
+  align-items: center;
+}
+.prog-meta strong {
+  display: inline-block;
+  color: var(--accent-red) !important;
+  border: 2px solid var(--accent-red);
+  padding: 2px 8px;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 0.92rem !important;
+  letter-spacing: 0.04em;
+  transform: rotate(-3deg);
+  background: rgba(166, 38, 30, 0.06);
+}
+
+/* === 4. FOUNDER SPOTLIGHT — DARK CORRUGATED STEEL + STAR BADGE === */
+.spotlight {
+  position: relative;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 4px, rgba(0,0,0,0.18) 4px, rgba(0,0,0,0.18) 12px),
+    var(--bg-dark-steel) !important;
+  color: var(--text-light) !important;
+  padding: 76px 0 !important;
+  border-top: 0;
+  border-bottom: 0;
+  clip-path: polygon(
+    0 12px, 5% 4px, 11% 14px, 18% 3px, 26% 12px, 34% 5px, 43% 14px, 52% 4px,
+    61% 13px, 70% 3px, 79% 12px, 88% 4px, 95% 13px, 100% 5px,
+    100% calc(100% - 12px), 94% calc(100% - 4px), 86% calc(100% - 13px), 77% calc(100% - 3px),
+    68% calc(100% - 12px), 59% calc(100% - 4px), 50% calc(100% - 14px), 41% calc(100% - 3px),
+    32% calc(100% - 12px), 23% calc(100% - 5px), 14% calc(100% - 13px), 6% calc(100% - 4px), 0 calc(100% - 12px)
+  );
+}
+.spotlight-star {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  aspect-ratio: auto !important;
+  min-height: 0 !important;
+}
+.star-badge-svg {
+  width: min(210px, 62vw);
+  height: auto;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+}
+.spotlight-label {
+  display: inline-block !important;
+  background: var(--accent-red) !important;
+  color: var(--text-light) !important;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  padding: 5px 14px;
+  border-radius: 2px;
+  transform: rotate(-1.5deg);
+  margin-bottom: 12px !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.spotlight h2 {
+  color: var(--text-light) !important;
+  font-family: 'Roboto Slab', serif !important;
+  font-weight: 900 !important;
+}
+.spotlight p {
+  color: #D5C8B2 !important;
+}
+
+/* === 5. SCHEDULE — VINTAGE MATCHUP SCOREBOARD === */
+.matchup-board {
+  background: var(--bg-card-soft);
+  border: 2px solid var(--text-primary);
+  outline: 1px solid var(--border-ink);
+  outline-offset: -6px;
+  padding: 18px 14px 16px;
+  border-radius: 3px;
+  box-shadow: 0 6px 16px rgba(36, 32, 28, 0.14);
+}
+.matchup-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bg-dark-steel);
+  color: var(--text-light);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 2px;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: 1.15rem;
+}
+.matchup-stars {
+  color: var(--text-light);
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+}
+.matchup-card {
+  background: var(--bg-parchment);
+  border: 2px solid var(--text-primary);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.matchup-card + .matchup-card {
+  margin-top: 12px;
+}
+.matchup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  color: var(--text-light);
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.matchup-bar-blue { background: var(--accent-blue); }
+.matchup-bar-red { background: var(--accent-red); }
+.matchup-body {
+  padding: 14px 16px;
+  text-align: center;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  line-height: 1.48;
+  border-top: 1px dashed var(--border-ink);
+}
+
+/* === 6. PRICING — NOTCHED VINTAGE ADMISSION TICKETS === */
+.price-card {
+  position: relative;
+  border-radius: 3px !important;
+  background: var(--bg-card) !important;
+  border: 2px solid var(--accent-blue) !important;
+  outline: 1.5px dashed var(--accent-red);
+  outline-offset: -9px;
+  padding: 28px 26px !important;
+  box-shadow: 0 6px 18px rgba(36, 32, 28, 0.15) !important;
+  overflow: visible;
+}
+.price-card::before,
+.price-card::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-parchment);
+  border: 2px solid var(--accent-blue);
+  transform: translateY(-50%);
+  z-index: 2;
+}
+.price-card::before { left: -12px; clip-path: inset(0 0 0 46%); }
+.price-card::after { right: -12px; clip-path: inset(0 46% 0 0); }
+
+.price-card .price-big {
+  font-family: 'Oswald', sans-serif !important;
+  font-size: 3.4rem !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
+  line-height: 1;
+}
+.price-card .price-big span {
+  font-size: 1rem !important;
+  font-family: 'Oswald', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted) !important;
+}
+.price-card .check-list li {
+  color: var(--text-primary) !important;
+}
+.price-card .check-list li::before {
+  content: '★';
+  color: var(--accent-red) !important;
+  margin-right: 8px;
+}
+
+.price-card.featured {
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px),
+    var(--bg-dark-steel) !important;
+  border: 2px solid #594E3E !important;
+  border-top: 6px solid var(--accent-red) !important;
+  outline: 1.5px dashed rgba(232, 222, 200, 0.45);
+  outline-offset: -9px;
+  color: var(--text-light) !important;
+}
+.price-card.featured::before,
+.price-card.featured::after {
+  border-color: #594E3E;
+}
+.price-card.featured .small,
+.price-card.featured .price-big,
+.price-card.featured .price-big span,
+.price-card.featured .check-list li {
+  color: var(--text-light) !important;
+}
+
+/* === 7. SHOP — DIVIDER RIBBON, TAGS, CORNER-BRACKET PRODUCT CARDS === */
+.vintage-divider-ribbon {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 32px;
+}
+.vdr-stripe {
+  height: 16px;
+  background: linear-gradient(180deg, var(--accent-blue) 0 42%, var(--bg-parchment) 42% 58%, var(--accent-red) 58% 100%);
+}
+.vdr-center {
+  background: var(--bg-dark-steel);
+  color: var(--text-light);
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.14em;
+  padding: 6px 18px;
+  border: 2px solid var(--border-ink);
+  white-space: nowrap;
+}
+
+.filter-btn {
+  border-radius: 2px !important;
+  background: var(--bg-parchment) !important;
+  color: var(--text-primary) !important;
+  border: 1.5px solid var(--text-primary) !important;
+  font-family: 'Oswald', sans-serif !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600 !important;
+}
+.filter-btn.active {
+  background: var(--text-primary) !important;
+  color: var(--text-light) !important;
+}
+
+.product-card {
+  background: var(--bg-card-soft) !important;
+  border: 1.5px solid var(--border-ink) !important;
+  outline: 1px solid rgba(36, 32, 28, 0.25);
+  outline-offset: -5px;
+  border-radius: 2px !important;
+  box-shadow: 0 4px 10px rgba(36, 32, 28, 0.1) !important;
+}
+.product-visual {
+  border-radius: 2px !important;
+  border: 1px solid rgba(140, 122, 91, 0.5);
+  background: #F4EFE4 !important;
+}
+.product-card h3 {
+  font-family: 'Oswald', sans-serif !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-primary) !important;
+}
+.product-price {
+  color: var(--accent-red) !important;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+}
+.product-controls select {
+  border-radius: 2px !important;
+  border: 1.5px solid var(--text-primary) !important;
+  background: var(--bg-parchment) !important;
+  color: var(--text-primary) !important;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 600;
+}
+.product-controls .btn {
+  border-radius: 2px !important;
+}
+
+/* Keep mobile 2-col product cards sharp & crisp */
+@media (max-width: 768px) {
+  .product-card {
+    border-radius: 2px !important;
+  }
+  .product-visual,
+  .product-controls select,
+  .product-controls .btn {
+    border-radius: 2px !important;
+  }
+}
+
+/* === 8. FINAL CTA POSTER & DEEP CHARCOAL FOOTER === */
+#probetraining {
+  background: var(--bg-card) !important;
+  border-top: 4px solid var(--accent-red) !important;
+  border-bottom: 4px solid var(--accent-blue) !important;
+}
+.site-footer {
+  background: var(--bg-footer) !important;
+  color: #C9B99F !important;
+  border-top: 3px solid #0E0D0C !important;
+  padding: 48px 0 108px !important;
+}
+.site-footer h4, .site-footer strong {
+  color: var(--text-light) !important;
+  font-family: 'Oswald', sans-serif !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.site-footer a, .site-footer p, .site-footer li {
+  color: #C9B99F !important;
+}
+.site-footer a:hover { color: var(--text-light) !important; }
+
+/* === RIVETED DARK METAL BOTTOM STATUS BAR === */
+.live-status-bar {
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, #2A2927 0%, #1B1A18 100%) !important;
+  color: var(--text-light) !important;
+  border: 2px solid #5E5242 !important;
+  border-radius: 3px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  font-family: 'Oswald', 'Inter', sans-serif !important;
+  letter-spacing: 0.04em;
+  backdrop-filter: none !important;
+}
+.live-status-bar a {
+  color: #E8DEC8 !important;
+  text-decoration: underline;
+}
