@@ -947,3 +947,56 @@ html, body {
     margin-bottom: 10px;
   }
 }
+
+/* === Mobile 2-Column Product Grid (concentric 20px - 10px = 10px) === */
+@media (max-width: 768px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .product-card {
+    padding: 10px !important;
+    border-radius: 20px !important;
+    gap: 8px !important;
+  }
+  .product-visual {
+    height: 96px !important;
+    border-radius: 10px !important;
+  }
+  .product-visual strong {
+    font-size: 1.35rem !important;
+  }
+  .product-visual span {
+    font-size: 0.65rem !important;
+    text-align: center;
+    padding: 0 4px;
+  }
+  .product-card h3 {
+    font-size: 0.9rem !important;
+    line-height: 1.25;
+  }
+  .product-desc {
+    font-size: 0.72rem !important;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .product-price {
+    font-size: 1.05rem !important;
+  }
+  .product-controls {
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
+  }
+  .product-controls select,
+  .product-controls .btn {
+    border-radius: 10px !important;
+    min-height: 36px !important;
+    padding: 6px 8px !important;
+    font-size: 0.78rem !important;
+    width: 100%;
+    justify-content: center;
+  }
+}
