@@ -20,7 +20,7 @@
 
   function setup() {
     document.querySelectorAll('.admin-page .card').forEach((card, idx) => {
-      if (card.dataset.collapsibleInit === '1') return;
+      if (card.dataset.noCollapse === '1' || card.dataset.collapsibleInit === '1') return;
       const found = findHeader(card);
       if (!found) return;
       const headEl = found.el;

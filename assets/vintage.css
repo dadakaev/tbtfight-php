@@ -1811,6 +1811,169 @@ textarea:focus-visible {
   }
 }
 
+/* === ADMIN COMPACT SHELL: KPI STRIP & WORKSPACE TABS === */
+.admin-page main {
+  padding: 16px 0 48px !important;
+}
+
+.admin-page .admin-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-page .admin-topbar .page-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 3.2vw, 1.9rem);
+  text-align: left;
+}
+
+.admin-page .admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.admin-page .admin-kpi-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 12px;
+  background: #F3ECE0;
+  border: 1.5px solid #8C7A5B;
+  border-radius: 3px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  min-height: 58px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.admin-page .admin-kpi-tile:hover {
+  border-color: var(--accent-red);
+  background: #FAF4E8;
+}
+
+.admin-page .admin-kpi-tile.is-alert {
+  border-color: var(--accent-red);
+  background: rgba(166, 38, 30, 0.08);
+}
+
+.admin-page .admin-kpi-label {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-page .admin-kpi-val {
+  font-family: 'Roboto Slab', serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-page .admin-kpi-tile.is-alert .admin-kpi-val {
+  color: var(--accent-red);
+}
+
+.admin-page .admin-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  border-bottom: 2px solid #5C4F3C;
+}
+
+.admin-page .admin-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid #8C7A5B;
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  background: #DFD3BC;
+  color: var(--text-primary);
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.admin-page .admin-tab-btn:hover:not(.is-active) {
+  background: #EAE0CC;
+}
+
+.admin-page .admin-tab-btn.is-active {
+  background: var(--accent-red);
+  border-color: #6E1812;
+  color: #F8F3EA;
+}
+
+.admin-page .admin-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: #24201C;
+  color: #F8F3EA;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.admin-page .admin-tab-btn.is-active .admin-tab-badge {
+  background: #F8F3EA;
+  color: var(--accent-red);
+}
+
+.admin-page .admin-tab-panel {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-page .admin-tab-panel.is-active {
+  display: flex;
+}
+
+@media (max-width: 760px) {
+  .admin-page .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-page .admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: none;
+    gap: 6px;
+  }
+  .admin-page .admin-tab-btn {
+    justify-content: center;
+    border-bottom: 1.5px solid #8C7A5B;
+    border-radius: 3px;
+    padding: 8px 10px;
+    font-size: 0.84rem;
+  }
+  .admin-page .admin-tab-btn.is-active {
+    border-bottom-color: #6E1812;
+  }
+}
+
 /* === MEMBERS VIEW TOGGLE, TOOLBAR & EXCEL SPREADSHEET MODE === */
 .sr-only {
   position: absolute;

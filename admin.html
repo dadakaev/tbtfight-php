@@ -49,296 +49,345 @@
   </header>
 
   <main class="section">
-    <div class="container" style="display:grid; grid-template-columns:minmax(0, 1fr); gap:20px;">
-      <div class="section-head" style="margin-bottom:0;">
-        <h1 class="page-title">Mitglieder, Tarife &amp; Live QR-Check-In</h1>
-        <p class="section-sub">Lege neue Mitglieder mit Einmal-Einladungscode an (wird nach erstem Login automatisch deaktiviert) und steuere Zahlungen sowie Check-In.</p>
+    <div class="container" style="display:grid; grid-template-columns:minmax(0, 1fr); gap:14px;">
+      <div class="admin-topbar">
+        <h1 class="page-title">Club-Panel</h1>
       </div>
+
+      <div class="admin-kpi-grid" aria-label="Schnellübersicht">
+        <button type="button" class="admin-kpi-tile" id="kpi-tile-members" data-jump-tab="members">
+          <span class="admin-kpi-label">Mitglieder</span>
+          <span class="admin-kpi-val" id="kpi-val-members">–</span>
+        </button>
+        <button type="button" class="admin-kpi-tile" id="kpi-tile-checkins" data-jump-tab="checkin">
+          <span class="admin-kpi-label">Check-Ins (7 Tage)</span>
+          <span class="admin-kpi-val" id="kpi-val-checkins">–</span>
+        </button>
+        <button type="button" class="admin-kpi-tile" id="kpi-tile-open" style="display:none;">
+          <span class="admin-kpi-label">Offene Beiträge</span>
+          <span class="admin-kpi-val" id="kpi-val-open">–</span>
+        </button>
+        <button type="button" class="admin-kpi-tile" id="kpi-tile-awaiting" data-jump-tab="payments" style="display:none;">
+          <span class="admin-kpi-label">Zur Prüfung</span>
+          <span class="admin-kpi-val" id="kpi-val-awaiting">–</span>
+        </button>
+      </div>
+
       <div id="admin-status" class="inline-status" role="status" aria-live="polite" style="display:none;margin-top:0;"></div>
 
-      <!-- Create Member (Owner/Developer only) -->
-      <div class="card card-accent-gold" id="create-member-card" style="display:none;">
-        <h3>Mitglied anlegen &amp; Einmal-Code erstellen</h3>
-        <p class="small muted" style="margin-top:2px;">Ohne E-Mail (z. B. bei Kindern)? Einfach die <strong>Telefonnummer</strong> (z. B. der Eltern) eintragen: der Login erfolgt über den Einmal-Code.</p>
-        <form id="new-member-form" class="admin-form-grid">
-          <div>
-            <label class="small muted" for="nm-name">Vollständiger Name *</label>
-            <input id="nm-name" type="text" required placeholder="z. B. Max Mustermann" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+      <div class="admin-tabs" role="tablist" aria-label="Arbeitsbereiche">
+        <button type="button" class="admin-tab-btn is-active" role="tab" id="tab-btn-members" aria-selected="true" aria-controls="tab-panel-members" data-tab="members">Mitglieder</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-checkin" aria-selected="false" aria-controls="tab-panel-checkin" data-tab="checkin">Check-In &amp; QR</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-payments" aria-selected="false" aria-controls="tab-panel-payments" data-tab="payments" style="display:none;">Zahlungen <span class="admin-tab-badge" id="tab-badge-awaiting" style="display:none;">0</span></button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-blog" aria-selected="false" aria-controls="tab-panel-blog" data-tab="blog">Blog</button>
+      </div>
+
+      <!-- TAB 1: MITGLIEDER -->
+      <section class="admin-tab-panel is-active" id="tab-panel-members" role="tabpanel" aria-labelledby="tab-btn-members">
+        <!-- Create Member (Owner/Developer only, opens on click) -->
+        <div class="card card-accent-gold" id="create-member-card" data-no-collapse="1" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <h3>Mitglied anlegen &amp; Einmal-Code erstellen</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="close-create-member-btn">Schließen</button>
           </div>
-          <div>
-            <label class="small muted" for="nm-phone">Telefonnummer / WhatsApp</label>
-            <input id="nm-phone" type="tel" placeholder="+43 676 ..." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-          </div>
-          <div>
-            <label class="small muted" for="nm-email">E-Mail (optional)</label>
-            <input id="nm-email" type="email" placeholder="leer lassen falls keine E-Mail" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-          </div>
-          <button class="btn btn-red" type="submit" id="nm-submit" style="width:100%;">+ Neues Mitglied</button>
-        </form>
-        <div id="nm-error" class="inline-status is-error" role="alert" style="display:none;"></div>
-        <div id="nm-result" style="display:none;margin-top:16px;padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--border-strong);">
-          <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;">
-            <img id="nm-qr" alt="Invite QR Code" width="140" height="140" style="background:#fff;padding:8px;border-radius:10px;" />
-            <div style="flex:1;min-width:0;">
-              <p class="small muted" style="margin:0 0 4px;">Einmal-Code für <strong id="nm-res-name"></strong>:</p>
-              <p id="nm-res-code" style="font-size:1.8rem;font-weight:900;letter-spacing:0.16em;margin:0 0 6px;color:var(--gold);"></p>
-              <p class="small muted" id="nm-res-url" style="word-break:break-all;margin:0 0 10px;"></p>
-              <button type="button" class="btn btn-ghost btn-sm" id="nm-copy-btn">Link kopieren</button>
+          <p class="small muted" style="margin-top:2px;">Ohne E-Mail (z. B. bei Kindern)? Einfach die <strong>Telefonnummer</strong> (z. B. der Eltern) eintragen: der Login erfolgt über den Einmal-Code.</p>
+          <form id="new-member-form" class="admin-form-grid">
+            <div>
+              <label class="small muted" for="nm-name">Vollständiger Name *</label>
+              <input id="nm-name" type="text" required placeholder="z. B. Max Mustermann" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="nm-phone">Telefonnummer / WhatsApp</label>
+              <input id="nm-phone" type="tel" placeholder="+43 676 ..." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="nm-email">E-Mail (optional)</label>
+              <input id="nm-email" type="email" placeholder="leer lassen falls keine E-Mail" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <button class="btn btn-red" type="submit" id="nm-submit" style="width:100%;">+ Neues Mitglied</button>
+          </form>
+          <div id="nm-error" class="inline-status is-error" role="alert" style="display:none;"></div>
+          <div id="nm-result" style="display:none;margin-top:16px;padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--border-strong);">
+            <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;">
+              <img id="nm-qr" alt="Invite QR Code" width="140" height="140" style="background:#fff;padding:8px;border-radius:10px;" />
+              <div style="flex:1;min-width:0;">
+                <p class="small muted" style="margin:0 0 4px;">Einmal-Code für <strong id="nm-res-name"></strong>:</p>
+                <p id="nm-res-code" style="font-size:1.8rem;font-weight:900;letter-spacing:0.16em;margin:0 0 6px;color:var(--gold);"></p>
+                <p class="small muted" id="nm-res-url" style="word-break:break-all;margin:0 0 10px;"></p>
+                <button type="button" class="btn btn-ghost btn-sm" id="nm-copy-btn">Link kopieren</button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Payments & Open Dues (Owner/Developer only) -->
-      <div class="card card-accent-red" id="payments-card" style="display:none;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <h3>Zahlungen &amp; Offene Beiträge</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <span class="pill pill-gold" id="pay-kpi-collected">Bezahlt: €0</span>
-            <span class="pill pill-red" id="pay-kpi-open">Offen: €0</span>
-            <span class="pill pill-gold" id="pay-kpi-awaiting">Prüfung: 0</span>
+        <!-- Inline Quick Cash / Tariff Panel -->
+        <div class="card" id="quick-action-card" data-no-collapse="1" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <h3 id="qa-title">Aktion</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="qa-close">Schließen</button>
           </div>
+          <form id="qa-cash-form" class="admin-form-grid" style="display:none;margin-top:12px;">
+            <div>
+              <label class="small muted" for="qa-cash-amount">Barbetrag (€)</label>
+              <input id="qa-cash-amount" type="number" step="0.01" min="0.01" required value="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <button class="btn btn-red" type="submit" id="qa-cash-submit">Barzahlung speichern</button>
+          </form>
+          <form id="qa-tariff-form" class="admin-form-grid" style="display:none;margin-top:12px;">
+            <div>
+              <label class="small muted" for="qa-tariff-cat">Kategorie</label>
+              <select id="qa-tariff-cat" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="adults">Erwachsene</option>
+                <option value="students">Studenten</option>
+                <option value="kids">Kinder</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="qa-tariff-price">Preis / Monat (€)</label>
+              <input id="qa-tariff-price" type="number" step="0.01" min="0" required value="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="qa-tariff-method">Zahlungsart</label>
+              <select id="qa-tariff-method" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="bar">Bar</option>
+                <option value="ueberweisung">Überweisung / Karte</option>
+                <option value="karte">Karte (vor Ort)</option>
+                <option value="sepa">SEPA</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="qa-tariff-status">Tarif-Status</label>
+              <select id="qa-tariff-status" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="active">Aktiv</option>
+                <option value="paused">Pausiert</option>
+                <option value="cancelled">Beendet</option>
+              </select>
+            </div>
+            <button class="btn btn-red" type="submit" id="qa-tariff-submit">Tarif speichern</button>
+          </form>
         </div>
-        <div id="pay-migration-warning" class="inline-status is-error" role="alert" style="display:none;"></div>
-        <div id="pay-awaiting-box" style="display:none;margin-top:12px;">
-          <p class="small" style="font-weight:700;color:var(--gold);margin:0 0 6px;">Wartet auf Bestätigung (Überweisung oder Bar vom Trainer)</p>
-          <div id="pay-awaiting-list" class="flat-list"></div>
-        </div>
-        <form id="new-payment-form" class="admin-form-grid" style="margin-top:14px;">
-          <div>
-            <label class="small muted" for="np-member">Mitglied</label>
-            <select id="np-member" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
-          </div>
-          <div>
-            <label class="small muted" for="np-method">Zahlungsart</label>
-            <select id="np-method" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-              <option value="bar">Bar</option>
-              <option value="ueberweisung">Überweisung / Karte</option>
-              <option value="karte">Karte (vor Ort)</option>
-              <option value="sepa">SEPA</option>
-            </select>
-          </div>
-          <div>
-            <label class="small muted" for="np-amount">Betrag (€)</label>
-            <input id="np-amount" type="number" step="0.01" min="0" required placeholder="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-          </div>
-          <div>
-            <label class="small muted" for="np-status">Status</label>
-            <select id="np-status" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-              <option value="paid">Bezahlt (jetzt)</option>
-              <option value="overdue">Offen / Überfällig</option>
-              <option value="pending">Offen (fällig)</option>
-              <option value="partial">Teilzahlung</option>
-              <option value="waived">Erlassen</option>
-            </select>
-          </div>
-          <div>
-            <label class="small muted" for="np-month">Monat</label>
-            <input id="np-month" type="month" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-          </div>
-          <button class="btn btn-red" type="submit" id="np-submit">Zahlung speichern</button>
-        </form>
-      </div>
 
-      <!-- Inline Quick Cash / Tariff Panel (replaces prompt/alert) -->
-      <div class="card" id="quick-action-card" style="display:none;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <h3 id="qa-title">Aktion</h3>
-          <button type="button" class="btn btn-ghost btn-sm" id="qa-close">Schließen</button>
-        </div>
-        <form id="qa-cash-form" class="admin-form-grid" style="display:none;margin-top:12px;">
-          <div>
-            <label class="small muted" for="qa-cash-amount">Barbetrag (€)</label>
-            <input id="qa-cash-amount" type="number" step="0.01" min="0.01" required value="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+        <!-- Members Table -->
+        <div class="card" id="members-card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <h3>Mitgliederliste</h3>
+              <span class="pill pill-gold" id="member-count-pill">0 Mitglieder</span>
+            </div>
+            <div class="members-head-actions">
+              <button type="button" class="btn btn-red btn-sm" id="toggle-create-member-btn" style="display:none;">+ Mitglied</button>
+              <div class="members-view-toggle" role="group" aria-label="Darstellung der Mitgliederliste">
+                <button type="button" class="members-view-btn is-active" id="view-mode-standard" aria-pressed="true">Standard</button>
+                <button type="button" class="members-view-btn" id="view-mode-excel" aria-pressed="false">Excel-Liste</button>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="members-export-btn">Excel (.csv)</button>
+            </div>
           </div>
-          <button class="btn btn-red" type="submit" id="qa-cash-submit">Barzahlung speichern</button>
-        </form>
-        <form id="qa-tariff-form" class="admin-form-grid" style="display:none;margin-top:12px;">
-          <div>
-            <label class="small muted" for="qa-tariff-cat">Kategorie</label>
-            <select id="qa-tariff-cat" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-              <option value="adults">Erwachsene</option>
-              <option value="students">Studenten</option>
-              <option value="kids">Kinder</option>
+          <div class="members-excel-toolbar" id="members-toolbar">
+            <label class="small muted" for="members-search" style="margin:0;">Suche</label>
+            <div class="members-search-box">
+              <input id="members-search" type="search" placeholder="Name, Telefon, E-Mail, Code..." autocomplete="off" />
+              <button type="button" class="members-search-clear" id="members-search-clear" aria-label="Suche leeren">×</button>
+            </div>
+            <label class="small muted" for="members-role-filter" style="margin:0;">Rolle</label>
+            <select id="members-role-filter" class="members-toolbar-select">
+              <option value="all">Alle Rollen</option>
+              <option value="member">Mitglieder</option>
+              <option value="coach">Coaches</option>
+              <option value="trainer">Trainer</option>
+              <option value="owner">Owner</option>
             </select>
-          </div>
-          <div>
-            <label class="small muted" for="qa-tariff-price">Preis / Monat (€)</label>
-            <input id="qa-tariff-price" type="number" step="0.01" min="0" required value="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-          </div>
-          <div>
-            <label class="small muted" for="qa-tariff-method">Zahlungsart</label>
-            <select id="qa-tariff-method" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-              <option value="bar">Bar</option>
-              <option value="ueberweisung">Überweisung / Karte</option>
-              <option value="karte">Karte (vor Ort)</option>
-              <option value="sepa">SEPA</option>
-            </select>
-          </div>
-          <div>
-            <label class="small muted" for="qa-tariff-status">Tarif-Status</label>
-            <select id="qa-tariff-status" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+            <label class="small muted" for="members-status-filter" style="margin:0;">Status</label>
+            <select id="members-status-filter" class="members-toolbar-select">
+              <option value="all">Alle Tarife</option>
               <option value="active">Aktiv</option>
               <option value="paused">Pausiert</option>
-              <option value="cancelled">Beendet</option>
+              <option value="none">Ohne Tarif</option>
             </select>
+            <label id="only-open-wrap" class="members-only-open-label" style="display:none;">
+              <input type="checkbox" id="only-open-filter" style="width:18px;height:18px;" /> Nur offene Beiträge
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="members-filter-reset" style="display:none;">Filter zurücksetzen</button>
           </div>
-          <button class="btn btn-red" type="submit" id="qa-tariff-submit">Tarif speichern</button>
-        </form>
-      </div>
+          <div class="schedule-wrap" id="members-wrap" style="margin-top:10px;">
+            <table class="schedule-table members-responsive-table" id="members-table">
+              <thead>
+                <tr>
+                  <th class="excel-only-col excel-rownum-col" scope="col">#</th>
+                  <th class="excel-sticky-name" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="name">Name <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                  <th scope="col">Kontakt (E-Mail / Telefon)</th>
+                  <th scope="col" aria-sort="descending"><button type="button" class="th-sort-btn" data-sort-col="created">Registriert am <span class="th-sort-ind" aria-hidden="true">▼</span></button></th>
+                  <th id="th-tariff" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="tariff">Tarif / Status <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                  <th id="th-open" style="display:none;" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="open">Offene Beiträge <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                  <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="role">Rolle <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                  <th scope="col">Einladungscode</th>
+                  <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="checkins">Trainings <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                  <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="last_checkin">Letzter Check-In <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                  <th scope="col">Aktion</th>
+                </tr>
+              </thead>
+              <tbody id="members-body">
+                <tr><td colspan="11" class="muted">Lade Mitglieder…</td></tr>
+              </tbody>
+              <tfoot class="excel-only-foot" id="members-tfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
 
-      <!-- Members Table -->
-      <div class="card" id="members-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <h3>Mitglieder, Tarife &amp; Besuche</h3>
-          <div class="members-head-actions">
-            <span class="pill pill-gold" id="member-count-pill">0 Mitglieder</span>
-            <div class="members-view-toggle" role="group" aria-label="Darstellung der Mitgliederliste">
-              <button type="button" class="members-view-btn is-active" id="view-mode-standard" aria-pressed="true">Standard</button>
-              <button type="button" class="members-view-btn" id="view-mode-excel" aria-pressed="false">Excel-Liste</button>
+      <!-- TAB 2: CHECK-IN & QR -->
+      <section class="admin-tab-panel" id="tab-panel-checkin" role="tabpanel" aria-labelledby="tab-btn-checkin">
+        <div class="grid-2" style="align-items:start;">
+          <!-- Live QR Box -->
+          <div class="card" id="qr-card" data-no-collapse="1" style="align-items:center; text-align:center;">
+            <span class="pill pill-gold" id="qr-session-label">Training wählen</span>
+            <div style="background:#fff; padding:14px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; width:100%; max-width:268px; aspect-ratio:1 / 1; margin:8px 0;">
+              <img id="qr-img" alt="TBT Check-In QR Code" width="240" height="240" style="display:none; width:100%; max-width:240px; height:auto;" />
+              <span id="qr-placeholder" class="muted" style="color:#333;">Wähle rechts eine Session</span>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="members-export-btn">Excel (.csv)</button>
-          </div>
-        </div>
-        <div class="members-excel-toolbar" id="members-toolbar">
-          <label class="small muted" for="members-search" style="margin:0;">Suche</label>
-          <div class="members-search-box">
-            <input id="members-search" type="search" placeholder="Name, Telefon, E-Mail, Code..." autocomplete="off" />
-            <button type="button" class="members-search-clear" id="members-search-clear" aria-label="Suche leeren">×</button>
-          </div>
-          <label class="small muted" for="members-role-filter" style="margin:0;">Rolle</label>
-          <select id="members-role-filter" class="members-toolbar-select">
-            <option value="all">Alle Rollen</option>
-            <option value="member">Mitglieder</option>
-            <option value="coach">Coaches</option>
-            <option value="trainer">Trainer</option>
-            <option value="owner">Owner</option>
-          </select>
-          <label class="small muted" for="members-status-filter" style="margin:0;">Status</label>
-          <select id="members-status-filter" class="members-toolbar-select">
-            <option value="all">Alle Tarife</option>
-            <option value="active">Aktiv</option>
-            <option value="paused">Pausiert</option>
-            <option value="none">Ohne Tarif</option>
-          </select>
-          <label id="only-open-wrap" class="members-only-open-label" style="display:none;">
-            <input type="checkbox" id="only-open-filter" style="width:18px;height:18px;" /> Nur offene Beiträge
-          </label>
-          <button type="button" class="btn btn-ghost btn-sm" id="members-filter-reset" style="display:none;">Filter zurücksetzen</button>
-        </div>
-        <div class="schedule-wrap" id="members-wrap" style="margin-top:10px;">
-          <table class="schedule-table members-responsive-table" id="members-table">
-            <thead>
-              <tr>
-                <th class="excel-only-col excel-rownum-col" scope="col">#</th>
-                <th class="excel-sticky-name" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="name">Name <span class="th-sort-ind" aria-hidden="true"></span></button></th>
-                <th scope="col">Kontakt (E-Mail / Telefon)</th>
-                <th scope="col" aria-sort="descending"><button type="button" class="th-sort-btn" data-sort-col="created">Registriert am <span class="th-sort-ind" aria-hidden="true">▼</span></button></th>
-                <th id="th-tariff" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="tariff">Tarif / Status <span class="th-sort-ind" aria-hidden="true"></span></button></th>
-                <th id="th-open" style="display:none;" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="open">Offene Beiträge <span class="th-sort-ind" aria-hidden="true"></span></button></th>
-                <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="role">Rolle <span class="th-sort-ind" aria-hidden="true"></span></button></th>
-                <th scope="col">Einladungscode</th>
-                <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="checkins">Trainings <span class="th-sort-ind" aria-hidden="true"></span></button></th>
-                <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="last_checkin">Letzter Check-In <span class="th-sort-ind" aria-hidden="true"></span></button></th>
-                <th scope="col">Aktion</th>
-              </tr>
-            </thead>
-            <tbody id="members-body">
-              <tr><td colspan="11" class="muted">Lade Mitglieder…</td></tr>
-            </tbody>
-            <tfoot class="excel-only-foot" id="members-tfoot"></tfoot>
-          </table>
-        </div>
-      </div>
-
-      <div class="grid-2" style="align-items:start;">
-        <!-- Live QR Box -->
-        <div class="card" style="align-items:center; text-align:center;">
-          <span class="pill pill-gold" id="qr-session-label">Training wählen</span>
-          <div style="background:#fff; padding:14px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; width:100%; max-width:268px; aspect-ratio:1 / 1; margin:8px 0;">
-            <img id="qr-img" alt="TBT Check-In QR Code" width="240" height="240" style="display:none; width:100%; max-width:240px; height:auto;" />
-            <span id="qr-placeholder" class="muted" style="color:#333;">Wähle rechts eine Session</span>
-          </div>
-          <div style="width:100%; max-width:280px;">
-            <div style="height:6px; background:rgba(255,255,255,0.12); border-radius:999px; overflow:hidden;">
-              <div id="qr-bar" style="height:100%; width:100%; background:var(--red); transition:width 1s linear;"></div>
+            <div style="width:100%; max-width:280px;">
+              <div style="height:6px; background:rgba(255,255,255,0.12); border-radius:999px; overflow:hidden;">
+                <div id="qr-bar" style="height:100%; width:100%; background:var(--red); transition:width 1s linear;"></div>
+              </div>
+              <p class="small muted" id="qr-timer" style="margin-top:6px;">–</p>
             </div>
-            <p class="small muted" id="qr-timer" style="margin-top:6px;">–</p>
+            <a id="qr-direct-link" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener" style="display:none;">Check-In-Link testen</a>
           </div>
-          <a id="qr-direct-link" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener" style="display:none;">Check-In-Link testen</a>
-        </div>
 
-        <!-- Sessions list -->
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <h3>Sessions (letzte 7 Tage &amp; kommend)</h3>
-            <span class="pill pill-red" id="total-checkins-pill">0 Check-Ins</span>
-          </div>
-          <div id="sessions-list" style="display:grid; gap:10px; max-height:420px; overflow-y:auto;"></div>
-        </div>
-      </div>
-
-      <!-- Checked-in Participants & Performance Points (+1 / -1) -->
-      <div class="card card-accent-gold" id="session-attendees-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div>
-            <h3>Teilnehmer dieser Session</h3>
-            <p class="small muted" id="att-session-title">Wähle oben eine Session aus, um alle eingecheckten Teilnehmer zu sehen.</p>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <span class="pill pill-gold" id="att-count-pill">0 eingecheckt</span>
-            <span class="pill pill-gold" id="att-plus-pill" style="display:none;">+0 gut</span>
-            <span class="pill pill-red" id="att-minus-pill" style="display:none;">−0 schwach</span>
-            <button type="button" class="btn btn-ghost btn-sm" id="att-sort-btn">Sortierung: Zeit</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="att-refresh-btn">Aktualisieren</button>
+          <!-- Sessions list -->
+          <div class="card" id="sessions-card" data-no-collapse="1">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <h3>Sessions (7 Tage)</h3>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span class="pill pill-red" id="total-checkins-pill">0 Check-Ins</span>
+                <button type="button" class="btn btn-red btn-sm" id="toggle-new-session-btn">+ Session</button>
+              </div>
+            </div>
+            <div id="sessions-list" style="display:grid; gap:10px; max-height:420px; overflow-y:auto;"></div>
           </div>
         </div>
 
-        <form id="att-manual-form" class="admin-form-grid" style="margin-top:6px;display:none;">
-          <div>
-            <label class="small muted" for="att-manual-member">Mitglied nachträglich / ohne Handy einchecken</label>
-            <select id="att-manual-member" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+        <!-- Create Session (toggles open on + Session) -->
+        <div class="card card-accent-gold" id="create-session-card" data-no-collapse="1" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <h3>Neue Trainingseinheit erstellen</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="close-new-session-btn">Schließen</button>
           </div>
-          <button type="submit" class="btn btn-ghost" id="att-manual-submit">+ Einchecken</button>
-        </form>
-
-        <div id="session-attendees-list" class="flat-list" style="margin-top:6px;">
-          <p class="small muted">Noch keine Session gewählt.</p>
+          <form id="new-session-form" class="admin-form-grid">
+            <div>
+              <label class="small muted" for="ns-type">Gruppe</label>
+              <select id="ns-type" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+            </div>
+            <div>
+              <label class="small muted" for="ns-start">Datum &amp; Uhrzeit</label>
+              <input id="ns-start" type="datetime-local" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="ns-duration">Dauer (Min.)</label>
+              <input id="ns-duration" type="number" value="60" min="30" max="180" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <button class="btn btn-red" type="submit">Session hinzufügen</button>
+          </form>
         </div>
-      </div>
 
-      <!-- Create Session -->
-      <div class="card">
-        <h3>Neue Trainingseinheit erstellen</h3>
-        <form id="new-session-form" class="admin-form-grid">
-          <div>
-            <label class="small muted" for="ns-type">Gruppe</label>
-            <select id="ns-type" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+        <!-- Checked-in Participants & Performance Points (+1 / -1) -->
+        <div class="card card-accent-gold" id="session-attendees-card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h3>Teilnehmer dieser Session</h3>
+              <p class="small muted" id="att-session-title">Wähle oben eine Session aus, um alle eingecheckten Teilnehmer zu sehen.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="pill pill-gold" id="att-count-pill">0 eingecheckt</span>
+              <span class="pill pill-gold" id="att-plus-pill" style="display:none;">+0 gut</span>
+              <span class="pill pill-red" id="att-minus-pill" style="display:none;">−0 schwach</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="att-sort-btn">Sortierung: Zeit</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="att-refresh-btn">Aktualisieren</button>
+            </div>
           </div>
-          <div>
-            <label class="small muted" for="ns-start">Datum &amp; Uhrzeit</label>
-            <input id="ns-start" type="datetime-local" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-          </div>
-          <div>
-            <label class="small muted" for="ns-duration">Dauer (Min.)</label>
-            <input id="ns-duration" type="number" value="60" min="30" max="180" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-          </div>
-          <button class="btn btn-red" type="submit">Session hinzufügen</button>
-        </form>
-      </div>
 
-      <!-- Blog & Philosophie Editor (Staff: Owner/Trainer/Developer) -->
-      <div class="card card-accent-gold" id="blog-admin-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <h3>Blog &amp; Philosophie schreiben</h3>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <span class="pill pill-gold" id="blog-admin-count">0 Artikel</span>
-            <a class="btn btn-ghost btn-sm" href="/blog" target="_blank" rel="noopener">Blog öffnen</a>
+          <form id="att-manual-form" class="admin-form-grid" style="margin-top:6px;display:none;">
+            <div>
+              <label class="small muted" for="att-manual-member">Mitglied nachträglich / ohne Handy einchecken</label>
+              <select id="att-manual-member" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+            </div>
+            <button type="submit" class="btn btn-ghost" id="att-manual-submit">+ Einchecken</button>
+          </form>
+
+          <div id="session-attendees-list" class="flat-list" style="margin-top:6px;">
+            <p class="small muted">Noch keine Session gewählt.</p>
           </div>
         </div>
-        <p class="small muted" style="margin-top:4px;">Schreibe Beiträge darüber, warum es den TBT Fight Club gibt, über Philosophie, Motivation, Trainingsideen oder Neuigkeiten.</p>
+      </section>
 
-        <form id="blog-editor-form" style="display:grid;gap:12px;margin-top:12px;">
+      <!-- TAB 3: ZAHLUNGEN (Owner/Developer only) -->
+      <section class="admin-tab-panel" id="tab-panel-payments" role="tabpanel" aria-labelledby="tab-btn-payments">
+        <div class="card card-accent-red" id="payments-card" data-no-collapse="1" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <h3>Zahlungen &amp; Offene Beiträge</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="pill pill-gold" id="pay-kpi-collected">Bezahlt: €0</span>
+              <span class="pill pill-red" id="pay-kpi-open">Offen: €0</span>
+              <span class="pill pill-gold" id="pay-kpi-awaiting">Prüfung: 0</span>
+            </div>
+          </div>
+          <div id="pay-migration-warning" class="inline-status is-error" role="alert" style="display:none;"></div>
+          <div id="pay-awaiting-box" style="display:none;margin-top:12px;">
+            <p class="small" style="font-weight:700;color:var(--gold);margin:0 0 6px;">Wartet auf Bestätigung (Überweisung oder Bar vom Trainer)</p>
+            <div id="pay-awaiting-list" class="flat-list"></div>
+          </div>
+          <form id="new-payment-form" class="admin-form-grid" style="margin-top:14px;">
+            <div>
+              <label class="small muted" for="np-member">Mitglied</label>
+              <select id="np-member" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+            </div>
+            <div>
+              <label class="small muted" for="np-method">Zahlungsart</label>
+              <select id="np-method" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="bar">Bar</option>
+                <option value="ueberweisung">Überweisung / Karte</option>
+                <option value="karte">Karte (vor Ort)</option>
+                <option value="sepa">SEPA</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="np-amount">Betrag (€)</label>
+              <input id="np-amount" type="number" step="0.01" min="0" required placeholder="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="np-status">Status</label>
+              <select id="np-status" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="paid">Bezahlt (jetzt)</option>
+                <option value="overdue">Offen / Überfällig</option>
+                <option value="pending">Offen (fällig)</option>
+                <option value="partial">Teilzahlung</option>
+                <option value="waived">Erlassen</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="np-month">Monat</label>
+              <input id="np-month" type="month" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <button class="btn btn-red" type="submit" id="np-submit">Zahlung speichern</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: BLOG -->
+      <section class="admin-tab-panel" id="tab-panel-blog" role="tabpanel" aria-labelledby="tab-btn-blog">
+        <div class="card card-accent-gold" id="blog-admin-card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <h3>Blog &amp; Philosophie</h3>
+              <span class="pill pill-gold" id="blog-admin-count">0 Artikel</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-red btn-sm" id="toggle-blog-editor-btn">+ Neuer Artikel</button>
+              <a class="btn btn-ghost btn-sm" href="/blog" target="_blank" rel="noopener">Blog öffnen</a>
+            </div>
+          </div>
+
+          <form id="blog-editor-form" style="display:none;gap:12px;margin-top:12px;">
           <input type="hidden" id="blog-edit-id" value="" />
           <div class="admin-form-grid">
             <div>
@@ -428,6 +477,7 @@
           </div>
         </div>
       </div>
+      </section>
     </div>
   </main>
 
@@ -462,13 +512,110 @@
     }
 
     function showInviteResult(name, code, url) {
+      setAdminTab('members');
+      setCreateMemberOpen(true);
       lastInviteUrl = url;
       document.getElementById('nm-res-name').textContent = name;
       document.getElementById('nm-res-code').textContent = code;
       document.getElementById('nm-res-url').textContent = url;
       document.getElementById('nm-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
       document.getElementById('nm-result').style.display = 'block';
+      document.getElementById('create-member-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+
+    let activeAdminTab = 'members';
+    try {
+      const savedTab = localStorage.getItem('tbt_admin_active_tab');
+      if (savedTab && ['members', 'checkin', 'payments', 'blog'].includes(savedTab)) {
+        activeAdminTab = savedTab;
+      }
+    } catch {}
+
+    function setAdminTab(tab) {
+      if (tab === 'payments' && !isOwnerState) tab = 'checkin';
+      if (!['members', 'checkin', 'payments', 'blog'].includes(tab)) tab = 'members';
+      activeAdminTab = tab;
+      try { localStorage.setItem('tbt_admin_active_tab', tab); } catch {}
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.admin-tab-panel').forEach((panel) => {
+        panel.classList.toggle('is-active', panel.id === `tab-panel-${tab}`);
+      });
+    }
+
+    function setCreateMemberOpen(open) {
+      const card = document.getElementById('create-member-card');
+      const btn = document.getElementById('toggle-create-member-btn');
+      if (!card) return;
+      card.style.display = (isOwnerState && open) ? 'flex' : 'none';
+      if (btn) btn.textContent = open ? 'Formular schließen' : '+ Mitglied';
+      if (open) {
+        const nm = document.getElementById('nm-name');
+        if (nm) nm.focus();
+      }
+    }
+
+    function setNewSessionOpen(open) {
+      const card = document.getElementById('create-session-card');
+      const btn = document.getElementById('toggle-new-session-btn');
+      if (!card) return;
+      card.style.display = open ? 'flex' : 'none';
+      if (btn) btn.textContent = open ? 'Schließen' : '+ Session';
+    }
+
+    function setBlogEditorOpen(open) {
+      const form = document.getElementById('blog-editor-form');
+      const btn = document.getElementById('toggle-blog-editor-btn');
+      if (!form) return;
+      form.style.display = open ? 'grid' : 'none';
+      if (btn) btn.textContent = open ? 'Editor schließen' : '+ Neuer Artikel';
+    }
+
+    document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setAdminTab(btn.dataset.tab));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const visibleTabs = [...document.querySelectorAll('.admin-tab-btn')].filter((b) => b.style.display !== 'none');
+        const idx = visibleTabs.indexOf(btn);
+        if (idx === -1) return;
+        e.preventDefault();
+        const nextIdx = e.key === 'ArrowRight'
+          ? (idx + 1) % visibleTabs.length
+          : (idx - 1 + visibleTabs.length) % visibleTabs.length;
+        const nextBtn = visibleTabs[nextIdx];
+        setAdminTab(nextBtn.dataset.tab);
+        nextBtn.focus();
+      });
+    });
+
+    document.querySelectorAll('[data-jump-tab]').forEach((tile) => {
+      tile.addEventListener('click', () => setAdminTab(tile.dataset.jumpTab));
+    });
+    document.getElementById('kpi-tile-open').addEventListener('click', () => {
+      const openCb = document.getElementById('only-open-filter');
+      if (openCb) openCb.checked = true;
+      setAdminTab('members');
+      renderMembersTable();
+    });
+    document.getElementById('toggle-create-member-btn').addEventListener('click', () => {
+      const isOpen = document.getElementById('create-member-card').style.display !== 'none';
+      setCreateMemberOpen(!isOpen);
+    });
+    document.getElementById('close-create-member-btn').addEventListener('click', () => setCreateMemberOpen(false));
+    document.getElementById('toggle-new-session-btn').addEventListener('click', () => {
+      const isOpen = document.getElementById('create-session-card').style.display !== 'none';
+      setNewSessionOpen(!isOpen);
+    });
+    document.getElementById('close-new-session-btn').addEventListener('click', () => setNewSessionOpen(false));
+    document.getElementById('toggle-blog-editor-btn').addEventListener('click', () => {
+      const isOpen = document.getElementById('blog-editor-form').style.display !== 'none';
+      setBlogEditorOpen(!isOpen);
+    });
+
+    setAdminTab(activeAdminTab);
 
     document.getElementById('nm-copy-btn').addEventListener('click', async () => {
       if (!lastInviteUrl) return;
@@ -1372,17 +1519,46 @@
       const isOwner = Boolean(data.isOwner);
       isOwnerState = isOwner;
 
-      document.getElementById('create-member-card').style.display = isOwner ? 'flex' : 'none';
+      document.getElementById('toggle-create-member-btn').style.display = isOwner ? 'inline-flex' : 'none';
+      if (!isOwner) document.getElementById('create-member-card').style.display = 'none';
       document.getElementById('payments-card').style.display = isOwner ? 'flex' : 'none';
+      document.getElementById('tab-btn-payments').style.display = isOwner ? 'inline-flex' : 'none';
+      document.getElementById('kpi-tile-open').style.display = isOwner ? 'flex' : 'none';
+      document.getElementById('kpi-tile-awaiting').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('th-open').style.display = isOwner ? '' : 'none';
       document.getElementById('only-open-wrap').style.display = isOwner ? 'inline-flex' : 'none';
       document.getElementById('total-checkins-pill').textContent = `${data.totalCheckins || 0} Check-Ins`;
 
-      const typeSelect = document.getElementById('ns-type');
-      typeSelect.innerHTML = (data.classTypes || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-
       const allMembers = data.members || [];
       allMembersCache = allMembers;
+
+      document.getElementById('kpi-val-members').textContent = String(allMembers.length);
+      document.getElementById('kpi-val-checkins').textContent = String(data.totalCheckins || 0);
+      if (isOwner) {
+        const sumOpenAll = allMembers.reduce((acc, m) => acc + Number(m.open_total || 0), 0);
+        const awaitingNum = Number(data.awaitingPaymentsCount || 0);
+        document.getElementById('kpi-val-open').textContent = fmtEur(sumOpenAll);
+        document.getElementById('kpi-tile-open').classList.toggle('is-alert', sumOpenAll > 0);
+        document.getElementById('kpi-val-awaiting').textContent = String(awaitingNum);
+        document.getElementById('kpi-tile-awaiting').classList.toggle('is-alert', awaitingNum > 0);
+        const badgeEl = document.getElementById('tab-badge-awaiting');
+        if (badgeEl) {
+          badgeEl.textContent = String(awaitingNum);
+          badgeEl.style.display = awaitingNum > 0 ? 'inline-flex' : 'none';
+        }
+      }
+      if (!skipAutoSelect) {
+        let hasSavedTab = false;
+        try { hasSavedTab = Boolean(localStorage.getItem('tbt_admin_active_tab')); } catch {}
+        if (!hasSavedTab) {
+          setAdminTab(isOwner ? 'members' : 'checkin');
+        } else if (!isOwner && activeAdminTab === 'payments') {
+          setAdminTab('checkin');
+        }
+      }
+
+      const typeSelect = document.getElementById('ns-type');
+      typeSelect.innerHTML = (data.classTypes || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
       const listEl = document.getElementById('sessions-list');
       const sessions = data.sessions || [];
@@ -1476,10 +1652,12 @@
         body: JSON.stringify({ class_type_id, starts_at: new Date(startsRaw).toISOString(), duration_min }),
       });
       if (r.ok) {
+        setNewSessionOpen(false);
+        showStatus('Trainingseinheit erstellt.');
         await loadOverview();
       } else {
         const err = await r.json().catch(() => ({}));
-        alert(err.error || 'Fehler beim Erstellen');
+        showStatus(err.error || 'Fehler beim Erstellen', 'error');
       }
     });
 
@@ -1655,6 +1833,8 @@
     }
 
     function fillBlogEditor(post) {
+      setAdminTab('blog');
+      setBlogEditorOpen(true);
       document.getElementById('blog-edit-id').value = post.id;
       document.getElementById('blog-title').value = post.title || '';
       document.getElementById('blog-slug').value = post.slug || '';
@@ -1688,7 +1868,10 @@
       }
     });
 
-    document.getElementById('blog-cancel-edit').addEventListener('click', resetBlogEditor);
+    document.getElementById('blog-cancel-edit').addEventListener('click', () => {
+      resetBlogEditor();
+      setBlogEditorOpen(false);
+    });
 
     document.getElementById('blog-toggle-preview').addEventListener('click', () => {
       const box = document.getElementById('blog-preview-box');
