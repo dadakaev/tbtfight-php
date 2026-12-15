@@ -5,6 +5,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/supabase.php';
 require_once __DIR__ . '/lib/checkin.php';
 require_once __DIR__ . '/lib/sheets.php';
+require_once __DIR__ . '/lib/theme.php';
 
 function send_json(int $status, array $payload): never
 {
@@ -120,6 +121,15 @@ function serve_html(string $filename): never
     }
     $currentUrl = htmlspecialchars($baseSiteUrl . $reqUri, ENT_QUOTES, 'UTF-8');
     $html = str_replace('{{TBT_CURRENT_URL}}', $currentUrl, $html);
+
+    try {
+        $themeTag = tbt_build_theme_style_tag(tbt_get_active_theme());
+        if ($themeTag !== '' && str_contains($html, '</head>')) {
+            $html = str_replace('</head>', $themeTag . "\n</head>", $html);
+        }
+    } catch (\Throwable) {
+        // Keep serving page even if theme lookup fails
+    }
 
     echo $html;
     exit;
@@ -283,6 +293,15 @@ function serve_blog_post_html(string $slug): never
         ],
         $html
     );
+
+    try {
+        $themeTag = tbt_build_theme_style_tag(tbt_get_active_theme());
+        if ($themeTag !== '' && str_contains($html, '</head>')) {
+            $html = str_replace('</head>', $themeTag . "\n</head>", $html);
+        }
+    } catch (\Throwable) {
+        // Keep serving blog page even if theme lookup fails
+    }
 
     echo $html;
     exit;
@@ -1793,6 +1812,28 @@ function handle_api(string $method, string $pathname): never
             send_json(500, ['error' => 'Artikel konnte nicht gelöscht werden.']);
         }
         send_json(200, ['ok' => true]);
+    }
+
+    // Owner: read or update site theme (presets + custom colors)
+    if ($pathname === '/api/admin/theme' && $method === 'GET') {
+        require_owner();
+        send_json(200, [
+            'theme' => tbt_get_active_theme(),
+            'presets' => array_values(tbt_theme_presets()),
+        ]);
+    }
+
+    if ($pathname === '/api/admin/theme' && $method === 'POST') {
+        require_owner();
+        $body = read_json_body();
+        $resolved = tbt_resolve_theme($body);
+        if (!tbt_save_active_theme($resolved)) {
+            send_json(500, ['error' => 'Theme konnte nicht in der Datenbank gespeichert werden.']);
+        }
+        send_json(200, [
+            'ok' => true,
+            'theme' => $resolved,
+        ]);
     }
 
     send_json(404, ['error' => 'API route not found']);
