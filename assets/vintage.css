@@ -3174,6 +3174,9 @@ textarea:focus-visible {
 }
 
 @media (max-width: 768px) {
+  #trainer {
+    scroll-margin-top: 76px;
+  }
   .spotlight:has(.spotlight-portrait) {
     padding: 0 0 42px !important;
     clip-path: none !important;
