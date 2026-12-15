@@ -133,6 +133,8 @@ function serve_html(string $filename): never
         // Keep serving page even if theme lookup fails
     }
 
+    $html = tbt_bust_asset_versions($html);
+
     if ($filename === 'index.html') {
         try {
             $startMarker = '<!-- TBT_PROGRAMS_START -->';
@@ -336,8 +338,30 @@ function serve_blog_post_html(string $slug): never
         // Keep serving blog page even if theme lookup fails
     }
 
+    $html = tbt_bust_asset_versions($html);
+
     echo $html;
     exit;
+}
+
+function tbt_bust_asset_versions(string $html): string
+{
+    $assets = [
+        'assets/styles.css',
+        'assets/vintage.css',
+        'assets/blog.js',
+        'assets/i18n.js',
+        'assets/shop.js',
+        'assets/auth.js',
+        'assets/collapsible.js',
+    ];
+    foreach ($assets as $rel) {
+        $full = __DIR__ . '/' . $rel;
+        $ver = is_file($full) ? (string) (@filemtime($full) ?: '1') : '1';
+        $pattern = '#(["\'/])(' . preg_quote($rel, '#') . ')(?:\?v=[^"\'\s>]*)?(?=["\'\s>])#';
+        $html = preg_replace($pattern, '$1$2?v=' . $ver, $html) ?? $html;
+    }
+    return $html;
 }
 
 function tbt_generate_ref_code(int $year, ?int $month, string $memberName): string

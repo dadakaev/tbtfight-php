@@ -303,14 +303,17 @@ function tbt_build_theme_style_tag(array $theme): string
 .hero-vs { background: rgba(17,17,19,0.92) !important; color: #FFFFFF !important; border: 1.5px solid rgba(255,255,255,0.82) !important; }
 .live-status-bar { background: rgba(14,14,16,0.92) !important; border: 1px solid rgba(255,255,255,0.28) !important; color: #F4F4F2 !important; backdrop-filter: blur(10px); }
 .live-status-bar .live-dot { background: #B91C2B !important; }
-.btn-red, .admin-page .btn-red, .site-header a.btn-red { background: #B91C2B !important; color: #FFFFFF !important; border-color: #841D17 !important; }
-.btn-red:hover, .admin-page .btn-red:hover, .site-header a.btn-red:hover { background: #991623 !important; }
+.btn-red, .admin-page .btn-red, .site-header a.btn-red, .login-submit-btn { background: #B91C2B !important; color: #FFFFFF !important; border-color: #841D17 !important; }
+.btn-red:hover, .admin-page .btn-red:hover, .site-header a.btn-red:hover, .login-submit-btn:hover { background: #991623 !important; }
 .product-card .btn-red { background: #F4F4F5 !important; color: #111111 !important; border-color: #626267 !important; }
 .product-card .btn-red:hover { background: #B91C2B !important; color: #FFFFFF !important; border-color: #841D17 !important; }"
         : '';
 
     $whiteBtnBg = $isDarkBg ? '#F4F4F5' : $bg;
     $whiteBtnText = $isDarkBg ? '#111111' : $text;
+    $darkBtnBg = $isDarkBg ? '#F4F4F5' : '#1E1E1E';
+    $darkBtnText = $isDarkBg ? '#111111' : '#FFFFFF';
+    $darkBtnHover = $isDarkBg ? '#FFFFFF' : '#2E2E2C';
 
     $bodyBgImage = $isDarkBg
         ? 'none'
@@ -372,10 +375,10 @@ html, body {
   color: {$chromeText} !important;
   border-color: {$borderStrong} !important;
 }
-.site-header a:not(.btn):not(.header-belt-buckle), .site-footer a, .footer-links a, .footer-brand strong {
+.site-header a:not(.btn):not(.header-belt-buckle), .site-footer a, .footer-links a, .footer-brand strong, .site-footer h4, .site-footer strong {
   color: {$chromeText} !important;
 }
-.main-nav a, .footer-copy, .footer-links strong {
+.main-nav a, .footer-copy, .footer-links strong, .site-footer, .site-footer p, .site-footer li, .footer-bottom, .footer-bottom span {
   color: {$chromeMuted} !important;
 }
 .header-belt-buckle {
@@ -414,10 +417,54 @@ html, body {
 .price-card.featured .price-big, .price-card.featured .check-list li {
   color: {$chromeText} !important;
 }
-.matchup-card, .blog-admin-preview, .admin-page .card-collapse-chevron, .blog-empty-box, .blog-card, .journal-lead, .journal-side-item, .product-tag, .blog-tag-chip {
+.matchup-card, .blog-admin-preview, .admin-page .card-collapse-chevron, .blog-empty-box, .blog-card, .blog-entry-card, .journal-lead, .journal-side-item, .journal-side-promo, .product-tag, .blog-tag-chip {
   background: {$surfaceAlt} !important;
   color: {$text} !important;
   border-color: {$borderStrong} !important;
+}
+.blog-featured-banner {
+  background: {$surface} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.blog-hero {
+  border-bottom-color: {$borderStrong} !important;
+}
+.blog-hero-eyebrow, .journal-read-more, .article-body a, .article-back-link:hover, .blog-entry-card h3 a:hover {
+  color: {$progPriceColor} !important;
+}
+.blog-hero-lead, .blog-meta-line, .blog-featured-copy p, .blog-entry-card p, .journal-lead-body p, .journal-side-item p, .journal-side-promo p, .article-excerpt {
+  color: {$muted} !important;
+}
+.blog-entry-card h3, .blog-entry-card h3 a, .blog-featured-copy h2, .article-header h1, .article-back-link, .article-body, .article-body h2, .article-body h3 {
+  color: {$text} !important;
+}
+.journal-lead:hover, .journal-side-item:hover, .blog-entry-card:hover {
+  background: {$surfaceHover} !important;
+  border-color: {$accent} !important;
+}
+.article-body blockquote {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+  border-left-color: {$accent} !important;
+}
+.article-body blockquote p {
+  color: {$text} !important;
+}
+.article-share-bar, .article-header, .article-body h2, .blog-rule {
+  border-color: {$borderStrong} !important;
+}
+.article-cta-box {
+  background: {$chrome} !important;
+  color: {$chromeText} !important;
+  border-color: {$borderStrong} !important;
+  border-left-color: {$accent} !important;
+}
+.article-cta-box h2 {
+  color: {$chromeText} !important;
+}
+.article-cta-box p {
+  color: {$chromeMuted} !important;
 }
 .cart-drawer {
   background: {$bg} !important;
@@ -465,17 +512,31 @@ html, body {
   color: {$whiteBtnText} !important;
   border-color: {$borderStrong} !important;
 }
+.btn-dark, .btn-gold {
+  background: {$darkBtnBg} !important;
+  color: {$darkBtnText} !important;
+  border: 2px solid {$borderStrong} !important;
+}
+.btn-dark:hover, .btn-gold:hover {
+  background: {$darkBtnHover} !important;
+}
 .btn-ghost {
   background: {$surfaceAlt} !important;
   color: {$text} !important;
   border-color: {$borderStrong} !important;
 }
-.filter-btn {
+.filter-btn,
+.blog-filter-btn {
   background: {$surfaceAlt} !important;
   color: {$text} !important;
   border-color: {$borderStrong} !important;
 }
+.blog-filter-btn:hover {
+  border-color: {$accent} !important;
+}
 .filter-btn.active,
+.blog-filter-btn.is-active,
+.blog-filter-btn[aria-pressed=\"true\"],
 .mobile-lang-switch button.active,
 .lang-switch button.active {
   background: {$accent} !important;
@@ -509,12 +570,20 @@ html, body {
 .admin-page .att-score,
 .admin-page .prog-admin-card,
 .login-card .filter-btn,
+.login-input,
+.product-controls select,
 .admin-page input:not([type=\"checkbox\"]):not([type=\"color\"]),
 .admin-page select,
 .admin-page textarea {
   background: {$surfaceAlt} !important;
   color: {$text} !important;
   border-color: {$borderStrong} !important;
+}
+.login-input::placeholder,
+.admin-page input::placeholder,
+.admin-page textarea::placeholder {
+  color: {$muted} !important;
+  opacity: 1 !important;
 }
 .admin-page .admin-tab-btn {
   background: {$surface} !important;
@@ -576,16 +645,26 @@ html, body {
   background: {$accent} !important;
   color: {$accentText} !important;
 }
+.admin-page .members-responsive-table tr {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.pill,
 .admin-page .pill {
   background: {$surfaceAlt} !important;
   border-color: {$borderStrong} !important;
   color: {$text} !important;
 }
+.pill-red,
 .admin-page .pill-red {
-  color: {$accent} !important;
-  border-color: {$accent} !important;
+  background: {$surfaceAlt} !important;
+  color: {$progPriceColor} !important;
+  border-color: {$progPriceColor} !important;
 }
+.pill-gold,
 .admin-page .pill-gold {
+  background: {$surfaceAlt} !important;
   color: {$goldSignal} !important;
   border-color: {$goldSignal} !important;
 }{$monoNoirCss}{$grayscaleCss}
