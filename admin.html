@@ -3082,14 +3082,18 @@
                 <label class="small muted" for="trainer-ach-${idx}">Errungenschaften &amp; Erfolge (eine Zeile pro Punkt)</label>
                 <textarea id="trainer-ach-${idx}" rows="3" data-trainer-field="achievements" data-trainer-idx="${idx}" placeholder="Österreichischer Staatsmeister&#10;10+ Jahre Trainererfahrung&#10;Mehrfacher Turniersieger" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;resize:vertical;">${esc(achText)}</textarea>
               </div>
-              <div class="trainer-admin-row">
+              <div class="trainer-admin-row trainer-admin-contact">
                 <div>
                   <label class="small muted" for="trainer-phone-${idx}">Telefon (optional)</label>
                   <input id="trainer-phone-${idx}" type="text" maxlength="30" value="${esc(tr.phone || '')}" data-trainer-field="phone" data-trainer-idx="${idx}" placeholder="+43 676 ..." style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
                 </div>
                 <div>
-                  <label class="small muted" for="trainer-ig-${idx}">Instagram (optional, ohne @)</label>
+                  <label class="small muted" for="trainer-ig-${idx}">Instagram (ohne @)</label>
                   <input id="trainer-ig-${idx}" type="text" maxlength="60" value="${esc(tr.instagram || '')}" data-trainer-field="instagram" data-trainer-idx="${idx}" placeholder="tbt_fight_club" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+                <div>
+                  <label class="small muted" for="trainer-tt-${idx}">TikTok (ohne @)</label>
+                  <input id="trainer-tt-${idx}" type="text" maxlength="60" value="${esc(tr.tiktok || '')}" data-trainer-field="tiktok" data-trainer-idx="${idx}" placeholder="tbt.fight.club" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
                 </div>
               </div>
             </div>
@@ -3224,6 +3228,7 @@
         photo_url: '',
         phone: '',
         instagram: '',
+        tiktok: '',
       });
       renderTrainersAdminList();
     });

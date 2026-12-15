@@ -26,6 +26,7 @@ function tbt_default_trainers(): array
             'photo_url' => '',
             'phone' => '+436765712825',
             'instagram' => 'tbt_fight_club',
+            'tiktok' => 'tbt.fight.club',
         ],
     ];
 }
@@ -120,6 +121,7 @@ function tbt_resolve_trainers(mixed $raw): array
             'photo_url' => '',
             'phone' => '',
             'instagram' => '',
+            'tiktok' => '',
         ];
         $rawId = strtolower(trim((string) ($item['id'] ?? '')));
         $cleanId = preg_replace('/[^a-z0-9_-]+/', '-', $rawId) ?? '';
@@ -131,6 +133,10 @@ function tbt_resolve_trainers(mixed $raw): array
         $ig = tbt_sanitize_trainer_text($item['instagram'] ?? '', 60);
         $ig = ltrim($ig, '@');
         $ig = preg_replace('/[^a-zA-Z0-9._]/', '', $ig) ?? '';
+
+        $tt = tbt_sanitize_trainer_text($item['tiktok'] ?? '', 60);
+        $tt = ltrim($tt, '@');
+        $tt = preg_replace('/[^a-zA-Z0-9._]/', '', $tt) ?? '';
 
         $phone = tbt_sanitize_trainer_text($item['phone'] ?? '', 30);
         $phone = preg_replace('/[^0-9+\s()-]/', '', $phone) ?? '';
@@ -144,6 +150,7 @@ function tbt_resolve_trainers(mixed $raw): array
             'photo_url' => tbt_sanitize_trainer_photo_url($item['photo_url'] ?? ''),
             'phone' => $phone,
             'instagram' => $ig,
+            'tiktok' => $tt,
         ];
         $idx++;
     }
@@ -296,6 +303,11 @@ HTML;
         $igLabel = '@' . htmlspecialchars((string) $lead['instagram'], ENT_QUOTES, 'UTF-8');
         $ctaParts[] = "<a class=\"btn btn-outline-white\" href=\"https://www.instagram.com/{$igClean}/\" target=\"_blank\" rel=\"noopener\">{$igLabel}</a>";
     }
+    if (!empty($lead['tiktok'])) {
+        $ttClean = rawurlencode((string) $lead['tiktok']);
+        $ttLabel = 'TikTok @' . htmlspecialchars((string) $lead['tiktok'], ENT_QUOTES, 'UTF-8');
+        $ctaParts[] = "<a class=\"btn btn-outline-white\" href=\"https://www.tiktok.com/@{$ttClean}\" target=\"_blank\" rel=\"noopener\">{$ttLabel}</a>";
+    }
     $leadCtaHtml = !empty($ctaParts) ? "\n          <div class=\"hero-cta\">\n            " . implode("\n            ", $ctaParts) . "\n          </div>" : '';
 
     $teamHtml = '';
@@ -336,6 +348,11 @@ HTML;
                 $igU = rawurlencode((string) $t['instagram']);
                 $igL = '@' . htmlspecialchars((string) $t['instagram'], ENT_QUOTES, 'UTF-8');
                 $links[] = "<a href=\"https://www.instagram.com/{$igU}/\" target=\"_blank\" rel=\"noopener\">{$igL}</a>";
+            }
+            if (!empty($t['tiktok'])) {
+                $ttU = rawurlencode((string) $t['tiktok']);
+                $ttL = 'TikTok @' . htmlspecialchars((string) $t['tiktok'], ENT_QUOTES, 'UTF-8');
+                $links[] = "<a href=\"https://www.tiktok.com/@{$ttU}\" target=\"_blank\" rel=\"noopener\">{$ttL}</a>";
             }
             $linksHtml = !empty($links) ? '<div class="trainer-team-links">' . implode(' · ', $links) . '</div>' : '';
 

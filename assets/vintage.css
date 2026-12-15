@@ -3173,6 +3173,10 @@ textarea:focus-visible {
   gap: 10px;
 }
 
+.admin-page .trainer-admin-contact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 768px) {
   #trainer {
     scroll-margin-top: 76px;
@@ -3251,6 +3255,9 @@ textarea:focus-visible {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     width: 100%;
+  }
+  .spotlight:has(.spotlight-portrait) .hero-cta:has(> :nth-child(3)) > :first-child {
+    grid-column: 1 / -1;
   }
   .spotlight:has(.spotlight-portrait) .hero-cta .btn {
     width: 100%;
