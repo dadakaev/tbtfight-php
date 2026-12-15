@@ -4,6 +4,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Trainer-Panel &amp; Mitglieder | TBT Fight Club</title>
+  <link rel="icon" type="image/png" href="/assets/images/tbt-logo.png" />
+  <link rel="apple-touch-icon" href="/assets/images/tbt-logo.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TBT Fight Club Wien" />
+  <meta property="og:title" content="Trainer-Panel | TBT Fight Club Wien" />
+  <meta property="og:image" content="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.png" />
+  <meta property="og:image:secure_url" content="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
@@ -218,10 +230,39 @@
         <!-- Sessions list -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <h3>Sessions (heute &amp; kommend)</h3>
+            <h3>Sessions (letzte 7 Tage &amp; kommend)</h3>
             <span class="pill pill-red" id="total-checkins-pill">0 Check-Ins</span>
           </div>
           <div id="sessions-list" style="display:grid; gap:10px; max-height:420px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Checked-in Participants & Performance Points (+1 / -1) -->
+      <div class="card card-accent-gold" id="session-attendees-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3>Teilnehmer dieser Session</h3>
+            <p class="small muted" id="att-session-title">Wähle oben eine Session aus, um alle eingecheckten Teilnehmer zu sehen.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="pill pill-gold" id="att-count-pill">0 eingecheckt</span>
+            <span class="pill pill-gold" id="att-plus-pill" style="display:none;">+0 gut</span>
+            <span class="pill pill-red" id="att-minus-pill" style="display:none;">−0 schwach</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="att-sort-btn">Sortierung: Zeit</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="att-refresh-btn">Aktualisieren</button>
+          </div>
+        </div>
+
+        <form id="att-manual-form" class="admin-form-grid" style="margin-top:6px;display:none;">
+          <div>
+            <label class="small muted" for="att-manual-member">Mitglied nachträglich / ohne Handy einchecken</label>
+            <select id="att-manual-member" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+          </div>
+          <button type="submit" class="btn btn-ghost" id="att-manual-submit">+ Einchecken</button>
+        </form>
+
+        <div id="session-attendees-list" class="flat-list" style="margin-top:6px;">
+          <p class="small muted">Noch keine Session gewählt.</p>
         </div>
       </div>
 
@@ -255,7 +296,12 @@
     let secondsLeft = 0;
     let windowSeconds = 120;
     let ticker = null;
+    let attendeesPoller = null;
     let lastInviteUrl = '';
+    let currentAttendees = [];
+    let allMembersCache = [];
+    let attSortMode = 'time';
+    let openNoteId = null;
 
     function esc(str) {
       return String(str ?? '').replace(/[&<>"']/g, (c) => ({
@@ -321,14 +367,213 @@
       }, 1000);
     }
 
+    function fmtPoints(pts) {
+      const n = Number(pts || 0);
+      if (n > 0) return `+${n}`;
+      if (n < 0) return `−${Math.abs(n)}`;
+      return '0';
+    }
+
     function selectSession(s) {
       selectedSessionId = s.id;
       document.getElementById('qr-session-label').textContent = `${s.name} · ${window.TBTAuth.fmtDateTime(s.starts_at)}`;
+      document.getElementById('att-session-title').textContent = `${s.name} · ${window.TBTAuth.fmtDateTime(s.starts_at)}`;
       document.querySelectorAll('[data-session-btn]').forEach((b) => {
         b.style.borderColor = b.dataset.sessionBtn === s.id ? 'var(--gold)' : 'var(--border)';
       });
       refreshQR();
+      loadSessionAttendees();
     }
+
+    function renderSessionAttendees() {
+      const listEl = document.getElementById('session-attendees-list');
+      const countPill = document.getElementById('att-count-pill');
+      const plusPill = document.getElementById('att-plus-pill');
+      const minusPill = document.getElementById('att-minus-pill');
+
+      const total = currentAttendees.length;
+      const plusCount = currentAttendees.filter((a) => Number(a.performance_points || 0) > 0).length;
+      const minusCount = currentAttendees.filter((a) => Number(a.performance_points || 0) < 0).length;
+
+      countPill.textContent = `${total} eingecheckt`;
+      if (plusCount > 0) {
+        plusPill.textContent = `${plusCount} besser (+)`;
+        plusPill.style.display = 'inline-flex';
+      } else {
+        plusPill.style.display = 'none';
+      }
+      if (minusCount > 0) {
+        minusPill.textContent = `${minusCount} schwächer (−)`;
+        minusPill.style.display = 'inline-flex';
+      } else {
+        minusPill.style.display = 'none';
+      }
+
+      if (!selectedSessionId) {
+        listEl.innerHTML = '<p class="small muted">Noch keine Session gewählt.</p>';
+        return;
+      }
+      if (!total) {
+        listEl.innerHTML = '<p class="small muted">Für diese Session hat noch niemand eingecheckt.</p>';
+        return;
+      }
+
+      const sorted = [...currentAttendees];
+      if (attSortMode === 'points') {
+        sorted.sort((a, b) => Number(b.performance_points || 0) - Number(a.performance_points || 0) || a.full_name.localeCompare(b.full_name));
+      } else {
+        sorted.sort((a, b) => String(a.checked_in_at || '').localeCompare(String(b.checked_in_at || '')));
+      }
+
+      listEl.innerHTML = sorted.map((a) => {
+        const pts = Number(a.performance_points || 0);
+        const scoreCls = pts > 0 ? 'is-pos' : (pts < 0 ? 'is-neg' : '');
+        const isNoteOpen = openNoteId === a.id;
+        return `
+          <div class="flat-list-row" data-att-row="${esc(a.id)}">
+            <div style="min-width:0;flex:1 1 200px;">
+              <strong>${esc(a.full_name)}</strong>
+              <div class="small muted">
+                Check-In: ${a.checked_in_at ? window.TBTAuth.fmtDateTime(a.checked_in_at) : 'k. A.'}
+                ${a.performance_note ? ` · <span style="color:var(--text);">${esc(a.performance_note)}</span>` : ''}
+              </div>
+              ${isNoteOpen ? `
+                <form class="att-note-form" data-note-form="${esc(a.id)}">
+                  <input type="text" maxlength="300" placeholder="Kurze Notiz (z. B. starke Guard, unkonzentriert)" value="${esc(a.performance_note || '')}" />
+                  <button type="submit" class="btn btn-gold btn-sm">Speichern</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-note-cancel="${esc(a.id)}">Abbrechen</button>
+                </form>
+              ` : ''}
+            </div>
+            <div class="att-controls">
+              <button type="button" class="btn btn-ghost btn-sm" data-note-toggle="${esc(a.id)}" aria-label="Notiz für ${esc(a.full_name)}">${a.performance_note ? 'Notiz ✎' : '+ Notiz'}</button>
+              <button type="button" class="att-pts-btn is-minus" data-pts-id="${esc(a.id)}" data-pts-delta="-1" aria-label="Minus Punkt für ${esc(a.full_name)}">−1</button>
+              <span class="att-score ${scoreCls}" data-score-for="${esc(a.id)}">${fmtPoints(pts)}</span>
+              <button type="button" class="att-pts-btn is-plus" data-pts-id="${esc(a.id)}" data-pts-delta="1" aria-label="Plus Punkt für ${esc(a.full_name)}">+1</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-pts-id]').forEach((btn) => {
+        btn.addEventListener('click', () => adjustPoints(btn.dataset.ptsId, Number(btn.dataset.ptsDelta)));
+      });
+      listEl.querySelectorAll('[data-note-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openNoteId = openNoteId === btn.dataset.noteToggle ? null : btn.dataset.noteToggle;
+          renderSessionAttendees();
+        });
+      });
+      listEl.querySelectorAll('[data-note-cancel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openNoteId = null;
+          renderSessionAttendees();
+        });
+      });
+      listEl.querySelectorAll('[data-note-form]').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const attId = form.dataset.noteForm;
+          const noteVal = form.querySelector('input').value.trim();
+          await adjustPoints(attId, 0, noteVal);
+          openNoteId = null;
+          renderSessionAttendees();
+        });
+      });
+    }
+
+    async function loadSessionAttendees() {
+      if (!selectedSessionId) return;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/attendees`);
+      if (!r.ok) return;
+      const d = await r.json();
+      currentAttendees = d.attendees || [];
+      renderSessionAttendees();
+
+      const badge = document.querySelector(`[data-session-btn="${selectedSessionId}"] .time-badge`);
+      if (badge) badge.textContent = `${currentAttendees.length} da`;
+
+      const checkedSet = new Set(currentAttendees.map((a) => a.profile_id));
+      const notChecked = allMembersCache.filter((m) => !checkedSet.has(m.id));
+      const manualForm = document.getElementById('att-manual-form');
+      const manualSelect = document.getElementById('att-manual-member');
+      if (manualForm && manualSelect) {
+        if (notChecked.length > 0) {
+          manualSelect.innerHTML = notChecked.map((m) => `<option value="${esc(m.id)}">${esc(m.full_name)}</option>`).join('');
+          manualForm.style.display = 'grid';
+        } else {
+          manualForm.style.display = 'none';
+        }
+      }
+    }
+
+    async function adjustPoints(attendanceId, delta, noteValue = undefined) {
+      const rowButtons = document.querySelectorAll(`[data-att-row="${attendanceId}"] [data-pts-id]`);
+      rowButtons.forEach((b) => { b.disabled = true; });
+      const payload = { delta };
+      if (noteValue !== undefined) payload.note = noteValue;
+
+      const r = await window.TBTAuth.apiFetch(`/api/admin/attendances/${encodeURIComponent(attendanceId)}/points`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json().catch(() => ({}));
+      rowButtons.forEach((b) => { b.disabled = false; });
+
+      if (!r.ok) {
+        showStatus(d.error || 'Punkte konnten nicht gespeichert werden.', 'error');
+        return;
+      }
+      const updated = d.attendance;
+      currentAttendees = currentAttendees.map((a) =>
+        a.id === attendanceId
+          ? {
+              ...a,
+              performance_points: Number(updated.performance_points ?? a.performance_points),
+              performance_note: updated.performance_note ?? null,
+              evaluated_at: updated.evaluated_at ?? a.evaluated_at,
+            }
+          : a
+      );
+      renderSessionAttendees();
+      const target = currentAttendees.find((a) => a.id === attendanceId);
+      if (target) {
+        showStatus(`${target.full_name}: ${fmtPoints(target.performance_points)} Punkte`);
+      }
+      loadOverview(true);
+    }
+
+    document.getElementById('att-sort-btn').addEventListener('click', () => {
+      attSortMode = attSortMode === 'time' ? 'points' : 'time';
+      document.getElementById('att-sort-btn').textContent = attSortMode === 'points' ? 'Sortierung: Punkte' : 'Sortierung: Zeit';
+      renderSessionAttendees();
+    });
+
+    document.getElementById('att-refresh-btn').addEventListener('click', () => loadSessionAttendees());
+
+    document.getElementById('att-manual-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedSessionId) return;
+      const profileId = document.getElementById('att-manual-member').value;
+      if (!profileId) return;
+      const btn = document.getElementById('att-manual-submit');
+      btn.disabled = true;
+      btn.textContent = 'Checke ein…';
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/checkin`, {
+        method: 'POST',
+        body: JSON.stringify({ profile_id: profileId }),
+      });
+      btn.disabled = false;
+      btn.textContent = '+ Einchecken';
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showStatus(d.error || 'Check-In fehlgeschlagen.', 'error');
+        return;
+      }
+      showStatus('Teilnehmer eingecheckt.');
+      await loadSessionAttendees();
+      await loadOverview(true);
+    });
 
     let qaMemberId = null;
     let qaMemberName = '';
@@ -446,7 +691,7 @@
       await loadOverview();
     }
 
-    async function loadOverview() {
+    async function loadOverview(skipAutoSelect = false) {
       if (!window.TBTAuth.getAccessToken()) {
         window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname);
         return;
@@ -475,13 +720,16 @@
       const typeSelect = document.getElementById('ns-type');
       typeSelect.innerHTML = (data.classTypes || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
+      const allMembers = data.members || [];
+      allMembersCache = allMembers;
+
       const listEl = document.getElementById('sessions-list');
       const sessions = data.sessions || [];
       if (!sessions.length) {
-        listEl.innerHTML = '<p class="muted small">Keine kommenden Sessions gefunden.</p>';
+        listEl.innerHTML = '<p class="muted small">Keine aktuellen Sessions gefunden.</p>';
       } else {
         listEl.innerHTML = sessions.map((s) => `
-          <button type="button" data-session-btn="${esc(s.id)}" style="text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <button type="button" data-session-btn="${esc(s.id)}" style="text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1px solid ${s.id === selectedSessionId ? 'var(--gold)' : 'var(--border)'};background:var(--bg);color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;">
             <div>
               <strong>${esc(s.name)}</strong>
               <div class="small muted">${window.TBTAuth.fmtDateTime(s.starts_at)}</div>
@@ -492,10 +740,14 @@
         sessions.forEach((s) => {
           listEl.querySelector(`[data-session-btn="${s.id}"]`).addEventListener('click', () => selectSession(s));
         });
-        if (!selectedSessionId) selectSession(sessions[0]);
+        if (!selectedSessionId && !skipAutoSelect) {
+          const nowMs = Date.now();
+          const activeOrUpcoming = [...sessions]
+            .reverse()
+            .find((s) => new Date(s.ends_at || s.starts_at).getTime() >= nowMs - 2 * 3600 * 1000);
+          selectSession(activeOrUpcoming || sessions[0]);
+        }
       }
-
-      const allMembers = data.members || [];
       const onlyOpen = isOwner && document.getElementById('only-open-filter').checked;
       const members = onlyOpen ? allMembers.filter((m) => Number(m.open_total || 0) > 0) : allMembers;
       document.getElementById('member-count-pill').textContent = `${members.length} Mitglied${members.length !== 1 ? 'er' : ''}`;
@@ -540,7 +792,7 @@
             ${isOwner ? `<td data-label="Offen">${Number(m.open_total || 0) > 0 ? `<strong style="color:var(--red);">${fmtEur(m.open_total)}</strong>` : '<span class="muted">€0</span>'}${m.last_paid_at ? `<div class="small muted">Zuletzt: ${window.TBTAuth.fmtDateTime(m.last_paid_at)}</div>` : ''}</td>` : ''}
             <td data-label="Rolle"><span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span></td>
             <td data-label="Code">${m.invite_code ? `<code style="color:var(--gold);font-weight:700;">${esc(m.invite_code)}</code>` : '<span class="muted">Eingelöst</span>'}</td>
-            <td data-label="Trainings"><strong>${m.checkin_count}</strong></td>
+            <td data-label="Trainings"><strong>${m.checkin_count}</strong>${Number(m.total_points || 0) !== 0 ? ` <span class="time-badge ${Number(m.total_points) > 0 ? 'gold' : 'red'}">${fmtPoints(m.total_points)} Pkt.</span>` : ''}</td>
             <td data-label="Check-In" class="muted">${m.last_checkin_at ? window.TBTAuth.fmtDateTime(m.last_checkin_at) : 'k. A.'}</td>
             <td data-label="Aktion" style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="btn btn-ghost btn-sm" data-cash-id="${esc(m.id)}" data-cash-name="${esc(m.full_name)}">Bar €</button>
@@ -718,6 +970,11 @@
 
     loadOverview();
     startTicker();
+    attendeesPoller = setInterval(() => {
+      if (selectedSessionId && document.visibilityState === 'visible') {
+        loadSessionAttendees();
+      }
+    }, 15000);
   </script>
 <script>
 </script>

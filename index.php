@@ -97,7 +97,16 @@ function serve_html(string $filename): never
         exit;
     }
     header('Content-Type: text/html; charset=utf-8');
-    readfile($path);
+    $html = file_get_contents($path);
+    if ($html === false) {
+        readfile($path);
+        exit;
+    }
+    $siteUrl = htmlspecialchars(rtrim(TBT_SITE_URL, '/'), ENT_QUOTES, 'UTF-8');
+    if ($siteUrl !== '') {
+        $html = str_replace('https://tbtfight.apps.dadakaev.tech', $siteUrl, $html);
+    }
+    echo $html;
     exit;
 }
 
@@ -533,7 +542,7 @@ function handle_api(string $method, string $pathname): never
             send_json(500, ['error' => 'Gym tbt nicht gefunden']);
         }
 
-        $since = gmdate('Y-m-d\TH:i:s\Z', time() - 86400);
+        $since = gmdate('Y-m-d\TH:i:s\Z', time() - 7 * 86400);
         $profileSelect = $isOwner
             ? 'id,full_name,email,phone,role,invite_code,created_at'
             : 'id,full_name,email,phone,role,created_at';
@@ -541,7 +550,7 @@ function handle_api(string $method, string $pathname): never
         $sessionsRes = SupabaseClient::request(
             'GET',
             '/rest/v1/class_sessions?starts_at=gte.' . rawurlencode($since) .
-            '&select=id,starts_at,ends_at,capacity,location,class_type_id,class_types(name,gym_id)&order=starts_at.asc&limit=40'
+            '&select=id,starts_at,ends_at,capacity,location,class_type_id,class_types(name,gym_id)&order=starts_at.desc&limit=60'
         );
         $profilesRes = SupabaseClient::request(
             'GET',
@@ -550,7 +559,7 @@ function handle_api(string $method, string $pathname): never
         );
         $allAttRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/attendances?select=id,profile_id,session_id,checked_in_at&order=checked_in_at.desc&limit=1000'
+            '/rest/v1/attendances?select=id,profile_id,session_id,checked_in_at,performance_points&order=checked_in_at.desc&limit=1000'
         );
         $classTypesRes = SupabaseClient::request(
             'GET',
@@ -569,11 +578,13 @@ function handle_api(string $method, string $pathname): never
         $countBySession = [];
         $countByProfile = [];
         $lastByProfile = [];
+        $pointsByProfile = [];
         foreach ($allAtt as $a) {
             $sid = (string) ($a['session_id'] ?? '');
             $pid = (string) ($a['profile_id'] ?? '');
             $countBySession[$sid] = ($countBySession[$sid] ?? 0) + 1;
             $countByProfile[$pid] = ($countByProfile[$pid] ?? 0) + 1;
+            $pointsByProfile[$pid] = ($pointsByProfile[$pid] ?? 0) + (int) ($a['performance_points'] ?? 0);
             if (!isset($lastByProfile[$pid])) {
                 $lastByProfile[$pid] = $a['checked_in_at'] ?? null;
             }
@@ -592,10 +603,11 @@ function handle_api(string $method, string $pathname): never
             ];
         }, $sessions);
 
-        $memberList = array_map(static function (array $p) use ($countByProfile, $lastByProfile): array {
+        $memberList = array_map(static function (array $p) use ($countByProfile, $lastByProfile, $pointsByProfile): array {
             $pid = (string) ($p['id'] ?? '');
             $p['checkin_count'] = $countByProfile[$pid] ?? 0;
             $p['last_checkin_at'] = $lastByProfile[$pid] ?? null;
+            $p['total_points'] = $pointsByProfile[$pid] ?? 0;
             return $p;
         }, $profiles);
 
@@ -1119,6 +1131,157 @@ function handle_api(string $method, string $pathname): never
         }
 
         send_json(201, $res['data'][0]);
+    }
+
+    // Staff: list all checked-in participants for a specific session (with performance points)
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/attendees$#', $pathname, $m) === 1 && $method === 'GET') {
+        require_staff();
+        $sessionId = $m[1];
+        $gym = SupabaseClient::getTbtGym();
+
+        $sRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) .
+            '&select=id,starts_at,ends_at,location,capacity,class_types(name,gym_id)&limit=1'
+        );
+        $session = ($sRes['ok'] && is_array($sRes['data']) && !empty($sRes['data'][0])) ? $sRes['data'][0] : null;
+        if ($session === null || ($gym !== null && ($session['class_types']['gym_id'] ?? null) !== $gym['id'])) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+
+        $attRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) .
+            '&select=id,profile_id,checked_in_at,checked_in_by,performance_points,performance_note,evaluated_by,evaluated_at&order=checked_in_at.asc'
+        );
+        if (!$attRes['ok']) {
+            send_json(500, ['error' => 'Teilnehmer konnten nicht geladen werden.']);
+        }
+        $rows = is_array($attRes['data']) ? $attRes['data'] : [];
+
+        $profileIds = array_values(array_unique(array_filter(array_map(
+            static fn(array $r): string => (string) ($r['profile_id'] ?? ''),
+            $rows
+        ))));
+
+        $profileMap = [];
+        if (!empty($profileIds)) {
+            $inList = implode(',', array_map('rawurlencode', $profileIds));
+            $pRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/profiles?id=in.(' . $inList . ')&select=id,full_name,phone,role'
+            );
+            if ($pRes['ok'] && is_array($pRes['data'])) {
+                foreach ($pRes['data'] as $p) {
+                    $profileMap[(string) $p['id']] = $p;
+                }
+            }
+        }
+
+        $plusCount = 0;
+        $minusCount = 0;
+        $netPoints = 0;
+        $attendees = array_map(static function (array $r) use ($profileMap, &$plusCount, &$minusCount, &$netPoints): array {
+            $pid = (string) ($r['profile_id'] ?? '');
+            $prof = $profileMap[$pid] ?? [];
+            $pts = (int) ($r['performance_points'] ?? 0);
+            if ($pts > 0) {
+                $plusCount++;
+            } elseif ($pts < 0) {
+                $minusCount++;
+            }
+            $netPoints += $pts;
+            return [
+                'id' => (string) ($r['id'] ?? ''),
+                'profile_id' => $pid,
+                'full_name' => (string) ($prof['full_name'] ?? 'Mitglied'),
+                'phone' => $prof['phone'] ?? null,
+                'role' => (string) ($prof['role'] ?? 'member'),
+                'checked_in_at' => $r['checked_in_at'] ?? null,
+                'performance_points' => $pts,
+                'performance_note' => $r['performance_note'] ?? null,
+                'evaluated_at' => $r['evaluated_at'] ?? null,
+            ];
+        }, $rows);
+
+        send_json(200, [
+            'session' => [
+                'id' => (string) $session['id'],
+                'name' => (string) ($session['class_types']['name'] ?? 'Training'),
+                'starts_at' => $session['starts_at'] ?? null,
+                'ends_at' => $session['ends_at'] ?? null,
+                'location' => $session['location'] ?? null,
+                'capacity' => $session['capacity'] ?? 30,
+            ],
+            'summary' => [
+                'totalCheckedIn' => count($attendees),
+                'plusCount' => $plusCount,
+                'minusCount' => $minusCount,
+                'netPoints' => $netPoints,
+            ],
+            'attendees' => $attendees,
+        ]);
+    }
+
+    // Staff: manually check in a member to a session
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/checkin$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $sessionId = $m[1];
+        $body = read_json_body();
+        $profileId = trim((string) ($body['profile_id'] ?? ''));
+        if ($profileId === '') {
+            send_json(400, ['error' => 'profile_id fehlt.']);
+        }
+
+        $insRes = SupabaseClient::request('POST', '/rest/v1/attendances', [
+            'profile_id' => $profileId,
+            'session_id' => $sessionId,
+            'checked_in_by' => $ctx['user']['id'],
+        ], ['Prefer' => 'return=representation']);
+
+        if (!$insRes['ok']) {
+            $code = is_array($insRes['data']) ? (string) ($insRes['data']['code'] ?? '') : '';
+            if ($code === '23505') {
+                send_json(200, ['ok' => true, 'already' => true]);
+            }
+            $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Check-In fehlgeschlagen.') : 'Check-In fehlgeschlagen.';
+            send_json(500, ['error' => $msg]);
+        }
+
+        send_json(201, ['ok' => true, 'attendance' => is_array($insRes['data']) ? ($insRes['data'][0] ?? null) : null]);
+    }
+
+    // Staff: adjust performance points (+1 / -1) and optional note on an attendance record
+    if (preg_match('#^/api/admin/attendances/([0-9a-fA-F-]+)/points$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $attendanceId = $m[1];
+        $body = read_json_body();
+        $delta = isset($body['delta']) ? (int) $body['delta'] : 0;
+        if ($delta < -10 || $delta > 10) {
+            send_json(400, ['error' => 'Ungültige Punktänderung (erlaubt: -10 bis +10).']);
+        }
+
+        $rpcBody = [
+            'p_attendance_id' => $attendanceId,
+            'p_delta' => $delta,
+            'p_actor_id' => $ctx['user']['id'],
+        ];
+        if (array_key_exists('note', $body)) {
+            $rawNote = $body['note'] === null ? '' : trim((string) $body['note']);
+            $rpcBody['p_note'] = function_exists('mb_substr') ? mb_substr($rawNote, 0, 300) : substr($rawNote, 0, 300);
+        }
+
+        $rpcRes = SupabaseClient::request('POST', '/rest/v1/rpc/adjust_attendance_points', $rpcBody);
+        if (!$rpcRes['ok']) {
+            $msg = is_array($rpcRes['data']) ? (string) ($rpcRes['data']['message'] ?? 'Punkte konnten nicht gespeichert werden.') : 'Punkte konnten nicht gespeichert werden.';
+            send_json(500, ['error' => $msg]);
+        }
+        $rows = is_array($rpcRes['data']) ? $rpcRes['data'] : [];
+        if (empty($rows[0])) {
+            send_json(404, ['error' => 'Anwesenheit nicht gefunden.']);
+        }
+
+        send_json(200, ['ok' => true, 'attendance' => $rows[0]]);
     }
 
     send_json(404, ['error' => 'API route not found']);

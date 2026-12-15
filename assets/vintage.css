@@ -1248,3 +1248,39 @@ h1, h2, h3, h4, .section-head h2 {
   display: flex !important;
   box-sizing: border-box !important;
 }
+
+/* Session Attendees & Performance Points in Vintage Theme */
+.admin-page .att-pts-btn {
+  border-radius: 3px !important;
+  border: 1.5px solid #5C4F3C !important;
+  background: #F3ECE0 !important;
+  color: var(--text-primary) !important;
+  font-family: 'Oswald', sans-serif !important;
+}
+.admin-page .att-pts-btn.is-plus:hover:not(:disabled) {
+  border-color: #6B5118 !important;
+  background: rgba(140, 106, 34, 0.18) !important;
+  color: #6B5118 !important;
+}
+.admin-page .att-pts-btn.is-minus:hover:not(:disabled) {
+  border-color: var(--accent-red) !important;
+  background: rgba(166, 38, 30, 0.12) !important;
+  color: var(--accent-red) !important;
+}
+.admin-page .att-score {
+  border-radius: 2px !important;
+  border: 1.5px solid #8C7A5B;
+  background: rgba(232, 222, 200, 0.85);
+  color: var(--text-primary);
+  font-family: 'Oswald', sans-serif;
+}
+.admin-page .att-score.is-pos {
+  border-color: #6B5118;
+  background: rgba(140, 106, 34, 0.16);
+  color: #6B5118;
+}
+.admin-page .att-score.is-neg {
+  border-color: var(--accent-red);
+  background: rgba(166, 38, 30, 0.12);
+  color: var(--accent-red);
+}
