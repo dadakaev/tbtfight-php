@@ -90,21 +90,29 @@
       }
 
       const data = await r.json().catch(() => ({}));
+      const matSuffix = data.mat ? ` · ${data.mat}` : '';
       if (data.status === 'success') {
-        iconEl.textContent = '✅';
-        titleEl.textContent = window.TBTI18n.t('scan.okTitle');
-        titleEl.style.color = '#4ade80';
-        subEl.textContent = `${data.sessionName} · ${window.TBTAuth.fmtDateTime(data.startsAt)}`;
+        if (data.checkinStatus === 'pending') {
+          iconEl.textContent = '⏳';
+          titleEl.textContent = window.TBTI18n.t('scan.pendingTitle');
+          titleEl.style.color = 'var(--gold-light)';
+          subEl.textContent = `${data.sessionName} · ${window.TBTAuth.fmtDateTime(data.startsAt)}${matSuffix} — ${data.reviewNotice || window.TBTI18n.t('scan.pendingSub')}`;
+        } else {
+          iconEl.textContent = '✅';
+          titleEl.textContent = window.TBTI18n.t('scan.okTitle');
+          titleEl.style.color = '#146c32';
+          subEl.textContent = `${data.sessionName} · ${window.TBTAuth.fmtDateTime(data.startsAt)}${matSuffix}`;
+        }
         extraEl.style.display = 'block';
         extraEl.innerHTML = `<span class="small muted">${window.TBTI18n.t('scan.totalText')}</span><div class="price-big" style="margin-top:4px;color:var(--gold-light);">${data.totalCheckins}</div>`;
       } else if (data.status === 'already') {
         iconEl.textContent = '👍';
         titleEl.textContent = window.TBTI18n.t('scan.alreadyTitle');
-        subEl.textContent = window.TBTI18n.t('scan.alreadySub', { name: data.sessionName });
+        subEl.textContent = window.TBTI18n.t('scan.alreadySub', { name: `${data.sessionName}${matSuffix}` });
       } else {
         iconEl.textContent = '⚠️';
         titleEl.textContent = window.TBTI18n.t('scan.expiredTitle');
-        titleEl.style.color = '#ff6b74';
+        titleEl.style.color = 'var(--red-text)';
         subEl.textContent = data.error || window.TBTI18n.t('scan.expiredSub');
       }
     }

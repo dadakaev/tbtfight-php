@@ -393,6 +393,57 @@ function tbt_compute_open_amount(array $p): float
     return max(0.0, $expected - $paid);
 }
 
+/**
+ * Determine whether a member's QR check-in needs quick staff review (pending).
+ * Returns a neutral, non-financial reason string or null when clear to confirm.
+ */
+function tbt_check_member_checkin_review(string $profileId): ?string
+{
+    if ($profileId === '') {
+        return null;
+    }
+    $todayVienna = (new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y-m-d');
+    $payRes = SupabaseClient::request(
+        'GET',
+        '/rest/v1/member_payments?profile_id=eq.' . rawurlencode($profileId) .
+        '&status=in.(overdue,pending,partial)&select=status,due_date,expected_amount,amount&limit=20'
+    );
+    if ($payRes['ok'] && is_array($payRes['data'])) {
+        foreach ($payRes['data'] as $pay) {
+            if (!is_array($pay) || tbt_compute_open_amount($pay) <= 0.0) {
+                continue;
+            }
+            $st = (string) ($pay['status'] ?? '');
+            $due = isset($pay['due_date']) ? substr((string) $pay['due_date'], 0, 10) : '';
+            if ($st === 'overdue' || ($due !== '' && $due < $todayVienna)) {
+                return 'Bitte kurz beim Trainer/Empfang melden (Beitrag prüfen)';
+            }
+        }
+    }
+
+    $subRes = SupabaseClient::request(
+        'GET',
+        '/rest/v1/subscriptions?profile_id=eq.' . rawurlencode($profileId) .
+        '&select=status&order=start_date.desc&limit=1'
+    );
+    if ($subRes['ok'] && is_array($subRes['data']) && !empty($subRes['data'][0])) {
+        if ((string) ($subRes['data'][0]['status'] ?? '') === 'paused') {
+            return 'Tarif pausiert – bitte kurz prüfen';
+        }
+    }
+
+    return null;
+}
+
+function tbt_clean_short_text(?string $raw, int $maxLen = 60): ?string
+{
+    $val = trim((string) ($raw ?? ''));
+    if ($val === '') {
+        return null;
+    }
+    return function_exists('mb_substr') ? mb_substr($val, 0, $maxLen) : substr($val, 0, $maxLen);
+}
+
 function handle_api(string $method, string $pathname): never
 {
     // Health
@@ -566,7 +617,7 @@ function handle_api(string $method, string $pathname): never
         $attRes = SupabaseClient::request(
             'GET',
             '/rest/v1/attendances?profile_id=eq.' . rawurlencode($userId) .
-            '&select=id,checked_in_at,session_id,class_sessions(starts_at,location,class_types(name))&order=checked_in_at.desc&limit=100'
+            '&status=neq.rejected&select=id,checked_in_at,session_id,status,class_sessions(starts_at,location,mat,class_types(name))&order=checked_in_at.desc&limit=100'
         );
         $attendances = ($attRes['ok'] && is_array($attRes['data'])) ? $attRes['data'] : [];
 
@@ -580,7 +631,7 @@ function handle_api(string $method, string $pathname): never
 
         $countRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/attendances?profile_id=eq.' . rawurlencode($userId) . '&select=id',
+            '/rest/v1/attendances?profile_id=eq.' . rawurlencode($userId) . '&status=neq.rejected&select=id',
             null,
             ['Prefer' => 'count=exact', 'Range' => '0-0']
         );
@@ -595,9 +646,11 @@ function handle_api(string $method, string $pathname): never
                 'id' => $a['id'] ?? null,
                 'checked_in_at' => $a['checked_in_at'] ?? null,
                 'session_id' => $a['session_id'] ?? null,
+                'status' => $a['status'] ?? 'confirmed',
                 'session_name' => $a['class_sessions']['class_types']['name'] ?? 'Training',
                 'starts_at' => $a['class_sessions']['starts_at'] ?? ($a['checked_in_at'] ?? null),
                 'location' => $a['class_sessions']['location'] ?? 'Hasnerstraße 76, 1160 Wien',
+                'mat' => $a['class_sessions']['mat'] ?? null,
             ];
         }, $attendances);
 
@@ -705,7 +758,7 @@ function handle_api(string $method, string $pathname): never
 
         $sRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,ends_at,location,class_types(name)&limit=1'
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,ends_at,location,mat,class_types(name)&limit=1'
         );
         $session = ($sRes['ok'] && is_array($sRes['data']) && !empty($sRes['data'][0])) ? $sRes['data'][0] : null;
         if ($session === null) {
@@ -722,12 +775,21 @@ function handle_api(string $method, string $pathname): never
             ]);
         }
 
+        $reviewReason = $isStaff ? null : tbt_check_member_checkin_review($userId);
+        $checkinStatus = $reviewReason !== null ? 'pending' : 'confirmed';
+
         $sessionName = (string) ($session['class_types']['name'] ?? 'Training');
-        $insRes = SupabaseClient::request('POST', '/rest/v1/attendances', [
+        $attPayload = [
             'profile_id' => $userId,
             'session_id' => $sessionId,
             'checked_in_by' => $userId,
-        ], ['Prefer' => 'return=representation']);
+            'status' => $checkinStatus,
+            'status_reason' => $reviewReason,
+        ];
+        if ($checkinStatus === 'confirmed') {
+            $attPayload['confirmed_at'] = gmdate('Y-m-d\TH:i:s\Z');
+        }
+        $insRes = SupabaseClient::request('POST', '/rest/v1/attendances', $attPayload, ['Prefer' => 'return=representation']);
 
         if (!$insRes['ok']) {
             $code = is_array($insRes['data']) ? (string) ($insRes['data']['code'] ?? '') : '';
@@ -737,6 +799,7 @@ function handle_api(string $method, string $pathname): never
                     'message' => 'Du bist für dieses Training bereits eingecheckt.',
                     'sessionName' => $sessionName,
                     'startsAt' => $session['starts_at'] ?? null,
+                    'mat' => $session['mat'] ?? null,
                 ]);
             }
             $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Check-in fehlgeschlagen.') : 'Check-in fehlgeschlagen.';
@@ -745,7 +808,7 @@ function handle_api(string $method, string $pathname): never
 
         $countRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/attendances?profile_id=eq.' . rawurlencode($userId) . '&select=id',
+            '/rest/v1/attendances?profile_id=eq.' . rawurlencode($userId) . '&status=neq.rejected&select=id',
             null,
             ['Prefer' => 'count=exact', 'Range' => '0-0']
         );
@@ -758,11 +821,14 @@ function handle_api(string $method, string $pathname): never
 
         send_json(200, [
             'status' => 'success',
+            'checkinStatus' => $checkinStatus,
+            'reviewNotice' => $reviewReason !== null ? 'Check-In erfasst – bitte kurz beim Trainer / Empfang melden.' : null,
             'message' => 'Erfolgreich eingecheckt!' . ($window['status'] === 'Zu spät' ? ' (Zu spät)' : ''),
             'attendanceStatus' => $window['status'],
             'minutesLate' => $window['minutesLate'],
             'sessionName' => $sessionName,
             'startsAt' => $session['starts_at'] ?? null,
+            'mat' => $session['mat'] ?? null,
             'totalCheckins' => $total,
         ]);
     }
@@ -804,7 +870,7 @@ function handle_api(string $method, string $pathname): never
         $sessionsRes = SupabaseClient::request(
             'GET',
             '/rest/v1/class_sessions?starts_at=gte.' . rawurlencode($since) .
-            '&select=id,starts_at,ends_at,capacity,location,class_type_id,class_types(name,gym_id)&order=starts_at.desc&limit=60'
+            '&select=id,starts_at,ends_at,capacity,location,mat,class_type_id,class_types(name,gym_id)&order=starts_at.desc&limit=60'
         );
         $profilesRes = SupabaseClient::request(
             'GET',
@@ -813,7 +879,7 @@ function handle_api(string $method, string $pathname): never
         );
         $allAttRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/attendances?select=id,profile_id,session_id,checked_in_at,performance_points&order=checked_in_at.desc&limit=1000'
+            '/rest/v1/attendances?select=id,profile_id,session_id,checked_in_at,performance_points,status&order=checked_in_at.desc&limit=1000'
         );
         $classTypesRes = SupabaseClient::request(
             'GET',
@@ -830,13 +896,23 @@ function handle_api(string $method, string $pathname): never
         $classTypes = ($classTypesRes['ok'] && is_array($classTypesRes['data'])) ? $classTypesRes['data'] : [];
 
         $countBySession = [];
+        $pendingBySession = [];
         $countByProfile = [];
         $lastByProfile = [];
         $pointsByProfile = [];
+        $totalActiveCheckins = 0;
         foreach ($allAtt as $a) {
+            $attStatus = (string) ($a['status'] ?? 'confirmed');
+            if ($attStatus === 'rejected') {
+                continue;
+            }
+            $totalActiveCheckins++;
             $sid = (string) ($a['session_id'] ?? '');
             $pid = (string) ($a['profile_id'] ?? '');
             $countBySession[$sid] = ($countBySession[$sid] ?? 0) + 1;
+            if ($attStatus === 'pending') {
+                $pendingBySession[$sid] = ($pendingBySession[$sid] ?? 0) + 1;
+            }
             $countByProfile[$pid] = ($countByProfile[$pid] ?? 0) + 1;
             $pointsByProfile[$pid] = ($pointsByProfile[$pid] ?? 0) + (int) ($a['performance_points'] ?? 0);
             if (!isset($lastByProfile[$pid])) {
@@ -844,7 +920,7 @@ function handle_api(string $method, string $pathname): never
             }
         }
 
-        $sessionList = array_map(static function (array $s) use ($countBySession): array {
+        $sessionList = array_map(static function (array $s) use ($countBySession, $pendingBySession): array {
             $sid = (string) ($s['id'] ?? '');
             return [
                 'id' => $sid,
@@ -853,7 +929,9 @@ function handle_api(string $method, string $pathname): never
                 'ends_at' => $s['ends_at'] ?? null,
                 'capacity' => $s['capacity'] ?? 30,
                 'location' => $s['location'] ?? null,
+                'mat' => $s['mat'] ?? null,
                 'checkin_count' => $countBySession[$sid] ?? 0,
+                'pending_count' => $pendingBySession[$sid] ?? 0,
             ];
         }, $sessions);
 
@@ -923,7 +1001,7 @@ function handle_api(string $method, string $pathname): never
             'sessions' => $sessionList,
             'members' => $memberList,
             'classTypes' => $classTypes,
-            'totalCheckins' => count($allAtt),
+            'totalCheckins' => $totalActiveCheckins,
             'paymentsAvailable' => $paymentsAvailable,
             'awaitingPaymentsCount' => $awaitingCount,
         ]);
@@ -1493,6 +1571,7 @@ function handle_api(string $method, string $pathname): never
         }
         $durationMin = max(15, (int) ($body['duration_min'] ?? 60));
         $endTs = $startTs + ($durationMin * 60);
+        $mat = tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60);
 
         $res = SupabaseClient::request('POST', '/rest/v1/class_sessions', [
             'class_type_id' => $classTypeId,
@@ -1501,6 +1580,7 @@ function handle_api(string $method, string $pathname): never
             'ends_at' => gmdate('Y-m-d\TH:i:s\Z', $endTs),
             'capacity' => max(1, (int) ($body['capacity'] ?? 30)),
             'location' => trim((string) ($body['location'] ?? '')) ?: 'Hasnerstraße 76, 1160 Wien',
+            'mat' => $mat,
             'cancelled' => false,
         ], ['Prefer' => 'return=representation']);
 
@@ -1512,7 +1592,7 @@ function handle_api(string $method, string $pathname): never
         send_json(201, $res['data'][0]);
     }
 
-    // Staff: list all checked-in participants for a specific session (with performance points)
+    // Staff: list all checked-in participants for a specific session (with confirmation status, notes & points)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/attendees$#', $pathname, $m) === 1 && $method === 'GET') {
         require_staff();
         $sessionId = $m[1];
@@ -1521,7 +1601,7 @@ function handle_api(string $method, string $pathname): never
         $sRes = SupabaseClient::request(
             'GET',
             '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) .
-            '&select=id,starts_at,ends_at,location,capacity,class_types(name,gym_id)&limit=1'
+            '&select=id,starts_at,ends_at,location,mat,capacity,class_types(name,gym_id)&limit=1'
         );
         $session = ($sRes['ok'] && is_array($sRes['data']) && !empty($sRes['data'][0])) ? $sRes['data'][0] : null;
         if ($session === null || ($gym !== null && ($session['class_types']['gym_id'] ?? null) !== $gym['id'])) {
@@ -1531,12 +1611,21 @@ function handle_api(string $method, string $pathname): never
         $attRes = SupabaseClient::request(
             'GET',
             '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) .
-            '&select=id,profile_id,checked_in_at,checked_in_by,performance_points,performance_note,evaluated_by,evaluated_at&order=checked_in_at.asc'
+            '&select=id,profile_id,checked_in_at,checked_in_by,status,status_reason,confirmed_at,performance_points,performance_note,evaluated_by,evaluated_at&order=checked_in_at.asc'
         );
         if (!$attRes['ok']) {
             send_json(500, ['error' => 'Teilnehmer konnten nicht geladen werden.']);
         }
         $rows = is_array($attRes['data']) ? $attRes['data'] : [];
+
+        $noteRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/session_notes?session_id=eq.' . rawurlencode($sessionId) .
+            '&select=id,plan,reflection,author_id,updated_at&order=updated_at.desc&limit=1'
+        );
+        $sessionNote = ($noteRes['ok'] && is_array($noteRes['data']) && !empty($noteRes['data'][0]))
+            ? $noteRes['data'][0]
+            : null;
 
         $profileIds = array_values(array_unique(array_filter(array_map(
             static fn(array $r): string => (string) ($r['profile_id'] ?? ''),
@@ -1560,16 +1649,38 @@ function handle_api(string $method, string $pathname): never
         $plusCount = 0;
         $minusCount = 0;
         $netPoints = 0;
-        $attendees = array_map(static function (array $r) use ($profileMap, &$plusCount, &$minusCount, &$netPoints): array {
+        $confirmedCount = 0;
+        $pendingCount = 0;
+        $rejectedCount = 0;
+        $attendees = array_map(static function (array $r) use (
+            $profileMap,
+            &$plusCount,
+            &$minusCount,
+            &$netPoints,
+            &$confirmedCount,
+            &$pendingCount,
+            &$rejectedCount
+        ): array {
             $pid = (string) ($r['profile_id'] ?? '');
             $prof = $profileMap[$pid] ?? [];
-            $pts = (int) ($r['performance_points'] ?? 0);
-            if ($pts > 0) {
-                $plusCount++;
-            } elseif ($pts < 0) {
-                $minusCount++;
+            $status = (string) ($r['status'] ?? 'confirmed');
+            if ($status === 'pending') {
+                $pendingCount++;
+            } elseif ($status === 'rejected') {
+                $rejectedCount++;
+            } else {
+                $confirmedCount++;
             }
-            $netPoints += $pts;
+
+            $pts = (int) ($r['performance_points'] ?? 0);
+            if ($status !== 'rejected') {
+                if ($pts > 0) {
+                    $plusCount++;
+                } elseif ($pts < 0) {
+                    $minusCount++;
+                }
+                $netPoints += $pts;
+            }
             return [
                 'id' => (string) ($r['id'] ?? ''),
                 'profile_id' => $pid,
@@ -1577,6 +1688,9 @@ function handle_api(string $method, string $pathname): never
                 'phone' => $prof['phone'] ?? null,
                 'role' => (string) ($prof['role'] ?? 'member'),
                 'checked_in_at' => $r['checked_in_at'] ?? null,
+                'status' => $status,
+                'status_reason' => $r['status_reason'] ?? null,
+                'confirmed_at' => $r['confirmed_at'] ?? null,
                 'performance_points' => $pts,
                 'performance_note' => $r['performance_note'] ?? null,
                 'evaluated_at' => $r['evaluated_at'] ?? null,
@@ -1590,10 +1704,15 @@ function handle_api(string $method, string $pathname): never
                 'starts_at' => $session['starts_at'] ?? null,
                 'ends_at' => $session['ends_at'] ?? null,
                 'location' => $session['location'] ?? null,
+                'mat' => $session['mat'] ?? null,
                 'capacity' => $session['capacity'] ?? 30,
             ],
+            'sessionNote' => $sessionNote,
             'summary' => [
-                'totalCheckedIn' => count($attendees),
+                'totalCheckedIn' => $confirmedCount + $pendingCount,
+                'confirmedCount' => $confirmedCount,
+                'pendingCount' => $pendingCount,
+                'rejectedCount' => $rejectedCount,
                 'plusCount' => $plusCount,
                 'minusCount' => $minusCount,
                 'netPoints' => $netPoints,
@@ -1602,7 +1721,78 @@ function handle_api(string $method, string $pathname): never
         ]);
     }
 
-    // Staff: manually check in a member to a session
+    // Staff: save session training focus / reflection note
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/note$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $sessionId = $m[1];
+        $body = read_json_body();
+        $plan = array_key_exists('plan', $body)
+            ? tbt_clean_short_text($body['plan'] === null ? '' : (string) $body['plan'], 2000)
+            : null;
+        $reflection = array_key_exists('reflection', $body)
+            ? tbt_clean_short_text($body['reflection'] === null ? '' : (string) $body['reflection'], 2000)
+            : null;
+
+        $res = SupabaseClient::request(
+            'POST',
+            '/rest/v1/session_notes?on_conflict=session_id,author_id',
+            [
+                'session_id' => $sessionId,
+                'author_id' => $ctx['user']['id'],
+                'plan' => $plan,
+                'reflection' => $reflection,
+                'updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
+            ],
+            ['Prefer' => 'resolution=merge-duplicates,return=representation']
+        );
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            $msg = is_array($res['data']) ? (string) ($res['data']['message'] ?? 'Notiz konnte nicht gespeichert werden.') : 'Notiz konnte nicht gespeichert werden.';
+            send_json(500, ['error' => $msg]);
+        }
+        send_json(200, ['ok' => true, 'sessionNote' => $res['data'][0]]);
+    }
+
+    // Staff: confirm all pending check-ins for a session
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/confirm-all$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $sessionId = $m[1];
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) . '&status=eq.pending',
+            [
+                'status' => 'confirmed',
+                'status_reason' => null,
+                'confirmed_by' => $ctx['user']['id'],
+                'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+            ],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok']) {
+            send_json(500, ['error' => 'Bestätigung fehlgeschlagen.']);
+        }
+        $rows = is_array($patchRes['data']) ? $patchRes['data'] : [];
+        send_json(200, ['ok' => true, 'confirmedCount' => count($rows)]);
+    }
+
+    // Staff: update mat assignment on an existing session
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/mat$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $sessionId = $m[1];
+        $body = read_json_body();
+        $mat = tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60);
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId),
+            ['mat' => $mat],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
+            send_json(500, ['error' => 'Matte konnte nicht gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'session' => $patchRes['data'][0]]);
+    }
+
+    // Staff: manually check in a member to a session (or restore a rejected check-in)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/checkin$#', $pathname, $m) === 1 && $method === 'POST') {
         $ctx = require_staff();
         $sessionId = $m[1];
@@ -1612,22 +1802,78 @@ function handle_api(string $method, string $pathname): never
             send_json(400, ['error' => 'profile_id fehlt.']);
         }
 
+        $nowIso = gmdate('Y-m-d\TH:i:s\Z');
         $insRes = SupabaseClient::request('POST', '/rest/v1/attendances', [
             'profile_id' => $profileId,
             'session_id' => $sessionId,
             'checked_in_by' => $ctx['user']['id'],
+            'status' => 'confirmed',
+            'status_reason' => null,
+            'confirmed_by' => $ctx['user']['id'],
+            'confirmed_at' => $nowIso,
         ], ['Prefer' => 'return=representation']);
 
         if (!$insRes['ok']) {
             $code = is_array($insRes['data']) ? (string) ($insRes['data']['code'] ?? '') : '';
             if ($code === '23505') {
-                send_json(200, ['ok' => true, 'already' => true]);
+                $patchRes = SupabaseClient::request(
+                    'PATCH',
+                    '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) . '&profile_id=eq.' . rawurlencode($profileId),
+                    [
+                        'status' => 'confirmed',
+                        'status_reason' => null,
+                        'confirmed_by' => $ctx['user']['id'],
+                        'confirmed_at' => $nowIso,
+                    ],
+                    ['Prefer' => 'return=representation']
+                );
+                send_json(200, [
+                    'ok' => true,
+                    'already' => true,
+                    'attendance' => ($patchRes['ok'] && is_array($patchRes['data'])) ? ($patchRes['data'][0] ?? null) : null,
+                ]);
             }
             $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Check-In fehlgeschlagen.') : 'Check-In fehlgeschlagen.';
             send_json(500, ['error' => $msg]);
         }
 
         send_json(201, ['ok' => true, 'attendance' => is_array($insRes['data']) ? ($insRes['data'][0] ?? null) : null]);
+    }
+
+    // Staff: confirm or reject an attendance check-in (✓ / ✕)
+    if (preg_match('#^/api/admin/attendances/([0-9a-fA-F-]+)/status$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $attendanceId = $m[1];
+        $body = read_json_body();
+        $status = trim((string) ($body['status'] ?? ''));
+        if (!in_array($status, ['pending', 'confirmed', 'rejected'], true)) {
+            send_json(400, ['error' => 'Ungültiger Status (erlaubt: pending, confirmed, rejected).']);
+        }
+
+        $patch = [
+            'status' => $status,
+            'confirmed_by' => $ctx['user']['id'],
+            'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
+        if ($status === 'confirmed') {
+            $patch['status_reason'] = null;
+        }
+
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/attendances?id=eq.' . rawurlencode($attendanceId),
+            $patch,
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok']) {
+            $msg = is_array($patchRes['data']) ? (string) ($patchRes['data']['message'] ?? 'Status konnte nicht aktualisiert werden.') : 'Status konnte nicht aktualisiert werden.';
+            send_json(500, ['error' => $msg]);
+        }
+        $rows = is_array($patchRes['data']) ? $patchRes['data'] : [];
+        if (empty($rows[0])) {
+            send_json(404, ['error' => 'Anwesenheit nicht gefunden.']);
+        }
+        send_json(200, ['ok' => true, 'attendance' => $rows[0]]);
     }
 
     // Staff: adjust performance points (+1 / -1) and optional note on an attendance record

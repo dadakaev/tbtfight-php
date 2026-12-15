@@ -215,11 +215,15 @@
         tbody.innerHTML = `<tr><td colspan="3" class="muted">${window.TBTI18n.t('dash.empty')}</td></tr>`;
         return;
       }
+      const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       tbody.innerHTML = rows.map((row) => `
         <tr>
           <td><span class="time-badge gold">${window.TBTAuth.fmtDateTime(row.checked_in_at)}</span></td>
-          <td><strong>${row.session_name}</strong></td>
-          <td class="muted">${row.location}</td>
+          <td>
+            <strong>${escHtml(row.session_name)}</strong>
+            ${row.status === 'pending' ? ' <span class="pill pill-red">Prüfung</span>' : ''}
+          </td>
+          <td class="muted">${escHtml(row.location)}${row.mat ? ` · ${escHtml(row.mat)}` : ''}</td>
         </tr>
       `).join('');
     }

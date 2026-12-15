@@ -299,27 +299,68 @@
               <label class="small muted" for="ns-duration">Dauer (Min.)</label>
               <input id="ns-duration" type="number" value="60" min="30" max="180" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
             </div>
+            <div>
+              <label class="small muted" for="ns-mat">Matte / Bereich</label>
+              <input id="ns-mat" type="text" list="ns-mat-list" maxlength="60" placeholder="z. B. Matte 1" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              <datalist id="ns-mat-list">
+                <option value="Matte 1"></option>
+                <option value="Matte 2"></option>
+                <option value="Cage / Ring"></option>
+              </datalist>
+            </div>
             <button class="btn btn-red" type="submit">Session hinzufügen</button>
           </form>
         </div>
 
-        <!-- Checked-in Participants & Performance Points (+1 / -1) -->
+        <!-- Checked-in Participants, Confirmation (✓ / ✕), Focus Note & Performance Points (+1 / -1) -->
         <div class="card card-accent-gold" id="session-attendees-card" data-no-collapse="1">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
             <div>
               <h3>Teilnehmer dieser Session</h3>
-              <p class="small muted" id="att-session-title">Wähle oben eine Session aus, um alle eingecheckten Teilnehmer zu sehen.</p>
+              <div class="session-meta-strip">
+                <p class="small muted" id="att-session-title">Wähle oben eine Session aus, um alle eingecheckten Teilnehmer zu sehen.</p>
+                <select id="att-mat-select" class="session-mat-select" aria-label="Matte für Session wählen" style="display:none;">
+                  <option value="">Keine Matte</option>
+                  <option value="Matte 1">Matte 1</option>
+                  <option value="Matte 2">Matte 2</option>
+                  <option value="Cage / Ring">Cage / Ring</option>
+                </select>
+              </div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <span class="pill pill-gold" id="att-count-pill">0 eingecheckt</span>
+              <span class="pill pill-green" id="att-confirmed-pill" style="display:none;">0 bestätigt</span>
+              <span class="pill pill-red" id="att-pending-pill" style="display:none;">0 offen</span>
               <span class="pill pill-gold" id="att-plus-pill" style="display:none;">+0 gut</span>
               <span class="pill pill-red" id="att-minus-pill" style="display:none;">−0 schwach</span>
+              <button type="button" class="btn btn-gold btn-sm" id="att-confirm-all-btn" style="display:none;">✓ Alle bestätigen</button>
               <button type="button" class="btn btn-ghost btn-sm" id="att-sort-btn">Sortierung: Zeit</button>
               <button type="button" class="btn btn-ghost btn-sm" id="att-refresh-btn">Aktualisieren</button>
             </div>
           </div>
 
-          <form id="att-manual-form" class="admin-form-grid" style="margin-top:6px;display:none;">
+          <div id="session-note-box" class="att-focus-bar" style="display:none;">
+            <div class="att-focus-header">
+              <div>
+                <span class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">Trainingsfokus</span>
+                <div id="session-note-display" class="att-focus-text">Noch kein Fokus notiert.</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="session-note-toggle">Fokus ✎</button>
+            </div>
+            <form id="session-note-form" class="att-note-form" style="display:none;margin-top:2px;">
+              <input id="session-note-plan" type="text" maxlength="2000" placeholder="z. B. Guard Retention, Sweep-Drills &amp; Positions-Sparring" aria-label="Trainingsfokus dieser Session" />
+              <button type="submit" class="btn btn-gold btn-sm" id="session-note-save">Speichern</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="session-note-cancel">Abbrechen</button>
+            </form>
+          </div>
+
+          <div id="att-toolbar" class="att-toolbar" style="display:none;">
+            <input id="att-search" class="att-search-input" type="search" placeholder="Schnellsuche (Name oder Telefon)…" aria-label="Teilnehmer suchen" />
+            <button type="button" class="btn btn-ghost btn-sm" id="att-walkin-toggle" aria-expanded="false">+ Walk-in</button>
+          </div>
+          <div id="att-quick-add" class="att-quick-add" style="display:none;"></div>
+
+          <form id="att-manual-form" class="admin-form-grid" style="margin-top:8px;display:none;">
             <div>
               <label class="small muted" for="att-manual-member">Mitglied nachträglich / ohne Handy einchecken</label>
               <select id="att-manual-member" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
@@ -639,6 +680,7 @@
     document.getElementById('logout-btn').addEventListener('click', () => window.TBTAuth.signOut());
 
     let selectedSessionId = null;
+    let selectedSessionData = null;
     let selectedSessionLabel = '';
     let secondsLeft = 0;
     let windowSeconds = 120;
@@ -646,8 +688,11 @@
     let attendeesPoller = null;
     let lastInviteUrl = '';
     let currentAttendees = [];
+    let currentSessionNote = null;
     let allMembersCache = [];
     let checkedInProfileIds = new Set();
+    let walkinOpen = false;
+    let attSearchQuery = '';
     let isOwnerState = false;
     let membersViewMode = 'checklist';
     try {
@@ -827,11 +872,65 @@
       return '0';
     }
 
-    function selectSession(s) {
-      selectedSessionId = s.id;
-      selectedSessionLabel = `${s.name} · ${window.TBTAuth.fmtDateTime(s.starts_at)}`;
+    function fmtSessionRange(startsAt, endsAt) {
+      if (!startsAt) return '–';
+      const start = window.TBTAuth.fmtDateTime(startsAt);
+      if (!endsAt) return start;
+      try {
+        const endTime = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' }).format(new Date(endsAt));
+        return `${start}–${endTime}`;
+      } catch {
+        return start;
+      }
+    }
+
+    function updateSessionMetaDisplay(s) {
+      if (!s) return;
+      const range = fmtSessionRange(s.starts_at, s.ends_at);
+      const matSuffix = s.mat ? ` · ${s.mat}` : '';
+      selectedSessionLabel = `${s.name} · ${range}${matSuffix}`;
       document.getElementById('qr-session-label').textContent = selectedSessionLabel;
       document.getElementById('att-session-title').textContent = selectedSessionLabel;
+      const matSelect = document.getElementById('att-mat-select');
+      if (matSelect) {
+        if (s.mat && ![...matSelect.options].some((o) => o.value === s.mat)) {
+          const opt = document.createElement('option');
+          opt.value = s.mat;
+          opt.textContent = s.mat;
+          matSelect.appendChild(opt);
+        }
+        matSelect.value = s.mat || '';
+        matSelect.style.display = 'inline-block';
+      }
+    }
+
+    function renderSessionNote() {
+      const box = document.getElementById('session-note-box');
+      const disp = document.getElementById('session-note-display');
+      const inp = document.getElementById('session-note-plan');
+      if (!box || !disp) return;
+      if (!selectedSessionId) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'flex';
+      const planText = currentSessionNote && currentSessionNote.plan ? String(currentSessionNote.plan).trim() : '';
+      disp.textContent = planText || 'Noch kein Trainingsfokus notiert.';
+      disp.className = planText ? 'att-focus-text' : 'att-focus-text muted';
+      if (inp && document.getElementById('session-note-form').style.display === 'none') {
+        inp.value = planText;
+      }
+    }
+
+    function selectSession(s) {
+      selectedSessionId = s.id;
+      selectedSessionData = { ...s };
+      updateSessionMetaDisplay(selectedSessionData);
+      document.getElementById('session-note-form').style.display = 'none';
+      document.getElementById('att-toolbar').style.display = 'flex';
+      attSearchQuery = '';
+      const searchEl = document.getElementById('att-search');
+      if (searchEl) searchEl.value = '';
       document.querySelectorAll('[data-session-btn]').forEach((b) => {
         b.style.borderColor = b.dataset.sessionBtn === s.id ? 'var(--gold)' : 'var(--border)';
       });
@@ -842,14 +941,35 @@
     function renderSessionAttendees() {
       const listEl = document.getElementById('session-attendees-list');
       const countPill = document.getElementById('att-count-pill');
+      const confirmedPill = document.getElementById('att-confirmed-pill');
+      const pendingPill = document.getElementById('att-pending-pill');
+      const confirmAllBtn = document.getElementById('att-confirm-all-btn');
       const plusPill = document.getElementById('att-plus-pill');
       const minusPill = document.getElementById('att-minus-pill');
 
-      const total = currentAttendees.length;
-      const plusCount = currentAttendees.filter((a) => Number(a.performance_points || 0) > 0).length;
-      const minusCount = currentAttendees.filter((a) => Number(a.performance_points || 0) < 0).length;
+      const activeAttendees = currentAttendees.filter((a) => (a.status || 'confirmed') !== 'rejected');
+      const total = activeAttendees.length;
+      const confirmedCount = activeAttendees.filter((a) => (a.status || 'confirmed') === 'confirmed').length;
+      const pendingCount = activeAttendees.filter((a) => a.status === 'pending').length;
+      const plusCount = activeAttendees.filter((a) => Number(a.performance_points || 0) > 0).length;
+      const minusCount = activeAttendees.filter((a) => Number(a.performance_points || 0) < 0).length;
 
       countPill.textContent = `${total} eingecheckt`;
+      if (confirmedCount > 0 && pendingCount > 0) {
+        confirmedPill.textContent = `${confirmedCount} bestätigt`;
+        confirmedPill.style.display = 'inline-flex';
+      } else {
+        confirmedPill.style.display = 'none';
+      }
+      if (pendingCount > 0) {
+        pendingPill.textContent = `${pendingCount} offen`;
+        pendingPill.style.display = 'inline-flex';
+        confirmAllBtn.style.display = 'inline-flex';
+      } else {
+        pendingPill.style.display = 'none';
+        confirmAllBtn.style.display = 'none';
+      }
+
       if (plusCount > 0) {
         plusPill.textContent = `${plusCount} besser (+)`;
         plusPill.style.display = 'inline-flex';
@@ -863,35 +983,92 @@
         minusPill.style.display = 'none';
       }
 
+      const quickAddEl = document.getElementById('att-quick-add');
+      const q = attSearchQuery.trim().toLowerCase();
+      if (quickAddEl) {
+        if (q.length >= 2 && selectedSessionId) {
+          const checkedSet = new Set(activeAttendees.map((a) => a.profile_id));
+          const candidates = allMembersCache
+            .filter((m) => !checkedSet.has(m.id))
+            .filter((m) => (m.full_name || '').toLowerCase().includes(q) || (m.phone || '').toLowerCase().includes(q))
+            .slice(0, 5);
+          if (candidates.length > 0) {
+            quickAddEl.innerHTML = candidates.map((m) => `
+              <button type="button" class="btn btn-ghost btn-sm" data-quick-checkin="${esc(m.id)}">+ ${esc(m.full_name)} einchecken</button>
+            `).join('');
+            quickAddEl.style.display = 'flex';
+            quickAddEl.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
+              btn.addEventListener('click', () => quickCheckinMember(btn.dataset.quickCheckin, btn));
+            });
+          } else {
+            quickAddEl.style.display = 'none';
+            quickAddEl.innerHTML = '';
+          }
+        } else {
+          quickAddEl.style.display = 'none';
+          quickAddEl.innerHTML = '';
+        }
+      }
+
       if (!selectedSessionId) {
         listEl.innerHTML = '<p class="small muted">Noch keine Session gewählt.</p>';
         return;
       }
-      if (!total) {
+      if (!currentAttendees.length) {
         listEl.innerHTML = '<p class="small muted">Für diese Session hat noch niemand eingecheckt.</p>';
         return;
       }
 
-      const sorted = [...currentAttendees];
-      if (attSortMode === 'points') {
-        sorted.sort((a, b) => Number(b.performance_points || 0) - Number(a.performance_points || 0) || a.full_name.localeCompare(b.full_name));
-      } else {
-        sorted.sort((a, b) => String(a.checked_in_at || '').localeCompare(String(b.checked_in_at || '')));
+      const filtered = q
+        ? currentAttendees.filter((a) =>
+            (a.full_name || '').toLowerCase().includes(q) ||
+            (a.phone || '').toLowerCase().includes(q)
+          )
+        : currentAttendees;
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<p class="small muted">Kein passender Teilnehmer gefunden.</p>';
+        return;
       }
 
+      const statusOrder = { pending: 0, confirmed: 1, rejected: 2 };
+      const sorted = [...filtered].sort((a, b) => {
+        const sa = statusOrder[a.status || 'confirmed'] ?? 1;
+        const sb = statusOrder[b.status || 'confirmed'] ?? 1;
+        if (sa !== sb) return sa - sb;
+        if (attSortMode === 'points' && sa === 1) {
+          return Number(b.performance_points || 0) - Number(a.performance_points || 0) || a.full_name.localeCompare(b.full_name);
+        }
+        return String(a.checked_in_at || '').localeCompare(String(b.checked_in_at || ''));
+      });
+
       listEl.innerHTML = sorted.map((a) => {
+        const status = a.status || 'confirmed';
+        const isPending = status === 'pending';
+        const isRejected = status === 'rejected';
         const pts = Number(a.performance_points || 0);
         const scoreCls = pts > 0 ? 'is-pos' : (pts < 0 ? 'is-neg' : '');
         const isNoteOpen = openNoteId === a.id;
+        const rowCls = isPending ? 'att-row-pending' : (isRejected ? 'att-row-rejected' : '');
+        const statusBadge = isPending
+          ? `<span class="pill pill-red">Offen</span>`
+          : (isRejected
+            ? `<span class="pill pill-red">Abgelehnt</span>`
+            : `<span class="pill pill-green">✓ Bestätigt</span>`);
+
         return `
-          <div class="flat-list-row" data-att-row="${esc(a.id)}">
-            <div style="min-width:0;flex:1 1 200px;">
-              <strong>${esc(a.full_name)}</strong>
-              <div class="small muted">
+          <div class="flat-list-row ${rowCls}" data-att-row="${esc(a.id)}">
+            <div style="min-width:0;flex:1 1 210px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${esc(a.full_name)}</strong>
+                ${statusBadge}
+              </div>
+              <div class="small muted" style="margin-top:2px;">
                 Check-In: ${a.checked_in_at ? window.TBTAuth.fmtDateTime(a.checked_in_at) : 'k. A.'}
+                ${a.status_reason && isPending ? ` · <span style="color:var(--red-text);font-weight:600;">${esc(a.status_reason)}</span>` : ''}
                 ${a.performance_note ? ` · <span style="color:var(--text);">${esc(a.performance_note)}</span>` : ''}
               </div>
-              ${isNoteOpen ? `
+              ${isNoteOpen && !isRejected ? `
                 <form class="att-note-form" data-note-form="${esc(a.id)}">
                   <input type="text" maxlength="300" placeholder="Kurze Notiz (z. B. starke Guard, unkonzentriert)" value="${esc(a.performance_note || '')}" />
                   <button type="submit" class="btn btn-gold btn-sm">Speichern</button>
@@ -900,15 +1077,26 @@
               ` : ''}
             </div>
             <div class="att-controls">
-              <button type="button" class="btn btn-ghost btn-sm" data-note-toggle="${esc(a.id)}" aria-label="Notiz für ${esc(a.full_name)}">${a.performance_note ? 'Notiz ✎' : '+ Notiz'}</button>
-              <button type="button" class="att-pts-btn is-minus" data-pts-id="${esc(a.id)}" data-pts-delta="-1" aria-label="Minus Punkt für ${esc(a.full_name)}">−1</button>
-              <span class="att-score ${scoreCls}" data-score-for="${esc(a.id)}">${fmtPoints(pts)}</span>
-              <button type="button" class="att-pts-btn is-plus" data-pts-id="${esc(a.id)}" data-pts-delta="1" aria-label="Plus Punkt für ${esc(a.full_name)}">+1</button>
+              ${isPending ? `
+                <button type="button" class="att-status-btn is-confirm" data-status-id="${esc(a.id)}" data-status-val="confirmed" aria-label="Check-In von ${esc(a.full_name)} bestätigen">✓</button>
+                <button type="button" class="att-status-btn is-reject" data-status-id="${esc(a.id)}" data-status-val="rejected" aria-label="Check-In von ${esc(a.full_name)} ablehnen">✕</button>
+              ` : (isRejected ? `
+                <button type="button" class="att-status-btn is-confirm" data-status-id="${esc(a.id)}" data-status-val="confirmed" aria-label="${esc(a.full_name)} wieder bestätigen">✓ Wiederherstellen</button>
+              ` : `
+                <button type="button" class="btn btn-ghost btn-sm" data-note-toggle="${esc(a.id)}" aria-label="Notiz für ${esc(a.full_name)}">${a.performance_note ? 'Notiz ✎' : '+ Notiz'}</button>
+                <button type="button" class="att-pts-btn is-minus" data-pts-id="${esc(a.id)}" data-pts-delta="-1" aria-label="Minus Punkt für ${esc(a.full_name)}">−1</button>
+                <span class="att-score ${scoreCls}" data-score-for="${esc(a.id)}">${fmtPoints(pts)}</span>
+                <button type="button" class="att-pts-btn is-plus" data-pts-id="${esc(a.id)}" data-pts-delta="1" aria-label="Plus Punkt für ${esc(a.full_name)}">+1</button>
+                <button type="button" class="att-status-btn is-reject" data-status-id="${esc(a.id)}" data-status-val="rejected" aria-label="Check-In von ${esc(a.full_name)} ablehnen">✕</button>
+              `)}
             </div>
           </div>
         `;
       }).join('');
 
+      listEl.querySelectorAll('[data-status-id]').forEach((btn) => {
+        btn.addEventListener('click', () => setAttendanceStatus(btn.dataset.statusId, btn.dataset.statusVal));
+      });
       listEl.querySelectorAll('[data-pts-id]').forEach((btn) => {
         btn.addEventListener('click', () => adjustPoints(btn.dataset.ptsId, Number(btn.dataset.ptsDelta)));
       });
@@ -941,13 +1129,23 @@
       const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/attendees`);
       if (!r.ok) return;
       const d = await r.json();
+      if (d.session) {
+        selectedSessionData = { ...selectedSessionData, ...d.session };
+        updateSessionMetaDisplay(selectedSessionData);
+      }
+      currentSessionNote = d.sessionNote || null;
+      renderSessionNote();
       currentAttendees = d.attendees || [];
       renderSessionAttendees();
 
+      const activeList = currentAttendees.filter((a) => (a.status || 'confirmed') !== 'rejected');
+      const pendingLen = activeList.filter((a) => a.status === 'pending').length;
       const badge = document.querySelector(`[data-session-btn="${selectedSessionId}"] .time-badge`);
-      if (badge) badge.textContent = `${currentAttendees.length} da`;
+      if (badge) {
+        badge.textContent = pendingLen > 0 ? `${activeList.length} da · ${pendingLen} offen` : `${activeList.length} da`;
+      }
 
-      const checkedSet = new Set(currentAttendees.map((a) => a.profile_id));
+      const checkedSet = new Set(activeList.map((a) => a.profile_id));
       checkedInProfileIds = checkedSet;
       const notChecked = allMembersCache.filter((m) => !checkedSet.has(m.id));
       const manualForm = document.getElementById('att-manual-form');
@@ -955,7 +1153,7 @@
       if (manualForm && manualSelect) {
         if (notChecked.length > 0) {
           manualSelect.innerHTML = notChecked.map((m) => `<option value="${esc(m.id)}">${esc(m.full_name)}</option>`).join('');
-          manualForm.style.display = 'grid';
+          manualForm.style.display = walkinOpen ? 'grid' : 'none';
         } else {
           manualForm.style.display = 'none';
         }
@@ -963,6 +1161,58 @@
       if (!editingMemberId && allMembersCache.length) {
         renderMembersTable();
       }
+    }
+
+    async function quickCheckinMember(profileId, btnEl) {
+      if (!selectedSessionId || !profileId) return;
+      if (btnEl) btnEl.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/checkin`, {
+        method: 'POST',
+        body: JSON.stringify({ profile_id: profileId }),
+      });
+      if (btnEl) btnEl.disabled = false;
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showStatus(d.error || 'Check-In fehlgeschlagen.', 'error');
+        return;
+      }
+      attSearchQuery = '';
+      const searchEl = document.getElementById('att-search');
+      if (searchEl) searchEl.value = '';
+      showStatus('Teilnehmer eingecheckt.');
+      await loadSessionAttendees();
+      await loadOverview(true);
+    }
+
+    async function setAttendanceStatus(attendanceId, newStatus) {
+      const rowButtons = document.querySelectorAll(`[data-att-row="${attendanceId}"] button`);
+      rowButtons.forEach((b) => { b.disabled = true; });
+      const r = await window.TBTAuth.apiFetch(`/api/admin/attendances/${encodeURIComponent(attendanceId)}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const d = await r.json().catch(() => ({}));
+      rowButtons.forEach((b) => { b.disabled = false; });
+      if (!r.ok) {
+        showStatus(d.error || 'Status konnte nicht aktualisiert werden.', 'error');
+        return;
+      }
+      const updated = d.attendance;
+      currentAttendees = currentAttendees.map((a) =>
+        a.id === attendanceId
+          ? {
+              ...a,
+              status: updated?.status || newStatus,
+              status_reason: updated?.status_reason ?? null,
+              confirmed_at: updated?.confirmed_at ?? a.confirmed_at,
+            }
+          : a
+      );
+      renderSessionAttendees();
+      const target = currentAttendees.find((a) => a.id === attendanceId);
+      const label = newStatus === 'confirmed' ? 'bestätigt' : (newStatus === 'rejected' ? 'abgelehnt' : 'auf offen gesetzt');
+      if (target) showStatus(`${target.full_name}: ${label}.`);
+      loadOverview(true);
     }
 
     async function adjustPoints(attendanceId, delta, noteValue = undefined) {
@@ -1008,6 +1258,97 @@
     });
 
     document.getElementById('att-refresh-btn').addEventListener('click', () => loadSessionAttendees());
+
+    document.getElementById('att-search').addEventListener('input', (e) => {
+      attSearchQuery = e.target.value || '';
+      renderSessionAttendees();
+    });
+
+    document.getElementById('att-walkin-toggle').addEventListener('click', () => {
+      walkinOpen = !walkinOpen;
+      const btn = document.getElementById('att-walkin-toggle');
+      btn.setAttribute('aria-expanded', walkinOpen ? 'true' : 'false');
+      const manualForm = document.getElementById('att-manual-form');
+      const manualSelect = document.getElementById('att-manual-member');
+      if (manualForm && manualSelect) {
+        manualForm.style.display = (walkinOpen && manualSelect.options.length > 0) ? 'grid' : 'none';
+      }
+    });
+
+    document.getElementById('att-confirm-all-btn').addEventListener('click', async () => {
+      if (!selectedSessionId) return;
+      const btn = document.getElementById('att-confirm-all-btn');
+      btn.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/confirm-all`, {
+        method: 'POST',
+      });
+      btn.disabled = false;
+      if (!r.ok) {
+        showStatus('Konnte offene Check-Ins nicht bestätigen.', 'error');
+        return;
+      }
+      const d = await r.json().catch(() => ({}));
+      showStatus(`${d.confirmedCount || 0} offene Check-Ins bestätigt.`);
+      await loadSessionAttendees();
+      await loadOverview(true);
+    });
+
+    document.getElementById('att-mat-select').addEventListener('change', async (e) => {
+      if (!selectedSessionId) return;
+      const mat = e.target.value;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/mat`, {
+        method: 'POST',
+        body: JSON.stringify({ mat }),
+      });
+      if (!r.ok) {
+        showStatus('Matte konnte nicht gespeichert werden.', 'error');
+        return;
+      }
+      if (selectedSessionData) {
+        selectedSessionData.mat = mat || null;
+        updateSessionMetaDisplay(selectedSessionData);
+      }
+      showStatus(mat ? `Matte gespeichert: ${mat}` : 'Matte entfernt.');
+      loadOverview(true);
+    });
+
+    document.getElementById('session-note-toggle').addEventListener('click', () => {
+      const form = document.getElementById('session-note-form');
+      const isOpen = form.style.display !== 'none';
+      form.style.display = isOpen ? 'none' : 'flex';
+      if (!isOpen) {
+        const inp = document.getElementById('session-note-plan');
+        inp.value = currentSessionNote && currentSessionNote.plan ? currentSessionNote.plan : '';
+        inp.focus();
+      }
+    });
+
+    document.getElementById('session-note-cancel').addEventListener('click', () => {
+      document.getElementById('session-note-form').style.display = 'none';
+    });
+
+    document.getElementById('session-note-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedSessionId) return;
+      const plan = document.getElementById('session-note-plan').value.trim();
+      const saveBtn = document.getElementById('session-note-save');
+      saveBtn.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/note`, {
+        method: 'POST',
+        body: JSON.stringify({ plan }),
+      });
+      saveBtn.disabled = false;
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showStatus(d.error || 'Trainingsfokus konnte nicht gespeichert werden.', 'error');
+        return;
+      }
+      const d = await r.json().catch(() => ({}));
+      currentSessionNote = d.sessionNote || { plan };
+      document.getElementById('session-note-form').style.display = 'none';
+      renderSessionNote();
+      showStatus(plan ? 'Trainingsfokus gespeichert.' : 'Trainingsfokus geleert.');
+    });
 
     document.getElementById('att-manual-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1900,9 +2241,9 @@
           <button type="button" data-session-btn="${esc(s.id)}" style="text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1px solid ${s.id === selectedSessionId ? 'var(--gold)' : 'var(--border)'};background:var(--bg);color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;">
             <div>
               <strong>${esc(s.name)}</strong>
-              <div class="small muted">${window.TBTAuth.fmtDateTime(s.starts_at)}</div>
+              <div class="small muted">${fmtSessionRange(s.starts_at, s.ends_at)}${s.mat ? ` · ${esc(s.mat)}` : ''}</div>
             </div>
-            <span class="time-badge gold">${s.checkin_count} da</span>
+            <span class="time-badge ${s.pending_count > 0 ? 'red' : 'gold'}">${s.pending_count > 0 ? `${s.checkin_count} da · ${s.pending_count} offen` : `${s.checkin_count} da`}</span>
           </button>
         `).join('');
         sessions.forEach((s) => {
@@ -1978,12 +2319,14 @@
       const class_type_id = document.getElementById('ns-type').value;
       const startsRaw = document.getElementById('ns-start').value;
       const duration_min = Number(document.getElementById('ns-duration').value) || 60;
+      const mat = document.getElementById('ns-mat').value.trim();
       if (!startsRaw) return;
       const r = await window.TBTAuth.apiFetch('/api/admin/sessions', {
         method: 'POST',
-        body: JSON.stringify({ class_type_id, starts_at: new Date(startsRaw).toISOString(), duration_min }),
+        body: JSON.stringify({ class_type_id, starts_at: new Date(startsRaw).toISOString(), duration_min, mat }),
       });
       if (r.ok) {
+        document.getElementById('ns-mat').value = '';
         setNewSessionOpen(false);
         showStatus('Trainingseinheit erstellt.');
         await loadOverview();
