@@ -681,22 +681,22 @@ h1, h2, h3, h4, .section-head h2 {
   justify-content: center;
   position: relative;
   z-index: 105;
-  padding: 6px 14px 8px;
-  margin-bottom: -18px;
+  padding: 7px 18px 10px;
+  margin-bottom: -24px;
   background:
     repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
     linear-gradient(180deg, #282725 0%, #181715 100%);
   border: 2px solid #8C7A5B;
   border-top: none;
-  border-bottom-left-radius: 50% 24px;
-  border-bottom-right-radius: 50% 24px;
+  border-bottom-left-radius: 50% 26px;
+  border-bottom-right-radius: 50% 26px;
   color: var(--text-light);
   text-decoration: none;
   box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(232, 222, 200, 0.14);
 }
 .spartan-logo-svg {
-  width: 56px;
-  height: 48px;
+  width: 68px;
+  height: 58px;
   display: block;
 }
 
@@ -709,12 +709,12 @@ h1, h2, h3, h4, .section-head h2 {
     height: 58px !important;
   }
   .header-belt-buckle {
-    padding: 5px 12px 7px;
-    margin-bottom: -16px;
+    padding: 6px 15px 9px;
+    margin-bottom: -22px;
   }
   .spartan-logo-svg {
-    width: 48px;
-    height: 42px;
+    width: 58px;
+    height: 50px;
   }
   .header-belt-grid .menu-toggle,
   .header-belt-grid .icon-btn,

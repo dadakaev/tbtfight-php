@@ -13,8 +13,8 @@ function tbt_theme_presets(): array
     return [
         'vintage' => [
             'id' => 'vintage',
-            'label' => 'Vintage Original',
-            'desc' => 'Wie bisher (Pergament & Fight-Rot)',
+            'label' => 'Vintage Hell (Live-Standard)',
+            'desc' => 'Bisheriges helles Pergament & Fight-Rot',
             'bg' => '#E8DEC8',
             'surface' => '#DFD3BC',
             'surfaceAlt' => '#F3ECE0',
@@ -27,7 +27,7 @@ function tbt_theme_presets(): array
         'mono-light' => [
             'id' => 'mono-light',
             'label' => 'Schwarz-Weiß Hell',
-            'desc' => 'Editorial Monochrom (hell)',
+            'desc' => 'Editorial Hell (Farbfotos)',
             'bg' => '#F4F4F2',
             'surface' => '#E8E8E5',
             'surfaceAlt' => '#FFFFFF',
@@ -35,20 +35,20 @@ function tbt_theme_presets(): array
             'accent' => '#18181B',
             'border' => '#9E9E98',
             'chrome' => '#141413',
-            'grayscalePhotos' => true,
+            'grayscalePhotos' => false,
         ],
         'mono-dark' => [
             'id' => 'mono-dark',
-            'label' => 'Schwarz-Weiß Dunkel',
-            'desc' => 'Graphit & Silber Monochrom',
-            'bg' => '#111214',
-            'surface' => '#1A1C1F',
-            'surfaceAlt' => '#23262A',
-            'text' => '#F2F2F0',
+            'label' => 'Noir Dunkel (Neues Design)',
+            'desc' => 'Mattschwarz mit Farbfotos & roten CTAs',
+            'bg' => '#09090B',
+            'surface' => '#141416',
+            'surfaceAlt' => '#1C1C20',
+            'text' => '#FFFFFF',
             'accent' => '#F4F4F5',
-            'border' => '#3F4248',
-            'chrome' => '#090A0B',
-            'grayscalePhotos' => true,
+            'border' => '#3F3F46',
+            'chrome' => '#09090B',
+            'grayscalePhotos' => false,
         ],
         'fight-dark' => [
             'id' => 'fight-dark',
@@ -275,12 +275,38 @@ function tbt_build_theme_style_tag(array $theme): string
         ? $text
         : ($isDarkBg ? '#D4B05A' : '#6B5118');
     $heroAccent = ($preset === 'mono-light' || $preset === 'mono-dark')
-        ? '#E4E4E7'
+        ? '#FFFFFF'
         : ($isDarkAccent ? tbt_mix_hex($accent, '#FFFFFF', 0.28) : $accent);
 
+    $isMono = ($preset === 'mono-light' || $preset === 'mono-dark');
+    $stampBg = $isMono ? 'rgba(255,255,255,0.96)' : 'rgba(232,222,200,0.92)';
+    $stampInk = $isMono ? '#111113' : $accent;
+    $stampText = $isMono ? '#FFFFFF' : $bg;
+
     $grayscaleCss = $grayscale
-        ? "\n.hero-bg-img, .program-img, .prog-card-media img, .product-media img, .blog-cover-img, .journal-thumb { filter: grayscale(100%) contrast(1.06) !important; }"
+        ? "\n.hero-photo-card img, .hero-bg-img, .program-img, .prog-card-media img, .product-media img, .blog-cover-img, .journal-thumb { filter: grayscale(100%) contrast(1.1) brightness(0.84) !important; }"
+        : "\n.hero-photo-card img { filter: contrast(1.04) brightness(0.9) !important; }\n.prog-card-media img, .product-media img, .blog-cover-img, .journal-thumb { filter: none !important; }";
+
+    $monoNoirCss = ($preset === 'mono-dark')
+        ? "\n.site-header, .site-header--belt { border-bottom: 1px solid rgba(255,255,255,0.22) !important; box-shadow: 0 2px 10px rgba(0,0,0,0.45) !important; }
+.header-belt-buckle { border: 1.5px solid rgba(255,255,255,0.82) !important; }
+.menu-toggle, .icon-btn, .cart-btn { background: #141416 !important; border: 1px solid rgba(255,255,255,0.34) !important; color: #FFFFFF !important; border-radius: 4px !important; }
+.cart-count { background: #FFFFFF !important; color: #111111 !important; border-radius: 3px !important; }
+.hero-label { background: rgba(17,17,19,0.92) !important; color: #FFFFFF !important; border: 1px solid rgba(255,255,255,0.45) !important; border-radius: 4px !important; }
+.hero-label::before, .hero-label::after { color: #FFFFFF !important; }
+.hero-photo-card { border: 2px solid rgba(255,255,255,0.88) !important; outline: none !important; border-radius: 6px !important; box-shadow: 0 12px 28px rgba(0,0,0,0.6) !important; }
+.hero-photo-overlay--main { background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.52) 55%, rgba(0,0,0,0.2) 100%) !important; }
+.hero-vs { background: rgba(17,17,19,0.92) !important; color: #FFFFFF !important; border: 1.5px solid rgba(255,255,255,0.82) !important; }
+.live-status-bar { background: rgba(14,14,16,0.92) !important; border: 1px solid rgba(255,255,255,0.28) !important; color: #F4F4F2 !important; backdrop-filter: blur(10px); }
+.live-status-bar .live-dot { background: #B91C2B !important; }
+.btn-red, .admin-page .btn-red, .site-header a.btn-red { background: #B91C2B !important; color: #FFFFFF !important; border-color: #841D17 !important; }
+.btn-red:hover, .admin-page .btn-red:hover, .site-header a.btn-red:hover { background: #991623 !important; }
+.product-card .btn-red { background: #F4F4F5 !important; color: #111111 !important; border-color: #626267 !important; }
+.product-card .btn-red:hover { background: #B91C2B !important; color: #FFFFFF !important; border-color: #841D17 !important; }"
         : '';
+
+    $whiteBtnBg = $isDarkBg ? '#F4F4F5' : $bg;
+    $whiteBtnText = $isDarkBg ? '#111111' : $text;
 
     $bodyBgImage = $isDarkBg
         ? 'none'
@@ -288,6 +314,9 @@ function tbt_build_theme_style_tag(array $theme): string
 
     return "<style id=\"tbt-custom-theme\">
 :root {
+  --stamp-bg: {$stampBg};
+  --stamp-ink: {$stampInk};
+  --stamp-text: {$stampText};
   --bg-parchment: {$bg};
   --bg-card: {$surface};
   --bg-card-soft: {$surface};
@@ -339,7 +368,7 @@ html, body {
   color: {$chromeText} !important;
   border-color: {$borderStrong} !important;
 }
-.site-header a, .site-footer a, .footer-links a, .footer-brand strong {
+.site-header a:not(.btn):not(.header-belt-buckle), .site-footer a, .footer-links a, .footer-brand strong {
   color: {$chromeText} !important;
 }
 .main-nav a, .footer-copy, .footer-links strong {
@@ -359,23 +388,30 @@ html, body {
   background: {$surface} !important;
   border-color: {$border} !important;
 }
-.card, .admin-page .card, .price-card, .prog-card, .matchup-board {
+.card, .admin-page .card, .price-card, .prog-card, .matchup-board, .product-card, .vintage-divider-ribbon {
   background: {$surface} !important;
   color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.price-card::before, .price-card::after {
+  background: {$surface} !important;
   border-color: {$borderStrong} !important;
 }
 .price-card.featured {
   background: {$chrome} !important;
   color: {$chromeText} !important;
+  border-color: {$borderStrong} !important;
+  border-top-color: {$accent} !important;
+  outline-color: {$border} !important;
 }
-.price-card.featured .muted, .price-card.featured .price-big span {
+.price-card.featured .small, .price-card.featured .muted, .price-card.featured .price-big span {
   color: {$chromeMuted} !important;
 }
 .price-card.featured .price-big, .price-card.featured .check-list li {
   color: {$chromeText} !important;
 }
-.matchup-card, .blog-admin-preview, .admin-page .card-collapse-chevron {
-  background: {$bg} !important;
+.matchup-card, .blog-admin-preview, .admin-page .card-collapse-chevron, .blog-empty-box, .blog-card, .journal-lead, .journal-side-item, .product-tag {
+  background: {$surfaceAlt} !important;
   color: {$text} !important;
   border-color: {$borderStrong} !important;
 }
@@ -386,7 +422,15 @@ html, body {
 .spotlight h2, .spotlight p {
   color: {$chromeText} !important;
 }
-.btn-red, .admin-page .btn-red {
+.spotlight-label, .matchup-bar-red {
+  background: {$accent} !important;
+  color: {$accentText} !important;
+}
+.matchup-bar-blue {
+  background: {$secondaryBand} !important;
+  color: #F4F4F2 !important;
+}
+.btn-red, .admin-page .btn-red, .site-header a.btn-red {
   background: {$accent} !important;
   color: {$accentText} !important;
   border-color: {$accentHover} !important;
@@ -394,10 +438,31 @@ html, body {
 .btn-red:hover, .admin-page .btn-red:hover {
   background: {$accentHover} !important;
 }
+.btn-white {
+  background: {$whiteBtnBg} !important;
+  color: {$whiteBtnText} !important;
+  border-color: {$borderStrong} !important;
+}
 .btn-ghost {
   background: {$surfaceAlt} !important;
   color: {$text} !important;
   border-color: {$borderStrong} !important;
+}
+.filter-btn {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.filter-btn.active,
+.mobile-lang-switch button.active,
+.lang-switch button.active {
+  background: {$accent} !important;
+  color: {$accentText} !important;
+  border-color: {$accentHover} !important;
+}
+.mobile-lang-switch button {
+  background: {$chrome} !important;
+  color: {$chromeMuted} !important;
 }
 .admin-page main::before {
   border-color: {$borderStrong} !important;
@@ -435,10 +500,16 @@ html, body {
 }
 .admin-page .admin-tab-btn.is-active,
 .admin-page .members-view-btn.is-active,
-.login-card .filter-btn.active {
+.login-card .filter-btn.active,
+.mobile-lang-switch button.active,
+.lang-switch button.active {
   background: {$accent} !important;
   color: {$accentText} !important;
   border-color: {$accentHover} !important;
+}
+.mobile-lang-switch button {
+  background: {$chrome} !important;
+  color: {$chromeMuted} !important;
 }
 .admin-page .members-view-btn {
   color: {$text} !important;
@@ -494,6 +565,6 @@ html, body {
 .admin-page .pill-gold {
   color: {$goldSignal} !important;
   border-color: {$goldSignal} !important;
-}{$grayscaleCss}
+}{$monoNoirCss}{$grayscaleCss}
 </style>";
 }

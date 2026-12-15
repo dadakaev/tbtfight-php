@@ -564,7 +564,7 @@
 
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;">
             <button type="button" class="btn btn-red" id="theme-save-btn">Design speichern</button>
-            <button type="button" class="btn btn-ghost" id="theme-reset-btn">Auf Vintage Original zurücksetzen</button>
+            <button type="button" class="btn btn-ghost" id="theme-reset-btn">Auf Vintage Hell zurücksetzen</button>
           </div>
           <div id="theme-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
         </div>
@@ -2437,14 +2437,14 @@
         }
         html, body { background-color: ${t.bg} !important; background-image: ${isDarkBg ? 'none' : 'radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.28), transparent 60%)'} !important; color: ${t.text} !important; }
         .site-header, .site-header--belt, .site-footer { background: ${t.chrome} !important; color: ${chromeText} !important; border-color: ${borderStrong} !important; }
-        .site-header a, .site-footer a, .header-belt-buckle, .admin-nav-ticket, .login-back-ticket, .login-list-btn { background: ${t.chrome} !important; color: ${chromeText} !important; border-color: ${t.border} !important; }
+        .site-header a:not(.btn):not(.header-belt-buckle), .site-footer a, .header-belt-buckle, .admin-nav-ticket, .login-back-ticket, .login-list-btn { background: ${t.chrome} !important; color: ${chromeText} !important; border-color: ${t.border} !important; }
         .main-nav a, .footer-copy { color: ${chromeMuted} !important; }
         .card, .admin-page .card { background: ${t.surface} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
         .admin-page main::before { border-color: ${borderStrong} !important; outline-color: ${t.accent} !important; }
         .admin-page .page-title::before, .admin-page .page-title::after { color: ${t.accent} !important; }
         .admin-page .card-accent-red { border-top-color: ${t.accent} !important; }
         .admin-page .card-accent-gold { border-top-color: ${goldSignal} !important; }
-        .btn-red, .admin-page .btn-red { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
+        .btn-red, .admin-page .btn-red, .site-header a.btn-red { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
         .btn-ghost { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
         .admin-page .admin-kpi-tile, .admin-page .members-view-toggle, .admin-page .members-filters-drawer, .admin-page .checklist-session-bar,
         .admin-page .blog-editor-toolbar button, .admin-page .att-pts-btn, .admin-page .att-score, .admin-page .theme-preset-card, .admin-page .theme-color-field,
@@ -2466,6 +2466,7 @@
         .admin-page .pill { background: ${t.surfaceAlt} !important; border-color: ${borderStrong} !important; color: ${t.text} !important; }
         .admin-page .pill-red { color: ${t.accent} !important; border-color: ${t.accent} !important; }
         .admin-page .pill-gold { color: ${goldSignal} !important; border-color: ${goldSignal} !important; }
+        ${t.preset === 'mono-dark' ? '.btn-red, .admin-page .btn-red, .site-header a.btn-red { background: #B91C2B !important; color: #FFFFFF !important; border-color: #841D17 !important; }' : ''}
       `;
     }
 
@@ -2606,7 +2607,7 @@
         text: p.text, accent: p.accent, border: p.border, chrome: p.chrome, grayscalePhotos: false,
       };
       syncThemeFormInputs();
-      persistThemeDraft(document.getElementById('theme-reset-btn'), 'Auf Vintage Original zurücksetzen');
+      persistThemeDraft(document.getElementById('theme-reset-btn'), 'Auf Vintage Hell zurücksetzen');
     });
   </script>
 <script>
