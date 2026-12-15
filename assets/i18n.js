@@ -468,6 +468,10 @@ window.TBTI18n = (function () {
 
   function init() {
     injectSwitcher();
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-lang-btn]');
+      if (btn) setLang(btn.getAttribute('data-lang-btn'));
+    });
     applyDOM();
   }
 
