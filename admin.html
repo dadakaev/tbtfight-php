@@ -80,9 +80,8 @@
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-checkin" aria-selected="false" aria-controls="tab-panel-checkin" data-tab="checkin">Check-In &amp; QR</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-payments" aria-selected="false" aria-controls="tab-panel-payments" data-tab="payments" style="display:none;">Zahlungen <span class="admin-tab-badge" id="tab-badge-awaiting" style="display:none;">0</span></button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-blog" aria-selected="false" aria-controls="tab-panel-blog" data-tab="blog">Blog</button>
-        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-programs" aria-selected="false" aria-controls="tab-panel-programs" data-tab="programs">Programme</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-trainers" aria-selected="false" aria-controls="tab-panel-trainers" data-tab="trainers">Trainer</button>
-        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-settings" aria-selected="false" aria-controls="tab-panel-settings" data-tab="settings" style="display:none;">Einstellungen</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-settings" aria-selected="false" aria-controls="tab-panel-settings" data-tab="settings">Einstellungen</button>
       </div>
 
       <!-- TAB 1: MITGLIEDER -->
@@ -533,33 +532,7 @@
       </div>
       </section>
 
-      <!-- TAB 5: UNSERE PROGRAMME -->
-      <section class="admin-tab-panel" id="tab-panel-programs" role="tabpanel" aria-labelledby="tab-btn-programs">
-        <div class="card card-accent-red" id="programs-admin-card" data-no-collapse="1">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <div>
-              <h3>Unsere Programme auf der Startseite</h3>
-              <p class="small muted" style="margin:2px 0 0;">Foto hochladen und Titel, Beschreibung, Trainingszeit sowie Preis direkt anpassen.</p>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <button type="button" class="btn btn-ghost btn-sm" id="prog-add-btn">+ Programm</button>
-              <a class="btn btn-ghost btn-sm" href="/#training" target="_blank" rel="noopener">Auf Startseite ansehen</a>
-            </div>
-          </div>
-
-          <div class="prog-admin-list" id="programs-admin-list">
-            <p class="small muted">Lade Programme...</p>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;">
-            <button type="button" class="btn btn-red" id="programs-save-btn">Programme speichern</button>
-            <button type="button" class="btn btn-ghost" id="programs-reset-btn">Auf Standard zurücksetzen</button>
-          </div>
-          <div id="programs-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
-        </div>
-      </section>
-
-      <!-- TAB 6: GRÜNDER & TRAINERTEAM -->
+      <!-- TAB 5: GRÜNDER & TRAINERTEAM -->
       <section class="admin-tab-panel" id="tab-panel-trainers" role="tabpanel" aria-labelledby="tab-btn-trainers">
         <div class="card card-accent-gold" id="trainers-admin-card" data-no-collapse="1">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -585,11 +558,12 @@
         </div>
       </section>
 
-      <!-- TAB 7: EINSTELLUNGEN (Site -> Design, Saal -> Matten; Owner/Developer only) -->
+      <!-- TAB 6: EINSTELLUNGEN (Site -> Design, Angebot -> Programme, Saal -> Matten) -->
       <section class="admin-tab-panel" id="tab-panel-settings" role="tabpanel" aria-labelledby="tab-btn-settings">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <div class="members-view-toggle" role="tablist" aria-label="Einstellungen Bereiche">
             <button type="button" class="members-view-btn is-active" role="tab" id="settings-sub-btn-site" aria-selected="true" aria-controls="settings-subpanel-site" data-settings-sub="site">Site · Design</button>
+            <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-angebot" aria-selected="false" aria-controls="settings-subpanel-angebot" data-settings-sub="angebot">Angebot · Programme</button>
             <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-saal" aria-selected="false" aria-controls="settings-subpanel-saal" data-settings-sub="saal">Saal · Matten</button>
           </div>
         </div>
@@ -673,6 +647,31 @@
         </div>
         </div>
 
+        <div id="settings-subpanel-angebot" role="tabpanel" aria-labelledby="settings-sub-btn-angebot" style="display:none;">
+        <div class="card card-accent-red" id="programs-admin-card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h3>Unsere Programme auf der Startseite</h3>
+              <p class="small muted" style="margin:2px 0 0;">Foto hochladen und Titel, Beschreibung, Trainingszeit sowie Preis direkt anpassen.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" class="btn btn-ghost btn-sm" id="prog-add-btn">+ Programm</button>
+              <a class="btn btn-ghost btn-sm" href="/#training" target="_blank" rel="noopener">Auf Startseite ansehen</a>
+            </div>
+          </div>
+
+          <div class="prog-admin-list" id="programs-admin-list">
+            <p class="small muted">Lade Programme...</p>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;">
+            <button type="button" class="btn btn-red" id="programs-save-btn">Programme speichern</button>
+            <button type="button" class="btn btn-ghost" id="programs-reset-btn">Auf Standard zurücksetzen</button>
+          </div>
+          <div id="programs-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
+        </div>
+        </div>
+
         <div id="settings-subpanel-saal" role="tabpanel" aria-labelledby="settings-sub-btn-saal" style="display:none;">
         <div class="card" id="mats-settings-card" data-no-collapse="1">
           <div>
@@ -752,18 +751,24 @@
     }
 
     let activeAdminTab = 'members';
+    let activeSettingsSubtab = 'site';
     try {
+      const savedSub = localStorage.getItem('tbt_settings_subtab');
+      if (savedSub === 'site' || savedSub === 'angebot' || savedSub === 'saal') activeSettingsSubtab = savedSub;
       const savedTabRaw = localStorage.getItem('tbt_admin_active_tab');
-      const savedTab = savedTabRaw === 'design' ? 'settings' : savedTabRaw;
-      if (savedTab && ['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'settings'].includes(savedTab)) {
+      let savedTab = savedTabRaw;
+      if (savedTabRaw === 'design') { savedTab = 'settings'; activeSettingsSubtab = 'site'; }
+      if (savedTabRaw === 'programs') { savedTab = 'settings'; activeSettingsSubtab = 'angebot'; }
+      if (savedTab && ['members', 'checkin', 'payments', 'blog', 'trainers', 'settings'].includes(savedTab)) {
         activeAdminTab = savedTab;
       }
     } catch {}
 
     function setAdminTab(tab) {
-      if (tab === 'design') tab = 'settings';
-      if ((tab === 'payments' || tab === 'settings') && !isOwnerState) tab = 'checkin';
-      if (!['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'settings'].includes(tab)) tab = 'members';
+      if (tab === 'design') { tab = 'settings'; setSettingsSubtab('site'); }
+      if (tab === 'programs') { tab = 'settings'; setSettingsSubtab('angebot'); }
+      if (tab === 'payments' && !isOwnerState) tab = 'checkin';
+      if (!['members', 'checkin', 'payments', 'blog', 'trainers', 'settings'].includes(tab)) tab = 'members';
       activeAdminTab = tab;
       try { localStorage.setItem('tbt_admin_active_tab', tab); } catch {}
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
@@ -776,14 +781,8 @@
       });
     }
 
-    let activeSettingsSubtab = 'site';
-    try {
-      const savedSub = localStorage.getItem('tbt_settings_subtab');
-      if (savedSub === 'site' || savedSub === 'saal') activeSettingsSubtab = savedSub;
-    } catch {}
-
     function setSettingsSubtab(sub) {
-      const next = sub === 'saal' ? 'saal' : 'site';
+      const next = ['site', 'angebot', 'saal'].includes(sub) ? sub : 'site';
       activeSettingsSubtab = next;
       try { localStorage.setItem('tbt_settings_subtab', next); } catch {}
       document.querySelectorAll('[data-settings-sub]').forEach((btn) => {
@@ -792,8 +791,10 @@
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       const siteEl = document.getElementById('settings-subpanel-site');
+      const angEl = document.getElementById('settings-subpanel-angebot');
       const saalEl = document.getElementById('settings-subpanel-saal');
       if (siteEl) siteEl.style.display = next === 'site' ? 'block' : 'none';
+      if (angEl) angEl.style.display = next === 'angebot' ? 'block' : 'none';
       if (saalEl) saalEl.style.display = next === 'saal' ? 'block' : 'none';
     }
 
@@ -2364,7 +2365,10 @@
       if (!isOwner) document.getElementById('create-member-card').style.display = 'none';
       document.getElementById('payments-card').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('tab-btn-payments').style.display = isOwner ? 'inline-flex' : 'none';
-      document.getElementById('tab-btn-settings').style.display = isOwner ? 'inline-flex' : 'none';
+      document.getElementById('tab-btn-settings').style.display = 'inline-flex';
+      const subSiteBtn = document.getElementById('settings-sub-btn-site');
+      if (subSiteBtn) subSiteBtn.style.display = isOwner ? 'inline-flex' : 'none';
+      if (!isOwner && activeSettingsSubtab === 'site') setSettingsSubtab('angebot');
       document.getElementById('kpi-tile-open').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('kpi-tile-awaiting').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('th-open').style.display = isOwner ? '' : 'none';
@@ -2394,7 +2398,7 @@
         try { hasSavedTab = Boolean(localStorage.getItem('tbt_admin_active_tab')); } catch {}
         if (!hasSavedTab) {
           setAdminTab(isOwner ? 'members' : 'checkin');
-        } else if (!isOwner && (activeAdminTab === 'payments' || activeAdminTab === 'settings')) {
+        } else if (!isOwner && activeAdminTab === 'payments') {
           setAdminTab('checkin');
         }
       }
