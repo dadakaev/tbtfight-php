@@ -167,28 +167,31 @@
           </form>
         </div>
 
-        <!-- Members Table -->
+        <!-- Members Table / Checklist -->
         <div class="card" id="members-card" data-no-collapse="1">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <h3>Mitgliederliste</h3>
-              <span class="pill pill-gold" id="member-count-pill">0 Mitglieder</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3>Mitglieder</h3>
+              <span class="pill pill-gold" id="member-count-pill">0</span>
             </div>
             <div class="members-head-actions">
               <button type="button" class="btn btn-red btn-sm" id="toggle-create-member-btn" style="display:none;">+ Mitglied</button>
               <div class="members-view-toggle" role="group" aria-label="Darstellung der Mitgliederliste">
-                <button type="button" class="members-view-btn is-active" id="view-mode-standard" aria-pressed="true">Standard</button>
+                <button type="button" class="members-view-btn is-active" id="view-mode-checklist" aria-pressed="true">Checkliste</button>
                 <button type="button" class="members-view-btn" id="view-mode-excel" aria-pressed="false">Excel-Liste</button>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" id="members-export-btn">Excel (.csv)</button>
             </div>
           </div>
-          <div class="members-excel-toolbar" id="members-toolbar">
-            <label class="small muted" for="members-search" style="margin:0;">Suche</label>
+          <div class="members-compact-bar" id="members-toolbar">
             <div class="members-search-box">
-              <input id="members-search" type="search" placeholder="Name, Telefon, E-Mail, Code..." autocomplete="off" />
+              <label class="sr-only" for="members-search">Mitglieder suchen</label>
+              <input id="members-search" type="search" placeholder="Name, Telefon, Code suchen..." autocomplete="off" />
               <button type="button" class="members-search-clear" id="members-search-clear" aria-label="Suche leeren">×</button>
             </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="members-filter-toggle" aria-expanded="false" aria-controls="members-filters-drawer">Filter</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="members-export-btn">CSV</button>
+          </div>
+          <div class="members-filters-drawer" id="members-filters-drawer">
             <label class="small muted" for="members-role-filter" style="margin:0;">Rolle</label>
             <select id="members-role-filter" class="members-toolbar-select">
               <option value="all">Alle Rollen</option>
@@ -207,9 +210,16 @@
             <label id="only-open-wrap" class="members-only-open-label" style="display:none;">
               <input type="checkbox" id="only-open-filter" style="width:18px;height:18px;" /> Nur offene Beiträge
             </label>
-            <button type="button" class="btn btn-ghost btn-sm" id="members-filter-reset" style="display:none;">Filter zurücksetzen</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="members-filter-reset" style="display:none;">Zurücksetzen</button>
           </div>
-          <div class="schedule-wrap" id="members-wrap" style="margin-top:10px;">
+          <div class="checklist-session-bar" id="checklist-session-bar">
+            <span id="checklist-session-text">Lade Trainingssessions...</span>
+            <button type="button" class="checklist-session-link" id="checklist-session-jump">QR &amp; Session</button>
+          </div>
+          <div class="mcl-list" id="members-checklist">
+            <div class="mcl-empty">Lade Mitglieder...</div>
+          </div>
+          <div class="schedule-wrap" id="members-wrap" style="margin-top:4px;display:none;">
             <table class="schedule-table members-responsive-table" id="members-table">
               <thead>
                 <tr>
@@ -487,6 +497,7 @@
     document.getElementById('logout-btn').addEventListener('click', () => window.TBTAuth.signOut());
 
     let selectedSessionId = null;
+    let selectedSessionLabel = '';
     let secondsLeft = 0;
     let windowSeconds = 120;
     let ticker = null;
@@ -496,12 +507,13 @@
     let allMembersCache = [];
     let checkedInProfileIds = new Set();
     let isOwnerState = false;
-    let membersViewMode = 'standard';
+    let membersViewMode = 'checklist';
     try {
       if (localStorage.getItem('tbt_members_view_mode') === 'excel') membersViewMode = 'excel';
     } catch {}
     let memberSort = { key: 'created', dir: 'desc' };
     let editingMemberId = null;
+    let expandedMemberId = null;
     let attSortMode = 'time';
     let openNoteId = null;
 
@@ -675,8 +687,9 @@
 
     function selectSession(s) {
       selectedSessionId = s.id;
-      document.getElementById('qr-session-label').textContent = `${s.name} · ${window.TBTAuth.fmtDateTime(s.starts_at)}`;
-      document.getElementById('att-session-title').textContent = `${s.name} · ${window.TBTAuth.fmtDateTime(s.starts_at)}`;
+      selectedSessionLabel = `${s.name} · ${window.TBTAuth.fmtDateTime(s.starts_at)}`;
+      document.getElementById('qr-session-label').textContent = selectedSessionLabel;
+      document.getElementById('att-session-title').textContent = selectedSessionLabel;
       document.querySelectorAll('[data-session-btn]').forEach((b) => {
         b.style.borderColor = b.dataset.sessionBtn === s.id ? 'var(--gold)' : 'var(--border)';
       });
@@ -1102,12 +1115,19 @@
 
     function applyMembersViewModeUI() {
       const wrap = document.getElementById('members-wrap');
-      const btnStd = document.getElementById('view-mode-standard');
+      const checklistEl = document.getElementById('members-checklist');
+      const sessionBar = document.getElementById('checklist-session-bar');
+      const btnList = document.getElementById('view-mode-checklist');
       const btnExcel = document.getElementById('view-mode-excel');
       const isExcel = membersViewMode === 'excel';
+
+      wrap.style.display = isExcel ? 'block' : 'none';
       wrap.classList.toggle('is-excel-mode', isExcel);
-      btnStd.classList.toggle('is-active', !isExcel);
-      btnStd.setAttribute('aria-pressed', isExcel ? 'false' : 'true');
+      if (checklistEl) checklistEl.style.display = isExcel ? 'none' : 'flex';
+      if (sessionBar) sessionBar.style.display = isExcel ? 'none' : 'flex';
+
+      btnList.classList.toggle('is-active', !isExcel);
+      btnList.setAttribute('aria-pressed', isExcel ? 'false' : 'true');
       btnExcel.classList.toggle('is-active', isExcel);
       btnExcel.setAttribute('aria-pressed', isExcel ? 'true' : 'false');
     }
@@ -1135,14 +1155,20 @@
       const statusEl = document.getElementById('members-status-filter');
       const openEl = document.getElementById('only-open-filter');
       const resetBtn = document.getElementById('members-filter-reset');
+      const toggleBtn = document.getElementById('members-filter-toggle');
 
       const hasSearch = Boolean(searchEl && searchEl.value.trim());
       if (clearBtn) clearBtn.style.display = hasSearch ? 'inline-flex' : 'none';
-      const hasAnyFilter = hasSearch ||
-        (roleEl && roleEl.value !== 'all') ||
-        (statusEl && statusEl.value !== 'all') ||
-        Boolean(isOwnerState && openEl && openEl.checked);
-      if (resetBtn) resetBtn.style.display = hasAnyFilter ? 'inline-flex' : 'none';
+
+      let activeCount = 0;
+      if (roleEl && roleEl.value !== 'all') activeCount++;
+      if (statusEl && statusEl.value !== 'all') activeCount++;
+      if (isOwnerState && openEl && openEl.checked) activeCount++;
+
+      if (toggleBtn) {
+        toggleBtn.textContent = activeCount > 0 ? `Filter (${activeCount})` : 'Filter';
+      }
+      if (resetBtn) resetBtn.style.display = (hasSearch || activeCount > 0) ? 'inline-flex' : 'none';
     }
 
     function formatContact(m) {
@@ -1167,6 +1193,212 @@
       return `<strong>${esc(CAT_LABELS[sub.category] || sub.category)}${esc(stLabel)}</strong><br><span class="small muted">${fmtEur(sub.price_per_month)}/Mon.${esc(pm)}</span>`;
     }
 
+    function formatTariffShort(m) {
+      if (!isOwnerState) {
+        return SUB_STATUS_LABELS[getMemberSubStatus(m)] || 'k. A.';
+      }
+      const sub = m.subscription;
+      if (!sub) return 'Kein Tarif';
+      const stLabel = sub.status && sub.status !== 'active' ? ` (${SUB_STATUS_LABELS[sub.status] || sub.status})` : '';
+      return `${CAT_LABELS[sub.category] || sub.category}${stLabel} · ${fmtEur(sub.price_per_month)}`;
+    }
+
+    function attachMemberActionHandlers(container) {
+      container.querySelectorAll('[data-cash-id]').forEach((btn) => {
+        btn.addEventListener('click', () => openCashPanel(btn.dataset.cashId, btn.dataset.cashName));
+      });
+      container.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
+        btn.addEventListener('click', () => quickCheckInMember(btn.dataset.quickCheckin, btn.dataset.quickName, btn));
+      });
+
+      if (isOwnerState) {
+        container.querySelectorAll('[data-regen-id]').forEach((btn) => {
+          btn.addEventListener('click', () => regenerateCode(btn.dataset.regenId, btn.dataset.regenName));
+        });
+        container.querySelectorAll('[data-tariff-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const m = allMembersCache.find((x) => x.id === btn.dataset.tariffId);
+            if (m) openTariffPanel(m);
+          });
+        });
+        container.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            editingMemberId = btn.dataset.editId;
+            expandedMemberId = editingMemberId;
+            renderMembersTable();
+            const nameInput = document.getElementById(`edit-name-${editingMemberId}`);
+            if (nameInput) nameInput.focus();
+          });
+        });
+        container.querySelectorAll('[data-edit-cancel]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            editingMemberId = null;
+            renderMembersTable();
+          });
+        });
+        container.querySelectorAll('[data-edit-save]').forEach((btn) => {
+          btn.addEventListener('click', () => saveInlineMemberEdit(btn.dataset.editSave, btn));
+        });
+        container.querySelectorAll('.member-inline-input, .member-inline-select').forEach((inp) => {
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              editingMemberId = null;
+              renderMembersTable();
+            } else if (e.key === 'Enter' && inp.tagName === 'INPUT') {
+              e.preventDefault();
+              if (editingMemberId) {
+                const saveBtn = container.querySelector(`[data-edit-save="${editingMemberId}"]`);
+                saveInlineMemberEdit(editingMemberId, saveBtn);
+              }
+            }
+          });
+        });
+      }
+    }
+
+    function renderChecklistView(members, totalAll) {
+      const checklistEl = document.getElementById('members-checklist');
+      const sessionText = document.getElementById('checklist-session-text');
+      if (sessionText) {
+        sessionText.textContent = selectedSessionId
+          ? `Check-In aktiv: ${selectedSessionLabel} (${checkedInProfileIds.size} da)`
+          : 'Keine Trainingseinheit gewählt (Check-In-Box deaktiviert)';
+      }
+
+      if (!members.length) {
+        if (!totalAll) {
+          checklistEl.innerHTML = '<div class="mcl-empty">Noch keine Mitglieder vorhanden. Tippe oben auf <strong>+ Mitglied</strong>.</div>';
+        } else {
+          checklistEl.innerHTML = '<div class="mcl-empty">Keine Treffer für diese Suche/Filter. <button type="button" class="btn btn-ghost btn-sm" id="cl-empty-reset-btn" style="margin-left:6px;">Filter zurücksetzen</button></div>';
+          const rb = document.getElementById('cl-empty-reset-btn');
+          if (rb) rb.addEventListener('click', resetMemberFilters);
+        }
+        return;
+      }
+
+      checklistEl.innerHTML = members.map((m, idx) => {
+        const isExpanded = expandedMemberId === m.id;
+        const isEditing = isOwnerState && editingMemberId === m.id;
+        const isCheckedIn = Boolean(selectedSessionId && checkedInProfileIds.has(m.id));
+        const realEmail = isInternalEmail(m.email) ? '' : String(m.email || '');
+        const openAmt = Number(m.open_total || 0);
+        const canEditRole = m.role !== 'developer';
+
+        let checkControl = '';
+        if (selectedSessionId) {
+          checkControl = isCheckedIn
+            ? `<button type="button" class="mcl-check-btn is-checked" disabled aria-pressed="true" aria-label="${esc(m.full_name)} bereits eingecheckt" title="Eingecheckt">✓</button>`
+            : `<button type="button" class="mcl-check-btn" data-quick-checkin="${esc(m.id)}" data-quick-name="${esc(m.full_name)}" aria-pressed="false" aria-label="${esc(m.full_name)} einchecken" title="Einchecken"></button>`;
+        } else {
+          checkControl = `<span class="mcl-check-btn is-static" aria-hidden="true">${idx + 1}</span>`;
+        }
+
+        const roleBadge = (m.role && m.role !== 'member')
+          ? `<span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span>`
+          : '';
+        const openBadge = (isOwnerState && openAmt > 0)
+          ? `<span class="mcl-open-tag">${fmtEur(openAmt)} offen</span>`
+          : '';
+
+        const subParts = [formatTariffShort(m), `${m.checkin_count || 0}×`];
+        if (m.invite_code) subParts.push(`Code: ${m.invite_code}`);
+
+        let detailsHtml = '';
+        if (isExpanded) {
+          if (isEditing) {
+            detailsHtml = `
+              <div class="mcl-details">
+                <div class="mcl-edit-grid">
+                  <div>
+                    <label class="small muted" for="edit-name-${esc(m.id)}">Name *</label>
+                    <input type="text" class="member-inline-input" id="edit-name-${esc(m.id)}" value="${esc(m.full_name || '')}" required />
+                  </div>
+                  <div>
+                    <label class="small muted" for="edit-phone-${esc(m.id)}">Telefon</label>
+                    <input type="tel" class="member-inline-input" id="edit-phone-${esc(m.id)}" placeholder="+43..." value="${esc(m.phone || '')}" />
+                  </div>
+                  <div>
+                    <label class="small muted" for="edit-email-${esc(m.id)}">E-Mail</label>
+                    <input type="email" class="member-inline-input" id="edit-email-${esc(m.id)}" placeholder="optional" value="${esc(realEmail)}" />
+                  </div>
+                  ${canEditRole ? `
+                    <div>
+                      <label class="small muted" for="edit-role-${esc(m.id)}">Rolle</label>
+                      <select class="member-inline-select" id="edit-role-${esc(m.id)}">
+                        <option value="member" ${m.role === 'member' ? 'selected' : ''}>member</option>
+                        <option value="coach" ${m.role === 'coach' ? 'selected' : ''}>coach</option>
+                        <option value="trainer" ${m.role === 'trainer' ? 'selected' : ''}>trainer</option>
+                        <option value="owner" ${m.role === 'owner' ? 'selected' : ''}>owner</option>
+                      </select>
+                    </div>
+                  ` : ''}
+                </div>
+                <div class="mcl-actions">
+                  <button type="button" class="btn btn-red btn-sm" data-edit-save="${esc(m.id)}">Speichern</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-edit-cancel="${esc(m.id)}">Abbrechen</button>
+                </div>
+              </div>
+            `;
+          } else {
+            detailsHtml = `
+              <div class="mcl-details">
+                <div class="mcl-meta-grid">
+                  <div class="mcl-meta-item"><strong>Telefon</strong>${m.phone ? `<a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : 'k. A.'}</div>
+                  <div class="mcl-meta-item"><strong>E-Mail</strong>${realEmail ? esc(realEmail) : 'k. A.'}</div>
+                  <div class="mcl-meta-item"><strong>Tarif</strong>${formatTariff(m)}</div>
+                  ${isOwnerState ? `<div class="mcl-meta-item"><strong>Offene Beiträge</strong>${openAmt > 0 ? `<strong style="color:var(--accent-red);display:inline;">${fmtEur(openAmt)}</strong>` : '€0'}${m.last_paid_at ? `<br><span class="small muted">Zuletzt: ${window.TBTAuth.fmtDateTime(m.last_paid_at)}</span>` : ''}</div>` : ''}
+                  <div class="mcl-meta-item"><strong>Letzter Check-In</strong>${m.last_checkin_at ? window.TBTAuth.fmtDateTime(m.last_checkin_at) : 'k. A.'}${Number(m.total_points || 0) !== 0 ? ` (${fmtPoints(m.total_points)} Pkt.)` : ''}</div>
+                  <div class="mcl-meta-item"><strong>Einladungscode</strong>${m.invite_code ? `<code style="color:var(--gold);font-weight:700;">${esc(m.invite_code)}</code>` : 'Eingelöst'}</div>
+                </div>
+                <div class="mcl-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" data-cash-id="${esc(m.id)}" data-cash-name="${esc(m.full_name)}">Bar €</button>
+                  ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-edit-id="${esc(m.id)}">Bearbeiten</button>` : ''}
+                  ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-tariff-id="${esc(m.id)}">Tarif</button>` : ''}
+                  ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-regen-id="${esc(m.id)}" data-regen-name="${esc(m.full_name)}">Neuer Code</button>` : ''}
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="mcl-row ${isExpanded ? 'is-expanded' : ''}" data-mcl-row="${esc(m.id)}">
+            <div class="mcl-row-head">
+              ${checkControl}
+              <button type="button" class="mcl-main-btn" data-mcl-toggle="${esc(m.id)}" aria-expanded="${isExpanded ? 'true' : 'false'}">
+                <span class="mcl-main-copy">
+                  <span class="mcl-title-line">${esc(m.full_name)} ${roleBadge} ${openBadge}</span>
+                  <span class="mcl-sub-line">${esc(subParts.join(' · '))}</span>
+                </span>
+                <span class="mcl-right-meta">
+                  <span class="mcl-count-tag">${m.checkin_count || 0}×</span>
+                  <span class="mcl-chev" aria-hidden="true">${isExpanded ? '▴' : '▾'}</span>
+                </span>
+              </button>
+            </div>
+            ${detailsHtml}
+          </div>
+        `;
+      }).join('');
+
+      checklistEl.querySelectorAll('[data-mcl-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.mclToggle;
+          if (expandedMemberId === id) {
+            expandedMemberId = null;
+            editingMemberId = null;
+          } else {
+            expandedMemberId = id;
+            editingMemberId = null;
+          }
+          renderMembersTable();
+        });
+      });
+
+      attachMemberActionHandlers(checklistEl);
+    }
+
     function renderMembersTable() {
       applyMembersViewModeUI();
       updateSortHeaderUI();
@@ -1175,9 +1407,14 @@
       const members = getFilteredSortedMembers();
       const totalAll = allMembersCache.length;
       const countText = members.length === totalAll
-        ? `${members.length} Mitglied${members.length !== 1 ? 'er' : ''}`
-        : `${members.length} von ${totalAll} Mitgliedern`;
+        ? `${members.length}`
+        : `${members.length}/${totalAll}`;
       document.getElementById('member-count-pill').textContent = countText;
+
+      if (membersViewMode === 'checklist') {
+        renderChecklistView(members, totalAll);
+        return;
+      }
 
       const mBody = document.getElementById('members-body');
       const mFoot = document.getElementById('members-tfoot');
@@ -1275,56 +1512,7 @@
         </tr>
       `;
 
-      mBody.querySelectorAll('[data-cash-id]').forEach((btn) => {
-        btn.addEventListener('click', () => openCashPanel(btn.dataset.cashId, btn.dataset.cashName));
-      });
-      mBody.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
-        btn.addEventListener('click', () => quickCheckInMember(btn.dataset.quickCheckin, btn.dataset.quickName, btn));
-      });
-
-      if (isOwnerState) {
-        mBody.querySelectorAll('[data-regen-id]').forEach((btn) => {
-          btn.addEventListener('click', () => regenerateCode(btn.dataset.regenId, btn.dataset.regenName));
-        });
-        mBody.querySelectorAll('[data-tariff-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const m = allMembersCache.find((x) => x.id === btn.dataset.tariffId);
-            if (m) openTariffPanel(m);
-          });
-        });
-        mBody.querySelectorAll('[data-edit-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            editingMemberId = btn.dataset.editId;
-            renderMembersTable();
-            const nameInput = document.getElementById(`edit-name-${editingMemberId}`);
-            if (nameInput) nameInput.focus();
-          });
-        });
-        mBody.querySelectorAll('[data-edit-cancel]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            editingMemberId = null;
-            renderMembersTable();
-          });
-        });
-        mBody.querySelectorAll('[data-edit-save]').forEach((btn) => {
-          btn.addEventListener('click', () => saveInlineMemberEdit(btn.dataset.editSave, btn));
-        });
-        mBody.querySelectorAll('.member-inline-input, .member-inline-select').forEach((inp) => {
-          inp.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              editingMemberId = null;
-              renderMembersTable();
-            } else if (e.key === 'Enter' && inp.tagName === 'INPUT') {
-              e.preventDefault();
-              if (editingMemberId) {
-                const saveBtn = mBody.querySelector(`[data-edit-save="${editingMemberId}"]`);
-                saveInlineMemberEdit(editingMemberId, saveBtn);
-              }
-            }
-          });
-        });
-      }
+      attachMemberActionHandlers(mBody);
     }
 
     async function saveInlineMemberEdit(profileId, saveBtn) {
@@ -1718,6 +1906,13 @@
       }
     }
 
+    document.getElementById('members-filter-toggle').addEventListener('click', () => {
+      const drawer = document.getElementById('members-filters-drawer');
+      const btn = document.getElementById('members-filter-toggle');
+      const isOpen = drawer.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    document.getElementById('checklist-session-jump').addEventListener('click', () => setAdminTab('checkin'));
     document.getElementById('only-open-filter').addEventListener('change', () => renderMembersTable());
     document.getElementById('members-search').addEventListener('input', () => renderMembersTable());
     document.getElementById('members-search-clear').addEventListener('click', () => {
@@ -1732,11 +1927,11 @@
     document.getElementById('members-export-btn').addEventListener('click', exportMembersCsv);
 
     function setMembersViewMode(mode) {
-      membersViewMode = mode === 'excel' ? 'excel' : 'standard';
+      membersViewMode = mode === 'excel' ? 'excel' : 'checklist';
       try { localStorage.setItem('tbt_members_view_mode', membersViewMode); } catch {}
       renderMembersTable();
     }
-    document.getElementById('view-mode-standard').addEventListener('click', () => setMembersViewMode('standard'));
+    document.getElementById('view-mode-checklist').addEventListener('click', () => setMembersViewMode('checklist'));
     document.getElementById('view-mode-excel').addEventListener('click', () => setMembersViewMode('excel'));
 
     document.querySelectorAll('#members-table [data-sort-col]').forEach((btn) => {
