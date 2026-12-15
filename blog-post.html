@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="de" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{TBT_POST_TITLE}}</title>
+  <meta name="description" content="{{TBT_POST_DESC}}" />
+  <meta name="theme-color" content="#1E1E1E" />
+  <link rel="icon" type="image/png" href="/assets/images/tbt-logo.png" />
+  <link rel="apple-touch-icon" href="/assets/images/tbt-logo.png" />
+  <link rel="image_src" href="{{TBT_POST_OG_IMAGE}}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="TBT Fight Club Wien" />
+  <meta property="og:locale" content="de_AT" />
+  <meta property="og:title" content="{{TBT_POST_TITLE}}" />
+  <meta property="og:description" content="{{TBT_POST_DESC}}" />
+  <meta property="og:url" content="{{TBT_CURRENT_URL}}" />
+  <meta property="og:image" content="{{TBT_POST_OG_IMAGE}}" />
+  <meta property="og:image:secure_url" content="{{TBT_POST_OG_IMAGE}}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{TBT_POST_TITLE}}" />
+  <meta name="twitter:description" content="{{TBT_POST_DESC}}" />
+  <meta name="twitter:image" content="{{TBT_POST_OG_IMAGE}}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/vintage.css" />
+</head>
+<body>
+  <header class="site-header site-header--belt">
+    <div class="container header-inner header-belt-grid">
+      <div class="header-left">
+        <button class="menu-toggle" type="button" data-menu-toggle aria-label="Menü öffnen">☰</button>
+        <nav class="main-nav" id="main-nav" aria-label="Hauptnavigation">
+          <a href="/">Startseite</a>
+          <a href="/#training">Programme</a>
+          <a href="/#plan">Trainingsplan</a>
+          <a href="/blog" aria-current="page">Blog</a>
+          <a href="/#shop">Shop</a>
+          <a href="/login" class="show-mobile-only">Login / Kabinett</a>
+        </nav>
+      </div>
+
+      <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
+        <svg class="spartan-logo-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
+          <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
+          <text x="70" y="51" text-anchor="middle" fill="#1E1E1E" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
+          <text x="70" y="116" text-anchor="middle" fill="currentColor" font-family="Oswald, sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">FIGHT CLUB</text>
+        </svg>
+      </a>
+
+      <div class="header-actions">
+        <a class="btn btn-red btn-sm hide-mobile" href="/#probetraining">Probetraining</a>
+        <a class="icon-btn" href="/login" aria-label="Login / Kabinett" title="Login / Kabinett">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="container article-container">
+      <a class="article-back-link" href="/blog">← Zurück zum Blog</a>
+
+      <div id="article-state" class="blog-empty-box">
+        <p class="muted">Lade Artikel...</p>
+      </div>
+
+      <article id="article-content" style="display:none;">
+        <header class="article-header">
+          <div class="blog-meta-line" id="article-meta"></div>
+          <h1 id="article-title"></h1>
+          <p class="article-excerpt" id="article-excerpt"></p>
+          <div class="blog-tags-row" id="article-tags"></div>
+        </header>
+
+        <figure class="article-cover" id="article-cover" style="display:none;">
+          <img id="article-cover-img" src="" alt="" width="1280" height="720" fetchpriority="high" />
+        </figure>
+
+        <div class="article-body" id="article-body"></div>
+
+        <div class="article-share-bar">
+          <button type="button" class="btn btn-ghost btn-sm" id="copy-post-link">Link kopieren</button>
+          <a class="btn btn-red btn-sm" id="share-post-wa" href="#" target="_blank" rel="noopener">Auf WhatsApp teilen</a>
+          <span class="small muted" id="share-feedback" role="status" aria-live="polite"></span>
+        </div>
+
+        <aside class="article-cta-box">
+          <div>
+            <h2>Selbst auf der Matte erleben</h2>
+            <p>Mo bis Fr in der Hasnerstraße 76, 1160 Wien: Kinder um 18:00 Uhr, Jugend &amp; Erwachsene um 19:00 Uhr.</p>
+          </div>
+          <a class="btn btn-red" href="https://wa.me/436765712825?text=Hallo%20Bekhan%2C%20ich%20habe%20gerade%20euren%20Blog-Artikel%20gelesen%20und%20m%C3%B6chte%20zum%20Probetraining%20kommen." target="_blank" rel="noopener">Probetraining anfragen</a>
+        </aside>
+      </article>
+
+      <section id="related-section" style="display:none; margin-top:42px;">
+        <h2 style="text-transform:uppercase;margin-bottom:16px;">Weitere Artikel im TBT Blog</h2>
+        <div id="related-grid" class="blog-archive-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>TBT Fight Club Wien</h4>
+          <ul>
+            <li>Hasnerstraße 76</li>
+            <li>1160 Wien (U3 / U6)</li>
+            <li>Cheftrainer: Bekhan Bachaev</li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Blog</h4>
+          <ul>
+            <li><a href="/blog">Alle Artikel</a></li>
+            <li><a href="/admin#blog-admin-card">Neuen Artikel schreiben</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Club</h4>
+          <ul>
+            <li><a href="/">Startseite</a></li>
+            <li><a href="/login">Mitglieder-Login</a></li>
+            <li><a href="/dashboard">Mein Kabinett</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Kontakt</h4>
+          <ul>
+            <li><a href="tel:+436765712825">+43 676 571 28 25</a></li>
+            <li><a href="https://wa.me/436765712825" target="_blank" rel="noopener">WhatsApp schreiben</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 TBT Fight Club Wien</span>
+        <span>Disziplin · Gemeinschaft · Kampfgeist</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/blog.js"></script>
+  <script>
+    window.TBTBlog.initMobileMenu();
+
+    const slugMatch = window.location.pathname.match(/^\/blog\/([^/]+)\/?$/);
+    const slug = slugMatch ? decodeURIComponent(slugMatch[1]) : '';
+
+    const stateEl = document.getElementById('article-state');
+    const contentEl = document.getElementById('article-content');
+
+    async function loadArticle() {
+      if (!slug) {
+        stateEl.innerHTML = '<h1>Artikel nicht gefunden</h1><p>Der gewählte Link verweist auf keinen gültigen Blog-Beitrag.</p><a class="btn btn-red btn-sm" href="/blog">Alle Artikel ansehen</a>';
+        return;
+      }
+
+      try {
+        const r = await fetch(`/api/blog/${encodeURIComponent(slug)}`);
+        if (r.status === 404) {
+          stateEl.innerHTML = '<h1>Artikel nicht gefunden</h1><p>Dieser Beitrag existiert nicht oder wurde noch nicht veröffentlicht.</p><a class="btn btn-red btn-sm" href="/blog">Zur Blog-Übersicht</a>';
+          return;
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        const post = data.post;
+        if (!post) throw new Error('Empty post');
+
+        const { esc, fmtDate, safeUrl, renderMarkdown } = window.TBTBlog;
+        document.title = `${post.title} | TBT Fight Club Blog`;
+
+        document.getElementById('article-meta').innerHTML = `
+          <span class="blog-cat-stamp">${esc(post.category)}</span>
+          <span>${esc(fmtDate(post.published_at || post.created_at))}</span>
+          <span>${Number(post.reading_time_min || 4)} Min. Lesezeit</span>
+        `;
+        document.getElementById('article-title').textContent = post.title;
+        document.getElementById('article-excerpt').textContent = post.excerpt || '';
+
+        const tagsEl = document.getElementById('article-tags');
+        const tags = Array.isArray(post.tags) ? post.tags : [];
+        tagsEl.innerHTML = tags.map((t) => `<span class="blog-tag-chip">#${esc(t)}</span>`).join('');
+        tagsEl.style.display = tags.length ? 'flex' : 'none';
+
+        const coverUrl = safeUrl(post.cover_image_url);
+        if (coverUrl) {
+          document.getElementById('article-cover-img').src = coverUrl;
+          document.getElementById('article-cover-img').alt = post.title;
+          document.getElementById('article-cover').style.display = 'block';
+        }
+
+        document.getElementById('article-body').innerHTML = renderMarkdown(post.body || '');
+
+        const shareUrl = window.location.href;
+        document.getElementById('share-post-wa').href = `https://wa.me/?text=${encodeURIComponent(post.title + ' - ' + shareUrl)}`;
+        document.getElementById('copy-post-link').addEventListener('click', async () => {
+          const fb = document.getElementById('share-feedback');
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            fb.textContent = 'Link kopiert.';
+          } catch {
+            fb.textContent = shareUrl;
+          }
+          setTimeout(() => { fb.textContent = ''; }, 3000);
+        });
+
+        stateEl.style.display = 'none';
+        contentEl.style.display = 'block';
+
+        const related = Array.isArray(data.related) ? data.related : [];
+        if (related.length) {
+          document.getElementById('related-grid').innerHTML = related.map((p) => `
+            <article class="blog-entry-card">
+              <div class="blog-meta-line">
+                <span class="blog-cat-stamp">${esc(p.category)}</span>
+                <span>${esc(fmtDate(p.published_at || p.created_at))}</span>
+              </div>
+              <h3><a href="/blog/${encodeURIComponent(p.slug)}">${esc(p.title)}</a></h3>
+              <p>${esc(p.excerpt)}</p>
+              <div><a class="journal-read-more" href="/blog/${encodeURIComponent(p.slug)}">Weiterlesen</a></div>
+            </article>
+          `).join('');
+          document.getElementById('related-section').style.display = 'block';
+        }
+      } catch {
+        stateEl.innerHTML = '<p>Der Artikel konnte gerade nicht geladen werden.</p><button type="button" class="btn btn-ghost btn-sm" id="retry-post-btn">Erneut versuchen</button>';
+        document.getElementById('retry-post-btn')?.addEventListener('click', loadArticle);
+      }
+    }
+
+    loadArticle();
+  </script>
+</body>
+</html>

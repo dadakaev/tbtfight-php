@@ -30,6 +30,7 @@
       <div class="header-left">
         <a class="icon-btn login-list-btn" href="/" aria-label="Startseite" title="Startseite">★</a>
         <a class="btn btn-ghost btn-sm hide-mobile admin-nav-ticket" href="/dashboard">Mein Kabinett</a>
+        <a class="btn btn-ghost btn-sm hide-mobile admin-nav-ticket" href="/blog">Blog</a>
       </div>
 
       <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
@@ -287,10 +288,113 @@
           <button class="btn btn-red" type="submit">Session hinzufügen</button>
         </form>
       </div>
+
+      <!-- Blog & Philosophie Editor (Staff: Owner/Trainer/Developer) -->
+      <div class="card card-accent-gold" id="blog-admin-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h3>Blog &amp; Philosophie schreiben</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="pill pill-gold" id="blog-admin-count">0 Artikel</span>
+            <a class="btn btn-ghost btn-sm" href="/blog" target="_blank" rel="noopener">Blog öffnen</a>
+          </div>
+        </div>
+        <p class="small muted" style="margin-top:4px;">Schreibe Beiträge darüber, warum es den TBT Fight Club gibt, über Philosophie, Motivation, Trainingsideen oder Neuigkeiten.</p>
+
+        <form id="blog-editor-form" style="display:grid;gap:12px;margin-top:12px;">
+          <input type="hidden" id="blog-edit-id" value="" />
+          <div class="admin-form-grid">
+            <div>
+              <label class="small muted" for="blog-title">Titel *</label>
+              <input id="blog-title" type="text" required placeholder="z. B. Warum es den TBT Fight Club gibt" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="blog-slug">URL-Slug (automatisch oder anpassen)</label>
+              <input id="blog-slug" type="text" placeholder="warum-es-tbt-fight-club-gibt" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="blog-category">Kategorie</label>
+              <select id="blog-category" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="Entstehung">Entstehung</option>
+                <option value="Philosophie">Philosophie</option>
+                <option value="Motivation">Motivation</option>
+                <option value="Training">Training</option>
+                <option value="Community">Community</option>
+                <option value="Sonstiges">Sonstiges</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="blog-tags">Schlagwörter (mit Komma trennen)</label>
+              <input id="blog-tags" type="text" placeholder="tbt, wien, disziplin, philosophie" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+          </div>
+
+          <div class="admin-form-grid">
+            <div>
+              <label class="small muted" for="blog-cover">Titelbild-URL (optional)</label>
+              <input id="blog-cover" type="text" placeholder="/assets/images/hero-gym.jpg" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="blog-cover-preset">Oder Motiv auswählen</label>
+              <select id="blog-cover-preset" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="">-- Kein vorgegebenes Motiv --</option>
+                <option value="/assets/images/hero-gym.jpg">Trainingshalle (Hero)</option>
+                <option value="/assets/images/program-kids.jpg">Kindertraining</option>
+                <option value="/assets/images/program-adults.jpg">Jugend &amp; Erwachsene</option>
+                <option value="/assets/images/og-logo.jpg">TBT Logo Banner</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="small muted" for="blog-excerpt">Kurzbeschreibung (Vorschau auf Startseite &amp; WhatsApp)</label>
+            <textarea id="blog-excerpt" rows="2" placeholder="Worum geht es in diesem Artikel? 1-2 prägnante Sätze." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font:inherit;resize:vertical;"></textarea>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <label class="small muted" for="blog-body">Artikeltext * (Markdown: ## Überschrift, **fett**, &gt; Zitat, - Punkt)</label>
+              <button type="button" class="btn btn-ghost btn-sm" id="blog-toggle-preview">Vorschau anzeigen</button>
+            </div>
+            <div class="blog-editor-toolbar" role="toolbar" aria-label="Text formatieren">
+              <button type="button" data-md-insert="heading">Überschrift ##</button>
+              <button type="button" data-md-insert="bold">Fett **</button>
+              <button type="button" data-md-insert="quote">Zitat &gt;</button>
+              <button type="button" data-md-insert="list">Liste -</button>
+            </div>
+            <textarea id="blog-body" rows="9" required placeholder="Schreibe hier deinen Artikel über TBT Fight Club..." style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font:inherit;line-height:1.6;resize:vertical;"></textarea>
+            <div id="blog-preview-box" class="blog-admin-preview article-body" style="display:none;"></div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;">
+            <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;">
+              <input type="checkbox" id="blog-published" checked style="width:18px;height:18px;" />
+              <span>Sofort veröffentlichen (öffentlich sichtbar)</span>
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;">
+              <input type="checkbox" id="blog-featured" style="width:18px;height:18px;" />
+              <span>Als Leitartikel oben anpinnen</span>
+            </label>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <button class="btn btn-red" type="submit" id="blog-save-btn">Artikel speichern</button>
+            <button class="btn btn-ghost" type="button" id="blog-cancel-edit" style="display:none;">Bearbeitung abbrechen</button>
+          </div>
+          <div id="blog-form-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
+        </form>
+
+        <div style="margin-top:18px;padding-top:14px;border-top:2px dashed rgba(92,79,60,0.4);">
+          <h4 style="margin:0 0 10px;">Vorhandene Artikel</h4>
+          <div id="blog-admin-list" class="flat-list">
+            <p class="small muted">Lade Artikel...</p>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 
   <script src="/assets/auth.js"></script>
+  <script src="/assets/blog.js"></script>
   <script>
     document.getElementById('logout-btn').addEventListener('click', () => window.TBTAuth.signOut());
 
@@ -971,12 +1075,268 @@
     });
 
     loadOverview();
+    loadAdminBlog();
     startTicker();
     attendeesPoller = setInterval(() => {
       if (selectedSessionId && document.visibilityState === 'visible') {
         loadSessionAttendees();
       }
     }, 15000);
+
+    // ── Blog & Philosophie Admin Editor ─────────────────────────────────────
+    let adminBlogPosts = [];
+    let slugTouchedManually = false;
+    let pendingDeleteId = null;
+
+    function slugifyClient(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80);
+    }
+
+    function showBlogStatus(msg, type = 'ok') {
+      const box = document.getElementById('blog-form-status');
+      box.textContent = msg;
+      box.className = `inline-status ${type === 'error' ? 'is-error' : 'is-ok'}`;
+      box.style.display = 'block';
+      if (type === 'ok') setTimeout(() => { box.style.display = 'none'; }, 4000);
+    }
+
+    function resetBlogEditor() {
+      document.getElementById('blog-edit-id').value = '';
+      document.getElementById('blog-title').value = '';
+      document.getElementById('blog-slug').value = '';
+      document.getElementById('blog-category').value = 'Entstehung';
+      document.getElementById('blog-tags').value = '';
+      document.getElementById('blog-cover').value = '';
+      document.getElementById('blog-cover-preset').value = '';
+      document.getElementById('blog-excerpt').value = '';
+      document.getElementById('blog-body').value = '';
+      document.getElementById('blog-published').checked = true;
+      document.getElementById('blog-featured').checked = false;
+      document.getElementById('blog-save-btn').textContent = 'Artikel speichern';
+      document.getElementById('blog-cancel-edit').style.display = 'none';
+      document.getElementById('blog-preview-box').style.display = 'none';
+      document.getElementById('blog-toggle-preview').textContent = 'Vorschau anzeigen';
+      slugTouchedManually = false;
+    }
+
+    function fillBlogEditor(post) {
+      document.getElementById('blog-edit-id').value = post.id;
+      document.getElementById('blog-title').value = post.title || '';
+      document.getElementById('blog-slug').value = post.slug || '';
+      document.getElementById('blog-category').value = post.category || 'Philosophie';
+      document.getElementById('blog-tags').value = Array.isArray(post.tags) ? post.tags.join(', ') : '';
+      document.getElementById('blog-cover').value = post.cover_image_url || '';
+      document.getElementById('blog-cover-preset').value = '';
+      document.getElementById('blog-excerpt').value = post.excerpt || '';
+      document.getElementById('blog-body').value = post.body || '';
+      document.getElementById('blog-published').checked = Boolean(post.published);
+      document.getElementById('blog-featured').checked = Boolean(post.featured);
+      document.getElementById('blog-save-btn').textContent = 'Änderungen speichern';
+      document.getElementById('blog-cancel-edit').style.display = 'inline-flex';
+      slugTouchedManually = true;
+      document.getElementById('blog-admin-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('blog-title').addEventListener('input', (e) => {
+      if (!slugTouchedManually && !document.getElementById('blog-edit-id').value) {
+        document.getElementById('blog-slug').value = slugifyClient(e.target.value);
+      }
+    });
+
+    document.getElementById('blog-slug').addEventListener('input', () => {
+      slugTouchedManually = true;
+    });
+
+    document.getElementById('blog-cover-preset').addEventListener('change', (e) => {
+      if (e.target.value) {
+        document.getElementById('blog-cover').value = e.target.value;
+      }
+    });
+
+    document.getElementById('blog-cancel-edit').addEventListener('click', resetBlogEditor);
+
+    document.getElementById('blog-toggle-preview').addEventListener('click', () => {
+      const box = document.getElementById('blog-preview-box');
+      const btn = document.getElementById('blog-toggle-preview');
+      const showing = box.style.display !== 'none';
+      if (showing) {
+        box.style.display = 'none';
+        btn.textContent = 'Vorschau anzeigen';
+      } else {
+        const md = document.getElementById('blog-body').value;
+        box.innerHTML = md.trim()
+          ? window.TBTBlog.renderMarkdown(md)
+          : '<p class="muted">Noch kein Artikeltext eingegeben.</p>';
+        box.style.display = 'block';
+        btn.textContent = 'Vorschau ausblenden';
+      }
+    });
+
+    document.querySelectorAll('[data-md-insert]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ta = document.getElementById('blog-body');
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        const selected = ta.value.slice(start, end);
+        const kind = btn.dataset.mdInsert;
+        let snippet = '';
+        if (kind === 'heading') snippet = `\n## ${selected || 'Zwischenüberschrift'}\n`;
+        if (kind === 'bold') snippet = `**${selected || 'wichtiger Gedanke'}**`;
+        if (kind === 'quote') snippet = `\n> ${selected || 'Leitsatz von TBT Fight Club'}\n`;
+        if (kind === 'list') snippet = `\n- ${selected || 'Erster Punkt'}\n- Zweiter Punkt\n`;
+        ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+        ta.focus();
+      });
+    });
+
+    function renderAdminBlogList() {
+      const listEl = document.getElementById('blog-admin-list');
+      const countEl = document.getElementById('blog-admin-count');
+      countEl.textContent = `${adminBlogPosts.length} Artikel`;
+      if (!adminBlogPosts.length) {
+        listEl.innerHTML = '<p class="small muted">Noch keine Artikel angelegt. Nutze das Formular oben für den ersten Beitrag.</p>';
+        return;
+      }
+
+      listEl.innerHTML = adminBlogPosts.map((p) => {
+        const isConfirmingDel = pendingDeleteId === p.id;
+        return `
+          <div class="flat-list-row" style="align-items:flex-start;">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px;">
+                <strong>${esc(p.title)}</strong>
+                <span class="pill pill-gold">${esc(p.category)}</span>
+                <span class="pill ${p.published ? 'pill-gold' : 'pill-red'}">${p.published ? 'Veröffentlicht' : 'Entwurf'}</span>
+                ${p.featured ? '<span class="pill pill-red">Leitartikel</span>' : ''}
+              </div>
+              <div class="small muted">/blog/${esc(p.slug)} · ${esc(window.TBTBlog.fmtDate(p.published_at || p.created_at))}</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              ${p.published ? `<a class="btn btn-ghost btn-sm" href="/blog/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">Öffnen</a>` : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-blog-edit="${esc(p.id)}">Bearbeiten</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-blog-toggle="${esc(p.id)}">${p.published ? 'Verstecken' : 'Veröffentlichen'}</button>
+              ${isConfirmingDel
+                ? `<button type="button" class="btn btn-red btn-sm" data-blog-del-confirm="${esc(p.id)}">Wirklich löschen?</button>
+                   <button type="button" class="btn btn-ghost btn-sm" data-blog-del-cancel>Abbrechen</button>`
+                : `<button type="button" class="btn btn-ghost btn-sm" data-blog-del="${esc(p.id)}">Löschen</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-blog-edit]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const found = adminBlogPosts.find((x) => x.id === b.dataset.blogEdit);
+          if (found) fillBlogEditor(found);
+        });
+      });
+
+      listEl.querySelectorAll('[data-blog-toggle]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const id = b.dataset.blogToggle;
+          const found = adminBlogPosts.find((x) => x.id === id);
+          if (!found) return;
+          b.disabled = true;
+          const res = await window.TBTAuth.apiFetch(`/api/admin/blog/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ published: !found.published }),
+          });
+          if (!res.ok) {
+            b.disabled = false;
+            showBlogStatus('Status konnte nicht geändert werden.', 'error');
+            return;
+          }
+          await loadAdminBlog();
+        });
+      });
+
+      listEl.querySelectorAll('[data-blog-del]').forEach((b) => {
+        b.addEventListener('click', () => {
+          pendingDeleteId = b.dataset.blogDel;
+          renderAdminBlogList();
+        });
+      });
+
+      listEl.querySelectorAll('[data-blog-del-cancel]').forEach((b) => {
+        b.addEventListener('click', () => {
+          pendingDeleteId = null;
+          renderAdminBlogList();
+        });
+      });
+
+      listEl.querySelectorAll('[data-blog-del-confirm]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const id = b.dataset.blogDelConfirm;
+          b.disabled = true;
+          const res = await window.TBTAuth.apiFetch(`/api/admin/blog/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+          });
+          pendingDeleteId = null;
+          if (!res.ok) {
+            showBlogStatus('Artikel konnte nicht gelöscht werden.', 'error');
+            return;
+          }
+          if (document.getElementById('blog-edit-id').value === id) resetBlogEditor();
+          showBlogStatus('Artikel gelöscht.');
+          await loadAdminBlog();
+        });
+      });
+    }
+
+    async function loadAdminBlog() {
+      const listEl = document.getElementById('blog-admin-list');
+      const r = await window.TBTAuth.apiFetch('/api/admin/blog');
+      if (!r.ok) {
+        listEl.innerHTML = '<p class="small muted">Artikel konnten nicht geladen werden.</p>';
+        return;
+      }
+      const d = await r.json();
+      adminBlogPosts = Array.isArray(d.posts) ? d.posts : [];
+      renderAdminBlogList();
+    }
+
+    document.getElementById('blog-editor-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('blog-save-btn');
+      const editId = document.getElementById('blog-edit-id').value.trim();
+      const payload = {
+        title: document.getElementById('blog-title').value.trim(),
+        slug: document.getElementById('blog-slug').value.trim(),
+        category: document.getElementById('blog-category').value,
+        tags: document.getElementById('blog-tags').value,
+        cover_image_url: document.getElementById('blog-cover').value.trim(),
+        excerpt: document.getElementById('blog-excerpt').value.trim(),
+        body: document.getElementById('blog-body').value.trim(),
+        published: document.getElementById('blog-published').checked,
+        featured: document.getElementById('blog-featured').checked,
+      };
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Speichere...';
+      const r = await window.TBTAuth.apiFetch(
+        editId ? `/api/admin/blog/${encodeURIComponent(editId)}` : '/api/admin/blog',
+        {
+          method: editId ? 'PATCH' : 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
+      const d = await r.json().catch(() => ({}));
+      saveBtn.disabled = false;
+      saveBtn.textContent = editId ? 'Änderungen speichern' : 'Artikel speichern';
+      if (!r.ok) {
+        showBlogStatus(d.error || 'Artikel konnte nicht gespeichert werden.', 'error');
+        return;
+      }
+      showBlogStatus(editId ? 'Artikel aktualisiert.' : 'Artikel gespeichert.');
+      resetBlogEditor();
+      await loadAdminBlog();
+    });
   </script>
 <script>
 </script>

@@ -125,6 +125,169 @@ function serve_html(string $filename): never
     exit;
 }
 
+function tbt_base_site_url(): string
+{
+    $baseSiteUrl = rtrim(TBT_SITE_URL, '/');
+    if ($baseSiteUrl === '') {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            ? 'https'
+            : 'http';
+        $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $baseSiteUrl = $scheme . '://' . $host;
+    }
+    return $baseSiteUrl;
+}
+
+function tbt_resolve_gym_id(): string
+{
+    static $cachedGymId = null;
+    if ($cachedGymId !== null) {
+        return $cachedGymId;
+    }
+    $res = SupabaseClient::request('GET', '/rest/v1/gyms?slug=eq.tbt&select=id&limit=1');
+    if ($res['ok'] && is_array($res['data']) && !empty($res['data'][0]['id'])) {
+        $cachedGymId = (string) $res['data'][0]['id'];
+        return $cachedGymId;
+    }
+    $fallback = SupabaseClient::request('GET', '/rest/v1/gyms?select=id&limit=1');
+    if ($fallback['ok'] && is_array($fallback['data']) && !empty($fallback['data'][0]['id'])) {
+        $cachedGymId = (string) $fallback['data'][0]['id'];
+        return $cachedGymId;
+    }
+    return 'e8d1cf55-4cdb-498a-995c-15bee1571958';
+}
+
+function tbt_slugify(string $text): string
+{
+    $map = [
+        'ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss',
+        'Ä' => 'ae', 'Ö' => 'oe', 'Ü' => 'ue',
+    ];
+    $s = strtr(trim($text), $map);
+    $s = function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
+    $s = preg_replace('/[^a-z0-9]+/', '-', $s) ?? '';
+    $s = trim($s, '-');
+    $s = substr($s, 0, 80);
+    $s = trim($s, '-');
+    return $s !== '' ? $s : ('artikel-' . gmdate('Ymd-His'));
+}
+
+function tbt_unique_blog_slug(string $desiredSlug, ?string $excludeId = null): string
+{
+    $base = tbt_slugify($desiredSlug);
+    $candidate = $base;
+    for ($i = 2; $i <= 30; $i++) {
+        $q = '/rest/v1/blog_posts?slug=eq.' . rawurlencode($candidate) . '&select=id&limit=1';
+        $res = SupabaseClient::request('GET', $q);
+        $rows = ($res['ok'] && is_array($res['data'])) ? $res['data'] : [];
+        if (empty($rows) || ($excludeId !== null && (string) ($rows[0]['id'] ?? '') === $excludeId)) {
+            return $candidate;
+        }
+        $candidate = substr($base, 0, 72) . '-' . $i;
+    }
+    return $base . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
+}
+
+function tbt_estimate_reading_time(string $body): int
+{
+    $plain = preg_replace('/[#>*_`\[\]\(\)-]+/', ' ', strip_tags($body)) ?? $body;
+    $words = str_word_count($plain);
+    return max(1, (int) ceil($words / 180));
+}
+
+function tbt_clean_cover_url(?string $raw): ?string
+{
+    $val = trim((string) ($raw ?? ''));
+    if ($val === '') {
+        return null;
+    }
+    if (str_starts_with($val, '/')) {
+        return $val;
+    }
+    if (preg_match('#^https?://#i', $val) === 1 && filter_var($val, FILTER_VALIDATE_URL) !== false) {
+        return $val;
+    }
+    return null;
+}
+
+/**
+ * @param mixed $rawTags
+ * @return array<int, string>
+ */
+function tbt_parse_tags($rawTags): array
+{
+    if (is_string($rawTags)) {
+        $rawTags = explode(',', $rawTags);
+    }
+    if (!is_array($rawTags)) {
+        return [];
+    }
+    $clean = [];
+    foreach ($rawTags as $t) {
+        $s = trim((string) $t);
+        if ($s !== '' && !in_array($s, $clean, true)) {
+            $clean[] = function_exists('mb_substr') ? mb_substr($s, 0, 32) : substr($s, 0, 32);
+        }
+        if (count($clean) >= 8) {
+            break;
+        }
+    }
+    return $clean;
+}
+
+function serve_blog_post_html(string $slug): never
+{
+    $path = __DIR__ . '/blog-post.html';
+    if (!is_file($path)) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Page not found';
+        exit;
+    }
+    $baseSiteUrl = tbt_base_site_url();
+    $res = SupabaseClient::request(
+        'GET',
+        '/rest/v1/blog_posts?slug=eq.' . rawurlencode($slug) . '&published=eq.true&select=title,excerpt,cover_image_url,category&limit=1'
+    );
+    $post = ($res['ok'] && is_array($res['data']) && !empty($res['data'][0])) ? $res['data'][0] : null;
+    if ($post === null) {
+        http_response_code(404);
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    $html = file_get_contents($path);
+    if ($html === false) {
+        readfile($path);
+        exit;
+    }
+    $siteUrl = htmlspecialchars($baseSiteUrl, ENT_QUOTES, 'UTF-8');
+    $html = str_replace('https://tbtfight.apps.dadakaev.tech', $siteUrl, $html);
+
+    $reqUri = (string) ($_SERVER['REQUEST_URI'] ?? '/blog/' . $slug);
+    if ($reqUri === '' || $reqUri[0] !== '/') {
+        $reqUri = '/' . ltrim($reqUri, '/');
+    }
+    $currentUrl = htmlspecialchars($baseSiteUrl . $reqUri, ENT_QUOTES, 'UTF-8');
+    $postTitle = $post ? ((string) $post['title'] . ' | TBT Fight Club Blog') : 'Artikel nicht gefunden | TBT Fight Club Blog';
+    $postDesc = $post ? (string) $post['excerpt'] : 'Dieser Blog-Artikel wurde nicht gefunden oder ist noch ein Entwurf.';
+    $cover = $post && !empty($post['cover_image_url']) ? (string) $post['cover_image_url'] : '/assets/images/og-logo.jpg?v=2';
+    $ogImg = str_starts_with($cover, '/') ? ($baseSiteUrl . $cover) : $cover;
+
+    $html = str_replace(
+        ['{{TBT_CURRENT_URL}}', '{{TBT_POST_TITLE}}', '{{TBT_POST_DESC}}', '{{TBT_POST_OG_IMAGE}}'],
+        [
+            $currentUrl,
+            htmlspecialchars($postTitle, ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars($postDesc, ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars($ogImg, ENT_QUOTES, 'UTF-8'),
+        ],
+        $html
+    );
+
+    echo $html;
+    exit;
+}
+
 function tbt_generate_ref_code(int $year, ?int $month, string $memberName): string
 {
     $clean = strtoupper(trim($memberName));
@@ -1299,6 +1462,214 @@ function handle_api(string $method, string $pathname): never
         send_json(200, ['ok' => true, 'attendance' => $rows[0]]);
     }
 
+    // ── Public Blog Endpoints ───────────────────────────────────────────────
+    if ($pathname === '/api/blog' && $method === 'GET') {
+        $category = trim((string) ($_GET['category'] ?? ''));
+        $limit = isset($_GET['limit']) ? max(1, min(50, (int) $_GET['limit'])) : 50;
+        $query = '/rest/v1/blog_posts?published=eq.true'
+            . '&select=id,slug,title,excerpt,category,tags,cover_image_url,reading_time_min,featured,published_at,created_at'
+            . '&order=featured.desc,published_at.desc.nullslast,created_at.desc'
+            . '&limit=' . $limit;
+        if ($category !== '' && $category !== 'Alle') {
+            $query .= '&category=eq.' . rawurlencode($category);
+        }
+        $res = SupabaseClient::request('GET', $query);
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Blog-Artikel konnten nicht geladen werden.']);
+        }
+        send_json(200, ['posts' => is_array($res['data']) ? $res['data'] : []]);
+    }
+
+    if (preg_match('#^/api/blog/([a-zA-Z0-9_-]+)$#', $pathname, $m) === 1 && $method === 'GET') {
+        $slug = $m[1];
+        $res = SupabaseClient::request(
+            'GET',
+            '/rest/v1/blog_posts?slug=eq.' . rawurlencode($slug) . '&published=eq.true&select=*&limit=1'
+        );
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Artikel konnte nicht geladen werden.']);
+        }
+        $post = (is_array($res['data']) && !empty($res['data'][0])) ? $res['data'][0] : null;
+        if ($post === null) {
+            send_json(404, ['error' => 'Artikel nicht gefunden.']);
+        }
+        $relRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/blog_posts?published=eq.true&slug=neq.' . rawurlencode($slug)
+            . '&select=id,slug,title,excerpt,category,cover_image_url,reading_time_min,published_at,created_at'
+            . '&order=published_at.desc.nullslast,created_at.desc&limit=3'
+        );
+        send_json(200, [
+            'post' => $post,
+            'related' => ($relRes['ok'] && is_array($relRes['data'])) ? $relRes['data'] : [],
+        ]);
+    }
+
+    // ── Staff Blog Admin Endpoints ──────────────────────────────────────────
+    if ($pathname === '/api/admin/blog' && $method === 'GET') {
+        require_staff();
+        $res = SupabaseClient::request(
+            'GET',
+            '/rest/v1/blog_posts?select=id,slug,title,excerpt,body,category,tags,cover_image_url,reading_time_min,featured,published,published_at,created_at'
+            . '&order=created_at.desc'
+        );
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Blog-Artikel konnten nicht geladen werden.']);
+        }
+        send_json(200, ['posts' => is_array($res['data']) ? $res['data'] : []]);
+    }
+
+    if ($pathname === '/api/admin/blog' && $method === 'POST') {
+        require_staff();
+        $body = read_json_body();
+        $title = trim((string) ($body['title'] ?? ''));
+        $content = trim((string) ($body['body'] ?? ''));
+        $excerpt = trim((string) ($body['excerpt'] ?? ''));
+        $category = trim((string) ($body['category'] ?? 'Philosophie'));
+        if ($title === '' || $content === '') {
+            send_json(400, ['error' => 'Titel und Artikeltext sind erforderlich.']);
+        }
+        if ($excerpt === '') {
+            $plain = trim((string) preg_replace('/\s+/', ' ', preg_replace('/[#>*_`]+/', '', $content) ?? ''));
+            $excerpt = function_exists('mb_substr') ? mb_substr($plain, 0, 180) : substr($plain, 0, 180);
+            if (strlen($plain) > 180) {
+                $excerpt .= '...';
+            }
+        }
+        $rawSlug = trim((string) ($body['slug'] ?? ''));
+        $slug = tbt_unique_blog_slug($rawSlug !== '' ? $rawSlug : $title);
+        $published = !empty($body['published']);
+        $featured = !empty($body['featured']);
+        $readingTime = isset($body['reading_time_min']) && (int) $body['reading_time_min'] > 0
+            ? (int) $body['reading_time_min']
+            : tbt_estimate_reading_time($content);
+        $gymId = tbt_resolve_gym_id();
+
+        if ($featured) {
+            SupabaseClient::request('PATCH', '/rest/v1/blog_posts?featured=eq.true', ['featured' => false]);
+        }
+
+        $payload = [
+            'gym_id' => $gymId,
+            'slug' => $slug,
+            'title' => $title,
+            'excerpt' => $excerpt,
+            'body' => $content,
+            'category' => $category !== '' ? $category : 'Philosophie',
+            'tags' => tbt_parse_tags($body['tags'] ?? []),
+            'cover_image_url' => tbt_clean_cover_url(isset($body['cover_image_url']) ? (string) $body['cover_image_url'] : null),
+            'reading_time_min' => $readingTime,
+            'featured' => $featured,
+            'published' => $published,
+            'published_at' => $published ? gmdate('c') : null,
+        ];
+
+        $insRes = SupabaseClient::request('POST', '/rest/v1/blog_posts', $payload, ['Prefer' => 'return=representation']);
+        if (!$insRes['ok']) {
+            $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Artikel konnte nicht erstellt werden.') : 'Artikel konnte nicht erstellt werden.';
+            send_json(500, ['error' => $msg]);
+        }
+        send_json(201, ['ok' => true, 'post' => is_array($insRes['data']) ? ($insRes['data'][0] ?? null) : null]);
+    }
+
+    if (preg_match('#^/api/admin/blog/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_staff();
+        $postId = $m[1];
+        $existingRes = SupabaseClient::request('GET', '/rest/v1/blog_posts?id=eq.' . rawurlencode($postId) . '&limit=1');
+        $existing = ($existingRes['ok'] && is_array($existingRes['data']) && !empty($existingRes['data'][0])) ? $existingRes['data'][0] : null;
+        if ($existing === null) {
+            send_json(404, ['error' => 'Artikel nicht gefunden.']);
+        }
+
+        $body = read_json_body();
+        $patch = [];
+
+        if (array_key_exists('title', $body)) {
+            $t = trim((string) $body['title']);
+            if ($t === '') {
+                send_json(400, ['error' => 'Titel darf nicht leer sein.']);
+            }
+            $patch['title'] = $t;
+        }
+        if (array_key_exists('body', $body)) {
+            $c = trim((string) $body['body']);
+            if ($c === '') {
+                send_json(400, ['error' => 'Artikeltext darf nicht leer sein.']);
+            }
+            $patch['body'] = $c;
+            if (!array_key_exists('reading_time_min', $body)) {
+                $patch['reading_time_min'] = tbt_estimate_reading_time($c);
+            }
+        }
+        if (array_key_exists('excerpt', $body)) {
+            $ex = trim((string) $body['excerpt']);
+            if ($ex !== '') {
+                $patch['excerpt'] = $ex;
+            }
+        }
+        if (array_key_exists('slug', $body)) {
+            $rawS = trim((string) $body['slug']);
+            if ($rawS !== '') {
+                $patch['slug'] = tbt_unique_blog_slug($rawS, $postId);
+            }
+        }
+        if (array_key_exists('category', $body)) {
+            $cat = trim((string) $body['category']);
+            if ($cat !== '') {
+                $patch['category'] = $cat;
+            }
+        }
+        if (array_key_exists('tags', $body)) {
+            $patch['tags'] = tbt_parse_tags($body['tags']);
+        }
+        if (array_key_exists('cover_image_url', $body)) {
+            $patch['cover_image_url'] = tbt_clean_cover_url((string) $body['cover_image_url']);
+        }
+        if (array_key_exists('reading_time_min', $body) && (int) $body['reading_time_min'] > 0) {
+            $patch['reading_time_min'] = (int) $body['reading_time_min'];
+        }
+        if (array_key_exists('featured', $body)) {
+            $isFeat = !empty($body['featured']);
+            if ($isFeat) {
+                SupabaseClient::request('PATCH', '/rest/v1/blog_posts?featured=eq.true&id=neq.' . rawurlencode($postId), ['featured' => false]);
+            }
+            $patch['featured'] = $isFeat;
+        }
+        if (array_key_exists('published', $body)) {
+            $isPub = !empty($body['published']);
+            $patch['published'] = $isPub;
+            if ($isPub && empty($existing['published_at'])) {
+                $patch['published_at'] = gmdate('c');
+            }
+        }
+
+        if (empty($patch)) {
+            send_json(400, ['error' => 'Keine Änderungen übergeben.']);
+        }
+
+        $updRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/blog_posts?id=eq.' . rawurlencode($postId),
+            $patch,
+            ['Prefer' => 'return=representation']
+        );
+        if (!$updRes['ok']) {
+            $msg = is_array($updRes['data']) ? (string) ($updRes['data']['message'] ?? 'Artikel konnte nicht aktualisiert werden.') : 'Artikel konnte nicht aktualisiert werden.';
+            send_json(500, ['error' => $msg]);
+        }
+        send_json(200, ['ok' => true, 'post' => is_array($updRes['data']) ? ($updRes['data'][0] ?? null) : null]);
+    }
+
+    if (preg_match('#^/api/admin/blog/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $postId = $m[1];
+        $delRes = SupabaseClient::request('DELETE', '/rest/v1/blog_posts?id=eq.' . rawurlencode($postId));
+        if (!$delRes['ok']) {
+            send_json(500, ['error' => 'Artikel konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
     send_json(404, ['error' => 'API route not found']);
 }
 
@@ -1314,6 +1685,7 @@ if (str_starts_with($pathname, '/api/')) {
 
 $pageRoutes = [
     '/' => 'index.html',
+    '/blog' => 'blog.html',
     '/login' => 'login.html',
     '/beitreten' => 'beitreten.html',
     '/dashboard' => 'dashboard.html',
@@ -1325,6 +1697,10 @@ $pageRoutes = [
 
 if (isset($pageRoutes[$pathname])) {
     serve_html($pageRoutes[$pathname]);
+}
+
+if (preg_match('#^/blog/([a-zA-Z0-9_-]+)$#', $pathname, $m) === 1) {
+    serve_blog_post_html($m[1]);
 }
 
 // Return a real 404 for unknown paths / missing assets
