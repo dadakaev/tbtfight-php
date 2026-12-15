@@ -102,10 +102,25 @@ function serve_html(string $filename): never
         readfile($path);
         exit;
     }
-    $siteUrl = htmlspecialchars(rtrim(TBT_SITE_URL, '/'), ENT_QUOTES, 'UTF-8');
-    if ($siteUrl !== '') {
-        $html = str_replace('https://tbtfight.apps.dadakaev.tech', $siteUrl, $html);
+    $baseSiteUrl = rtrim(TBT_SITE_URL, '/');
+    if ($baseSiteUrl === '') {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            ? 'https'
+            : 'http';
+        $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $baseSiteUrl = $scheme . '://' . $host;
     }
+    $siteUrl = htmlspecialchars($baseSiteUrl, ENT_QUOTES, 'UTF-8');
+    $html = str_replace('https://tbtfight.apps.dadakaev.tech', $siteUrl, $html);
+
+    $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+    if ($reqUri === '' || $reqUri[0] !== '/') {
+        $reqUri = '/' . ltrim($reqUri, '/');
+    }
+    $currentUrl = htmlspecialchars($baseSiteUrl . $reqUri, ENT_QUOTES, 'UTF-8');
+    $html = str_replace('{{TBT_CURRENT_URL}}', $currentUrl, $html);
+
     echo $html;
     exit;
 }
