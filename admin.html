@@ -175,40 +175,78 @@
               <option value="sepa">SEPA</option>
             </select>
           </div>
+          <div>
+            <label class="small muted" for="qa-tariff-status">Tarif-Status</label>
+            <select id="qa-tariff-status" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+              <option value="active">Aktiv</option>
+              <option value="paused">Pausiert</option>
+              <option value="cancelled">Beendet</option>
+            </select>
+          </div>
           <button class="btn btn-red" type="submit" id="qa-tariff-submit">Tarif speichern</button>
         </form>
       </div>
 
       <!-- Members Table -->
-      <div class="card">
+      <div class="card" id="members-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <h3>Mitglieder, Tarife &amp; Besuche</h3>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <label id="only-open-wrap" style="display:none;font-size:0.86rem;cursor:pointer;align-items:center;gap:8px;min-height:44px;">
-              <input type="checkbox" id="only-open-filter" style="width:18px;height:18px;" /> Nur offene Beiträge
-            </label>
+          <div class="members-head-actions">
             <span class="pill pill-gold" id="member-count-pill">0 Mitglieder</span>
+            <div class="members-view-toggle" role="group" aria-label="Darstellung der Mitgliederliste">
+              <button type="button" class="members-view-btn is-active" id="view-mode-standard" aria-pressed="true">Standard</button>
+              <button type="button" class="members-view-btn" id="view-mode-excel" aria-pressed="false">Excel-Liste</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="members-export-btn">Excel (.csv)</button>
           </div>
         </div>
-        <div class="schedule-wrap" style="margin-top:10px;">
-          <table class="schedule-table members-responsive-table">
+        <div class="members-excel-toolbar" id="members-toolbar">
+          <label class="small muted" for="members-search" style="margin:0;">Suche</label>
+          <div class="members-search-box">
+            <input id="members-search" type="search" placeholder="Name, Telefon, E-Mail, Code..." autocomplete="off" />
+            <button type="button" class="members-search-clear" id="members-search-clear" aria-label="Suche leeren">×</button>
+          </div>
+          <label class="small muted" for="members-role-filter" style="margin:0;">Rolle</label>
+          <select id="members-role-filter" class="members-toolbar-select">
+            <option value="all">Alle Rollen</option>
+            <option value="member">Mitglieder</option>
+            <option value="coach">Coaches</option>
+            <option value="trainer">Trainer</option>
+            <option value="owner">Owner</option>
+          </select>
+          <label class="small muted" for="members-status-filter" style="margin:0;">Status</label>
+          <select id="members-status-filter" class="members-toolbar-select">
+            <option value="all">Alle Tarife</option>
+            <option value="active">Aktiv</option>
+            <option value="paused">Pausiert</option>
+            <option value="none">Ohne Tarif</option>
+          </select>
+          <label id="only-open-wrap" class="members-only-open-label" style="display:none;">
+            <input type="checkbox" id="only-open-filter" style="width:18px;height:18px;" /> Nur offene Beiträge
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="members-filter-reset" style="display:none;">Filter zurücksetzen</button>
+        </div>
+        <div class="schedule-wrap" id="members-wrap" style="margin-top:10px;">
+          <table class="schedule-table members-responsive-table" id="members-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Kontakt (E-Mail / Telefon)</th>
-                <th>Registriert am</th>
-                <th id="th-tariff">Tarif / Status</th>
-                <th id="th-open" style="display:none;">Offene Beiträge</th>
-                <th>Rolle</th>
-                <th>Einladungscode</th>
-                <th>Trainings</th>
-                <th>Letzter Check-In</th>
-                <th>Aktion</th>
+                <th class="excel-only-col excel-rownum-col" scope="col">#</th>
+                <th class="excel-sticky-name" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="name">Name <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col">Kontakt (E-Mail / Telefon)</th>
+                <th scope="col" aria-sort="descending"><button type="button" class="th-sort-btn" data-sort-col="created">Registriert am <span class="th-sort-ind" aria-hidden="true">▼</span></button></th>
+                <th id="th-tariff" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="tariff">Tarif / Status <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                <th id="th-open" style="display:none;" scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="open">Offene Beiträge <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="role">Rolle <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col">Einladungscode</th>
+                <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="checkins">Trainings <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button type="button" class="th-sort-btn" data-sort-col="last_checkin">Letzter Check-In <span class="th-sort-ind" aria-hidden="true"></span></button></th>
+                <th scope="col">Aktion</th>
               </tr>
             </thead>
             <tbody id="members-body">
-              <tr><td colspan="10" class="muted">Lade Mitglieder…</td></tr>
+              <tr><td colspan="11" class="muted">Lade Mitglieder…</td></tr>
             </tbody>
+            <tfoot class="excel-only-foot" id="members-tfoot"></tfoot>
           </table>
         </div>
       </div>
@@ -406,6 +444,14 @@
     let lastInviteUrl = '';
     let currentAttendees = [];
     let allMembersCache = [];
+    let checkedInProfileIds = new Set();
+    let isOwnerState = false;
+    let membersViewMode = 'standard';
+    try {
+      if (localStorage.getItem('tbt_members_view_mode') === 'excel') membersViewMode = 'excel';
+    } catch {}
+    let memberSort = { key: 'created', dir: 'desc' };
+    let editingMemberId = null;
     let attSortMode = 'time';
     let openNoteId = null;
 
@@ -600,6 +646,7 @@
       if (badge) badge.textContent = `${currentAttendees.length} da`;
 
       const checkedSet = new Set(currentAttendees.map((a) => a.profile_id));
+      checkedInProfileIds = checkedSet;
       const notChecked = allMembersCache.filter((m) => !checkedSet.has(m.id));
       const manualForm = document.getElementById('att-manual-form');
       const manualSelect = document.getElementById('att-manual-member');
@@ -610,6 +657,9 @@
         } else {
           manualForm.style.display = 'none';
         }
+      }
+      if (!editingMemberId && allMembersCache.length) {
+        renderMembersTable();
       }
     }
 
@@ -719,6 +769,7 @@
       document.getElementById('qa-tariff-cat').value = cur?.category || 'adults';
       document.getElementById('qa-tariff-price').value = String(cur?.price_per_month ?? 80);
       document.getElementById('qa-tariff-method').value = cur?.payment_method || 'bar';
+      document.getElementById('qa-tariff-status').value = cur?.status || 'active';
       document.getElementById('qa-tariff-form').dataset.subId = cur?.id || '';
       document.getElementById('qa-tariff-form').dataset.duration = String(cur?.duration_months || 1);
       const card = document.getElementById('quick-action-card');
@@ -770,7 +821,7 @@
           duration_months: Number(form.dataset.duration || 1),
           price_per_month: Number(document.getElementById('qa-tariff-price').value),
           payment_method: document.getElementById('qa-tariff-method').value,
-          status: 'active',
+          status: document.getElementById('qa-tariff-status').value || 'active',
         }),
       });
       const d = await res.json().catch(() => ({}));
@@ -797,12 +848,508 @@
       await loadOverview();
     }
 
+    const CAT_LABELS = { students: 'Student', adults: 'Erwachsene', kids: 'Kinder' };
+    const METHOD_LABELS = { bar: 'Bar', ueberweisung: 'Überweisung / Karte', karte: 'Karte', sepa: 'SEPA' };
+    const SUB_STATUS_LABELS = { active: 'Aktiv', paused: 'Pausiert', cancelled: 'Beendet', expired: 'Abgelaufen', none: 'Ohne Tarif' };
+    const fmtEur = (n) => new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+
+    function isInternalEmail(email) {
+      return /@(tbt|fbjj)\.internal$/i.test(String(email || ''));
+    }
+
+    function getMemberSubStatus(m) {
+      if (isOwnerState) {
+        return m.subscription ? String(m.subscription.status || 'active') : 'none';
+      }
+      return String(m.access_status || 'none');
+    }
+
+    function getFilteredSortedMembers() {
+      const searchEl = document.getElementById('members-search');
+      const roleEl = document.getElementById('members-role-filter');
+      const statusEl = document.getElementById('members-status-filter');
+      const openEl = document.getElementById('only-open-filter');
+
+      const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      const qDigits = q.replace(/\s+/g, '');
+      const roleVal = roleEl ? roleEl.value : 'all';
+      const statusVal = statusEl ? statusEl.value : 'all';
+      const onlyOpen = isOwnerState && openEl && openEl.checked;
+
+      const filtered = allMembersCache.filter((m) => {
+        if (onlyOpen && Number(m.open_total || 0) <= 0) return false;
+        if (roleVal !== 'all') {
+          const r = String(m.role || 'member').toLowerCase();
+          if (roleVal === 'owner') {
+            if (r !== 'owner' && r !== 'developer') return false;
+          } else if (r !== roleVal) {
+            return false;
+          }
+        }
+        if (statusVal !== 'all' && getMemberSubStatus(m) !== statusVal) return false;
+        if (q) {
+          const name = String(m.full_name || '').toLowerCase();
+          const phone = String(m.phone || '').replace(/\s+/g, '').toLowerCase();
+          const email = isInternalEmail(m.email) ? '' : String(m.email || '').toLowerCase();
+          const code = String(m.invite_code || '').toLowerCase();
+          const cat = m.subscription ? String(CAT_LABELS[m.subscription.category] || m.subscription.category || '').toLowerCase() : '';
+          if (
+            !name.includes(q) &&
+            !(qDigits && phone.includes(qDigits)) &&
+            !email.includes(q) &&
+            !code.includes(q) &&
+            !cat.includes(q)
+          ) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      const dir = memberSort.dir === 'asc' ? 1 : -1;
+      const key = memberSort.key;
+      return [...filtered].sort((a, b) => {
+        let va;
+        let vb;
+        if (key === 'name') {
+          va = String(a.full_name || '').toLowerCase();
+          vb = String(b.full_name || '').toLowerCase();
+          return va.localeCompare(vb, 'de') * dir;
+        }
+        if (key === 'created') {
+          va = a.created_at ? new Date(a.created_at).getTime() : 0;
+          vb = b.created_at ? new Date(b.created_at).getTime() : 0;
+          return (va - vb) * dir;
+        }
+        if (key === 'tariff') {
+          va = isOwnerState ? Number(a.subscription?.price_per_month ?? -1) : getMemberSubStatus(a).localeCompare(getMemberSubStatus(b));
+          if (!isOwnerState) {
+            return getMemberSubStatus(a).localeCompare(getMemberSubStatus(b), 'de') * dir;
+          }
+          vb = Number(b.subscription?.price_per_month ?? -1);
+          return (va - vb) * dir;
+        }
+        if (key === 'open') {
+          va = Number(a.open_total || 0);
+          vb = Number(b.open_total || 0);
+          return (va - vb) * dir;
+        }
+        if (key === 'role') {
+          va = String(a.role || '');
+          vb = String(b.role || '');
+          return va.localeCompare(vb, 'de') * dir;
+        }
+        if (key === 'checkins') {
+          va = Number(a.checkin_count || 0);
+          vb = Number(b.checkin_count || 0);
+          return (va - vb) * dir;
+        }
+        if (key === 'last_checkin') {
+          va = a.last_checkin_at ? new Date(a.last_checkin_at).getTime() : 0;
+          vb = b.last_checkin_at ? new Date(b.last_checkin_at).getTime() : 0;
+          return (va - vb) * dir;
+        }
+        return 0;
+      });
+    }
+
+    function applyMembersViewModeUI() {
+      const wrap = document.getElementById('members-wrap');
+      const btnStd = document.getElementById('view-mode-standard');
+      const btnExcel = document.getElementById('view-mode-excel');
+      const isExcel = membersViewMode === 'excel';
+      wrap.classList.toggle('is-excel-mode', isExcel);
+      btnStd.classList.toggle('is-active', !isExcel);
+      btnStd.setAttribute('aria-pressed', isExcel ? 'false' : 'true');
+      btnExcel.classList.toggle('is-active', isExcel);
+      btnExcel.setAttribute('aria-pressed', isExcel ? 'true' : 'false');
+    }
+
+    function updateSortHeaderUI() {
+      document.querySelectorAll('#members-table th[aria-sort]').forEach((th) => {
+        const btn = th.querySelector('[data-sort-col]');
+        const ind = th.querySelector('.th-sort-ind');
+        if (!btn || !ind) return;
+        const col = btn.dataset.sortCol;
+        if (col === memberSort.key) {
+          th.setAttribute('aria-sort', memberSort.dir === 'asc' ? 'ascending' : 'descending');
+          ind.textContent = memberSort.dir === 'asc' ? '▲' : '▼';
+        } else {
+          th.setAttribute('aria-sort', 'none');
+          ind.textContent = '';
+        }
+      });
+    }
+
+    function updateFilterControlsUI() {
+      const searchEl = document.getElementById('members-search');
+      const clearBtn = document.getElementById('members-search-clear');
+      const roleEl = document.getElementById('members-role-filter');
+      const statusEl = document.getElementById('members-status-filter');
+      const openEl = document.getElementById('only-open-filter');
+      const resetBtn = document.getElementById('members-filter-reset');
+
+      const hasSearch = Boolean(searchEl && searchEl.value.trim());
+      if (clearBtn) clearBtn.style.display = hasSearch ? 'inline-flex' : 'none';
+      const hasAnyFilter = hasSearch ||
+        (roleEl && roleEl.value !== 'all') ||
+        (statusEl && statusEl.value !== 'all') ||
+        Boolean(isOwnerState && openEl && openEl.checked);
+      if (resetBtn) resetBtn.style.display = hasAnyFilter ? 'inline-flex' : 'none';
+    }
+
+    function formatContact(m) {
+      const email = String(m.email || '');
+      const parts = [];
+      if (m.phone) parts.push(`<strong>${esc(m.phone)}</strong>`);
+      if (email && !isInternalEmail(email)) parts.push(esc(email));
+      return parts.length ? parts.join('<br>') : '<span class="muted">k. A.</span>';
+    }
+
+    function formatTariff(m) {
+      if (!isOwnerState) {
+        const st = m.access_status || 'none';
+        if (st === 'active') return '<span class="pill pill-gold">Aktiv</span>';
+        if (st === 'paused') return '<span class="muted">Pausiert</span>';
+        return '<span class="muted">k. A.</span>';
+      }
+      const sub = m.subscription;
+      if (!sub) return '<span class="muted">Kein Tarif</span>';
+      const pm = sub.payment_method ? ` · ${METHOD_LABELS[sub.payment_method] || sub.payment_method}` : '';
+      const stLabel = sub.status && sub.status !== 'active' ? ` (${SUB_STATUS_LABELS[sub.status] || sub.status})` : '';
+      return `<strong>${esc(CAT_LABELS[sub.category] || sub.category)}${esc(stLabel)}</strong><br><span class="small muted">${fmtEur(sub.price_per_month)}/Mon.${esc(pm)}</span>`;
+    }
+
+    function renderMembersTable() {
+      applyMembersViewModeUI();
+      updateSortHeaderUI();
+      updateFilterControlsUI();
+
+      const members = getFilteredSortedMembers();
+      const totalAll = allMembersCache.length;
+      const countText = members.length === totalAll
+        ? `${members.length} Mitglied${members.length !== 1 ? 'er' : ''}`
+        : `${members.length} von ${totalAll} Mitgliedern`;
+      document.getElementById('member-count-pill').textContent = countText;
+
+      const mBody = document.getElementById('members-body');
+      const mFoot = document.getElementById('members-tfoot');
+      const colSpan = isOwnerState ? 11 : 10;
+
+      if (!members.length) {
+        if (!totalAll) {
+          mBody.innerHTML = `<tr><td colspan="${colSpan}" class="muted" style="text-align:center;padding:18px;">Noch keine Mitglieder vorhanden. Lege oben ein Mitglied an.</td></tr>`;
+        } else {
+          mBody.innerHTML = `<tr><td colspan="${colSpan}" class="muted" style="text-align:center;padding:18px;">Keine Mitglieder passend zu den aktuellen Filtern gefunden. <button type="button" class="btn btn-ghost btn-sm" id="empty-reset-filters-btn" style="margin-left:8px;">Filter zurücksetzen</button></td></tr>`;
+          const rb = document.getElementById('empty-reset-filters-btn');
+          if (rb) rb.addEventListener('click', resetMemberFilters);
+        }
+        mFoot.innerHTML = '';
+        return;
+      }
+
+      mBody.innerHTML = members.map((m, idx) => {
+        const isEditing = isOwnerState && editingMemberId === m.id;
+        const isCheckedIn = Boolean(selectedSessionId && checkedInProfileIds.has(m.id));
+        const realEmail = isInternalEmail(m.email) ? '' : String(m.email || '');
+        const canEditRole = m.role !== 'developer';
+
+        const nameCell = isEditing
+          ? `<input type="text" class="member-inline-input" id="edit-name-${esc(m.id)}" aria-label="Name" value="${esc(m.full_name || '')}" required />`
+          : `<strong>${esc(m.full_name)}</strong><span class="pill mobile-only-pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span>`;
+
+        const contactCell = isEditing
+          ? `<div class="member-inline-stack">
+               <input type="tel" class="member-inline-input" id="edit-phone-${esc(m.id)}" aria-label="Telefon" placeholder="Telefon (+43...)" value="${esc(m.phone || '')}" />
+               <input type="email" class="member-inline-input" id="edit-email-${esc(m.id)}" aria-label="E-Mail" placeholder="E-Mail (optional)" value="${esc(realEmail)}" />
+             </div>`
+          : formatContact(m);
+
+        const roleCell = isEditing && canEditRole
+          ? `<select class="member-inline-select" id="edit-role-${esc(m.id)}" aria-label="Rolle">
+               <option value="member" ${m.role === 'member' ? 'selected' : ''}>member</option>
+               <option value="coach" ${m.role === 'coach' ? 'selected' : ''}>coach</option>
+               <option value="trainer" ${m.role === 'trainer' ? 'selected' : ''}>trainer</option>
+               <option value="owner" ${m.role === 'owner' ? 'selected' : ''}>owner</option>
+             </select>`
+          : `<span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span>`;
+
+        const checkinBtnHtml = selectedSessionId
+          ? (isCheckedIn
+              ? `<span class="pill pill-gold" title="In aktiver Trainingseinheit eingecheckt">Da</span>`
+              : `<button type="button" class="btn btn-ghost btn-sm" data-quick-checkin="${esc(m.id)}" data-quick-name="${esc(m.full_name)}">+ Da</button>`)
+          : '';
+
+        const actionsCell = isEditing
+          ? `<div class="excel-actions-wrap" style="display:flex;gap:6px;flex-wrap:wrap;">
+               <button type="button" class="btn btn-red btn-sm" data-edit-save="${esc(m.id)}">Speichern</button>
+               <button type="button" class="btn btn-ghost btn-sm" data-edit-cancel="${esc(m.id)}">Abbrechen</button>
+             </div>`
+          : `<div class="excel-actions-wrap" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+               ${checkinBtnHtml}
+               <button type="button" class="btn btn-ghost btn-sm" data-cash-id="${esc(m.id)}" data-cash-name="${esc(m.full_name)}">Bar €</button>
+               ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-edit-id="${esc(m.id)}">Bearbeiten</button>` : ''}
+               ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-tariff-id="${esc(m.id)}">Tarif</button>` : ''}
+               ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-regen-id="${esc(m.id)}" data-regen-name="${esc(m.full_name)}">Code</button>` : ''}
+             </div>`;
+
+        return `
+          <tr class="${isEditing ? 'is-editing-row' : ''}" data-member-row="${esc(m.id)}">
+            <td class="excel-only-col excel-rownum-cell">${idx + 1}</td>
+            <td data-label="Name" class="excel-sticky-name">${nameCell}</td>
+            <td data-label="Kontakt" class="muted">${contactCell}</td>
+            <td data-label="Registriert" class="small muted">${m.created_at ? window.TBTAuth.fmtDateTime(m.created_at) : 'k. A.'}</td>
+            <td data-label="Tarif">${formatTariff(m)}</td>
+            ${isOwnerState ? `<td data-label="Offen">${Number(m.open_total || 0) > 0 ? `<strong style="color:var(--red);">${fmtEur(m.open_total)}</strong>` : '<span class="muted">€0</span>'}${m.last_paid_at ? `<div class="small muted">Zuletzt: ${window.TBTAuth.fmtDateTime(m.last_paid_at)}</div>` : ''}</td>` : ''}
+            <td data-label="Rolle">${roleCell}</td>
+            <td data-label="Code">${m.invite_code ? `<code style="color:var(--gold);font-weight:700;">${esc(m.invite_code)}</code>` : '<span class="muted">Eingelöst</span>'}</td>
+            <td data-label="Trainings"><strong>${m.checkin_count}</strong>${Number(m.total_points || 0) !== 0 ? ` <span class="time-badge ${Number(m.total_points) > 0 ? 'gold' : 'red'}">${fmtPoints(m.total_points)} Pkt.</span>` : ''}</td>
+            <td data-label="Check-In" class="muted">${m.last_checkin_at ? window.TBTAuth.fmtDateTime(m.last_checkin_at) : 'k. A.'}</td>
+            <td data-label="Aktion">${actionsCell}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const sumCheckins = members.reduce((acc, m) => acc + Number(m.checkin_count || 0), 0);
+      const sumOpen = members.reduce((acc, m) => acc + Number(m.open_total || 0), 0);
+      mFoot.innerHTML = `
+        <tr>
+          <td class="excel-only-col">Σ</td>
+          <td class="excel-sticky-name">Gesamt: ${members.length}</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          ${isOwnerState ? `<td style="color:${sumOpen > 0 ? 'var(--accent-red)' : 'inherit'};">${fmtEur(sumOpen)}</td>` : ''}
+          <td></td>
+          <td></td>
+          <td>${sumCheckins}</td>
+          <td></td>
+          <td></td>
+        </tr>
+      `;
+
+      mBody.querySelectorAll('[data-cash-id]').forEach((btn) => {
+        btn.addEventListener('click', () => openCashPanel(btn.dataset.cashId, btn.dataset.cashName));
+      });
+      mBody.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
+        btn.addEventListener('click', () => quickCheckInMember(btn.dataset.quickCheckin, btn.dataset.quickName, btn));
+      });
+
+      if (isOwnerState) {
+        mBody.querySelectorAll('[data-regen-id]').forEach((btn) => {
+          btn.addEventListener('click', () => regenerateCode(btn.dataset.regenId, btn.dataset.regenName));
+        });
+        mBody.querySelectorAll('[data-tariff-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const m = allMembersCache.find((x) => x.id === btn.dataset.tariffId);
+            if (m) openTariffPanel(m);
+          });
+        });
+        mBody.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            editingMemberId = btn.dataset.editId;
+            renderMembersTable();
+            const nameInput = document.getElementById(`edit-name-${editingMemberId}`);
+            if (nameInput) nameInput.focus();
+          });
+        });
+        mBody.querySelectorAll('[data-edit-cancel]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            editingMemberId = null;
+            renderMembersTable();
+          });
+        });
+        mBody.querySelectorAll('[data-edit-save]').forEach((btn) => {
+          btn.addEventListener('click', () => saveInlineMemberEdit(btn.dataset.editSave, btn));
+        });
+        mBody.querySelectorAll('.member-inline-input, .member-inline-select').forEach((inp) => {
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              editingMemberId = null;
+              renderMembersTable();
+            } else if (e.key === 'Enter' && inp.tagName === 'INPUT') {
+              e.preventDefault();
+              if (editingMemberId) {
+                const saveBtn = mBody.querySelector(`[data-edit-save="${editingMemberId}"]`);
+                saveInlineMemberEdit(editingMemberId, saveBtn);
+              }
+            }
+          });
+        });
+      }
+    }
+
+    async function saveInlineMemberEdit(profileId, saveBtn) {
+      const nameEl = document.getElementById(`edit-name-${profileId}`);
+      const phoneEl = document.getElementById(`edit-phone-${profileId}`);
+      const emailEl = document.getElementById(`edit-email-${profileId}`);
+      const roleEl = document.getElementById(`edit-role-${profileId}`);
+      if (!nameEl) return;
+
+      const payload = {
+        full_name: nameEl.value.trim(),
+        phone: phoneEl ? phoneEl.value.trim() : '',
+        email: emailEl ? emailEl.value.trim() : '',
+      };
+      if (roleEl) payload.role = roleEl.value;
+      if (!payload.full_name) {
+        showStatus('Name darf nicht leer sein.', 'error');
+        nameEl.focus();
+        return;
+      }
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Speichere...';
+      }
+      const r = await window.TBTAuth.apiFetch(`/api/admin/members/${encodeURIComponent(profileId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Speichern';
+      }
+      if (!r.ok) {
+        showStatus(d.error || 'Änderungen konnten nicht gespeichert werden.', 'error');
+        return;
+      }
+      editingMemberId = null;
+      showStatus(`${payload.full_name} gespeichert.`);
+      await loadOverview(true);
+    }
+
+    async function quickCheckInMember(profileId, name, btn) {
+      if (!selectedSessionId) return;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '...';
+      }
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/checkin`, {
+        method: 'POST',
+        body: JSON.stringify({ profile_id: profileId }),
+      });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '+ Da';
+        }
+        showStatus(d.error || 'Check-In fehlgeschlagen.', 'error');
+        return;
+      }
+      showStatus(`${name} eingecheckt.`);
+      await loadSessionAttendees();
+      await loadOverview(true);
+    }
+
+    function resetMemberFilters() {
+      const searchEl = document.getElementById('members-search');
+      const roleEl = document.getElementById('members-role-filter');
+      const statusEl = document.getElementById('members-status-filter');
+      const openEl = document.getElementById('only-open-filter');
+      if (searchEl) searchEl.value = '';
+      if (roleEl) roleEl.value = 'all';
+      if (statusEl) statusEl.value = 'all';
+      if (openEl) openEl.checked = false;
+      renderMembersTable();
+    }
+
+    function csvCell(val) {
+      let s = String(val ?? '').replace(/\r\n|\r|\n/g, ' ');
+      if (/^[=+\-@\t]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function exportMembersCsv() {
+      const rows = getFilteredSortedMembers();
+      if (!rows.length) {
+        showStatus('Keine Mitglieder zum Exportieren vorhanden.', 'error');
+        return;
+      }
+      const headers = isOwnerState
+        ? ['Nr', 'Name', 'Telefon', 'E-Mail', 'Registriert am', 'Tarif', 'Monatsbeitrag EUR', 'Zahlungsart', 'Tarif-Status', 'Offene Beiträge EUR', 'Zuletzt bezahlt', 'Rolle', 'Einladungscode', 'Trainings', 'Punkte', 'Letzter Check-In']
+        : ['Nr', 'Name', 'Telefon', 'E-Mail', 'Registriert am', 'Status', 'Rolle', 'Trainings', 'Punkte', 'Letzter Check-In'];
+
+      const lines = [headers.map(csvCell).join(';')];
+      rows.forEach((m, idx) => {
+        const realEmail = isInternalEmail(m.email) ? '' : String(m.email || '');
+        const createdStr = m.created_at ? window.TBTAuth.fmtDateTime(m.created_at) : '';
+        const lastCheckinStr = m.last_checkin_at ? window.TBTAuth.fmtDateTime(m.last_checkin_at) : '';
+        if (isOwnerState) {
+          const sub = m.subscription;
+          const catStr = sub ? (CAT_LABELS[sub.category] || sub.category || '') : 'Kein Tarif';
+          const priceStr = sub ? Number(sub.price_per_month || 0).toFixed(2).replace('.', ',') : '0,00';
+          const methodStr = sub?.payment_method ? (METHOD_LABELS[sub.payment_method] || sub.payment_method) : '';
+          const stStr = SUB_STATUS_LABELS[getMemberSubStatus(m)] || getMemberSubStatus(m);
+          const openStr = Number(m.open_total || 0).toFixed(2).replace('.', ',');
+          const lastPaidStr = m.last_paid_at ? window.TBTAuth.fmtDateTime(m.last_paid_at) : '';
+          lines.push([
+            idx + 1,
+            m.full_name || '',
+            m.phone || '',
+            realEmail,
+            createdStr,
+            catStr,
+            priceStr,
+            methodStr,
+            stStr,
+            openStr,
+            lastPaidStr,
+            m.role || '',
+            m.invite_code || 'Eingelöst',
+            Number(m.checkin_count || 0),
+            Number(m.total_points || 0),
+            lastCheckinStr,
+          ].map(csvCell).join(';'));
+        } else {
+          lines.push([
+            idx + 1,
+            m.full_name || '',
+            m.phone || '',
+            realEmail,
+            createdStr,
+            SUB_STATUS_LABELS[getMemberSubStatus(m)] || getMemberSubStatus(m),
+            m.role || '',
+            Number(m.checkin_count || 0),
+            Number(m.total_points || 0),
+            lastCheckinStr,
+          ].map(csvCell).join(';'));
+        }
+      });
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tbt-mitglieder-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showStatus(`${rows.length} Mitglieder als Excel-CSV exportiert.`);
+    }
+
     async function loadOverview(skipAutoSelect = false) {
       if (!window.TBTAuth.getAccessToken()) {
         window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname);
         return;
       }
-      const r = await window.TBTAuth.apiFetch('/api/admin/overview');
+      let r;
+      try {
+        r = await window.TBTAuth.apiFetch('/api/admin/overview');
+      } catch {
+        const mBody = document.getElementById('members-body');
+        if (mBody) {
+          mBody.innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center;padding:18px;">Netzwerkfehler beim Laden der Mitglieder. <button type="button" class="btn btn-ghost btn-sm" id="retry-overview-btn" style="margin-left:8px;">Erneut versuchen</button></td></tr>';
+          const rb = document.getElementById('retry-overview-btn');
+          if (rb) rb.addEventListener('click', () => loadOverview(skipAutoSelect));
+        }
+        return;
+      }
       if (r.status === 401) {
         window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname);
         return;
@@ -811,11 +1358,19 @@
         window.location.href = '/dashboard';
         return;
       }
+      if (!r.ok) {
+        const errData = await r.json().catch(() => ({}));
+        const mBody = document.getElementById('members-body');
+        if (mBody) {
+          mBody.innerHTML = `<tr><td colspan="11" class="muted" style="text-align:center;padding:18px;">${esc(errData.error || 'Mitglieder konnten nicht geladen werden.')} <button type="button" class="btn btn-ghost btn-sm" id="retry-overview-btn" style="margin-left:8px;">Erneut versuchen</button></td></tr>`;
+          const rb = document.getElementById('retry-overview-btn');
+          if (rb) rb.addEventListener('click', () => loadOverview(skipAutoSelect));
+        }
+        return;
+      }
       const data = await r.json();
       const isOwner = Boolean(data.isOwner);
-      const CAT_LABELS = { students: 'Student', adults: 'Erwachsene', kids: 'Kinder' };
-      const METHOD_LABELS = { bar: 'Bar', ueberweisung: 'Überweisung / Karte', karte: 'Karte', sepa: 'SEPA' };
-      const fmtEur = (n) => new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+      isOwnerState = isOwner;
 
       document.getElementById('create-member-card').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('payments-card').style.display = isOwner ? 'flex' : 'none';
@@ -854,9 +1409,6 @@
           selectSession(activeOrUpcoming || sessions[0]);
         }
       }
-      const onlyOpen = isOwner && document.getElementById('only-open-filter').checked;
-      const members = onlyOpen ? allMembers.filter((m) => Number(m.open_total || 0) > 0) : allMembers;
-      document.getElementById('member-count-pill').textContent = `${members.length} Mitglied${members.length !== 1 ? 'er' : ''}`;
 
       const npMember = document.getElementById('np-member');
       if (isOwner && npMember) {
@@ -865,64 +1417,9 @@
         if (!npMonth.value) npMonth.value = new Date().toISOString().slice(0, 7);
       }
 
-      const mBody = document.getElementById('members-body');
-      function formatContact(m) {
-        const email = String(m.email || '');
-        const isInternal = /@(tbt|fbjj)\.internal$/i.test(email);
-        const parts = [];
-        if (m.phone) parts.push(`<strong>${esc(m.phone)}</strong>`);
-        if (email && !isInternal) parts.push(esc(email));
-        return parts.length ? parts.join('<br>') : '<span class="muted">k. A.</span>';
-      }
-      function formatTariff(m) {
-        if (!isOwner) {
-          const st = m.access_status || 'none';
-          if (st === 'active') return '<span class="pill pill-gold">Aktiv</span>';
-          if (st === 'paused') return '<span class="muted">Pausiert</span>';
-          return '<span class="muted">k. A.</span>';
-        }
-        const sub = m.subscription;
-        if (!sub) return '<span class="muted">Kein Tarif</span>';
-        const pm = sub.payment_method ? ` · ${METHOD_LABELS[sub.payment_method] || sub.payment_method}` : '';
-        return `<strong>${esc(CAT_LABELS[sub.category] || sub.category)}</strong><br><span class="small muted">${fmtEur(sub.price_per_month)}/Mon.${esc(pm)}</span>`;
-      }
-      if (!members.length) {
-        mBody.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center;padding:18px;">${onlyOpen ? 'Keine offenen Beiträge gefunden.' : 'Noch keine Mitglieder vorhanden.'}</td></tr>`;
-      } else {
-        mBody.innerHTML = members.map((m) => `
-          <tr>
-            <td data-label="Name"><strong>${esc(m.full_name)}</strong><span class="pill mobile-only-pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span></td>
-            <td data-label="Kontakt" class="muted">${formatContact(m)}</td>
-            <td data-label="Registriert" class="small muted">${m.created_at ? window.TBTAuth.fmtDateTime(m.created_at) : 'k. A.'}</td>
-            <td data-label="Tarif">${formatTariff(m)}</td>
-            ${isOwner ? `<td data-label="Offen">${Number(m.open_total || 0) > 0 ? `<strong style="color:var(--red);">${fmtEur(m.open_total)}</strong>` : '<span class="muted">€0</span>'}${m.last_paid_at ? `<div class="small muted">Zuletzt: ${window.TBTAuth.fmtDateTime(m.last_paid_at)}</div>` : ''}</td>` : ''}
-            <td data-label="Rolle"><span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span></td>
-            <td data-label="Code">${m.invite_code ? `<code style="color:var(--gold);font-weight:700;">${esc(m.invite_code)}</code>` : '<span class="muted">Eingelöst</span>'}</td>
-            <td data-label="Trainings"><strong>${m.checkin_count}</strong>${Number(m.total_points || 0) !== 0 ? ` <span class="time-badge ${Number(m.total_points) > 0 ? 'gold' : 'red'}">${fmtPoints(m.total_points)} Pkt.</span>` : ''}</td>
-            <td data-label="Check-In" class="muted">${m.last_checkin_at ? window.TBTAuth.fmtDateTime(m.last_checkin_at) : 'k. A.'}</td>
-            <td data-label="Aktion" style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost btn-sm" data-cash-id="${esc(m.id)}" data-cash-name="${esc(m.full_name)}">Bar €</button>
-              ${isOwner ? `<button type="button" class="btn btn-ghost btn-sm" data-tariff-id="${esc(m.id)}">Tarif</button>` : ''}
-              ${isOwner ? `<button type="button" class="btn btn-ghost btn-sm" data-regen-id="${esc(m.id)}" data-regen-name="${esc(m.full_name)}">Code</button>` : ''}
-            </td>
-          </tr>
-        `).join('');
-      }
-
-      mBody.querySelectorAll('[data-cash-id]').forEach((btn) => {
-        btn.addEventListener('click', () => openCashPanel(btn.dataset.cashId, btn.dataset.cashName));
-      });
+      renderMembersTable();
 
       if (isOwner) {
-        mBody.querySelectorAll('[data-regen-id]').forEach((btn) => {
-          btn.addEventListener('click', () => regenerateCode(btn.dataset.regenId, btn.dataset.regenName));
-        });
-        mBody.querySelectorAll('[data-tariff-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const m = allMembers.find((x) => x.id === btn.dataset.tariffId);
-            if (m) openTariffPanel(m);
-          });
-        });
         await loadPayments();
       }
     }
@@ -1043,7 +1540,40 @@
       }
     }
 
-    document.getElementById('only-open-filter').addEventListener('change', () => loadOverview());
+    document.getElementById('only-open-filter').addEventListener('change', () => renderMembersTable());
+    document.getElementById('members-search').addEventListener('input', () => renderMembersTable());
+    document.getElementById('members-search-clear').addEventListener('click', () => {
+      const el = document.getElementById('members-search');
+      el.value = '';
+      renderMembersTable();
+      el.focus();
+    });
+    document.getElementById('members-role-filter').addEventListener('change', () => renderMembersTable());
+    document.getElementById('members-status-filter').addEventListener('change', () => renderMembersTable());
+    document.getElementById('members-filter-reset').addEventListener('click', resetMemberFilters);
+    document.getElementById('members-export-btn').addEventListener('click', exportMembersCsv);
+
+    function setMembersViewMode(mode) {
+      membersViewMode = mode === 'excel' ? 'excel' : 'standard';
+      try { localStorage.setItem('tbt_members_view_mode', membersViewMode); } catch {}
+      renderMembersTable();
+    }
+    document.getElementById('view-mode-standard').addEventListener('click', () => setMembersViewMode('standard'));
+    document.getElementById('view-mode-excel').addEventListener('click', () => setMembersViewMode('excel'));
+
+    document.querySelectorAll('#members-table [data-sort-col]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const col = btn.dataset.sortCol;
+        if (memberSort.key === col) {
+          memberSort.dir = memberSort.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+          memberSort.key = col;
+          memberSort.dir = (col === 'name' || col === 'role') ? 'asc' : 'desc';
+        }
+        renderMembersTable();
+      });
+    });
+    applyMembersViewModeUI();
 
     document.getElementById('new-payment-form').addEventListener('submit', async (e) => {
       e.preventDefault();

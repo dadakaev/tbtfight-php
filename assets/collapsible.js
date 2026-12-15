@@ -61,6 +61,7 @@
 
       headEl.addEventListener('click', toggle);
       headEl.addEventListener('keydown', (e) => {
+        if (e.target.closest('input, select, button, a, label')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           toggle(e);

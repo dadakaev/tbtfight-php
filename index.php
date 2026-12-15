@@ -1277,6 +1277,131 @@ function handle_api(string $method, string $pathname): never
         ]);
     }
 
+    // Update member profile fields (full_name, phone, email, role) - owner/developer only
+    if (preg_match('#^/api/admin/members/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        $ctx = require_owner();
+        $profileId = $m[1];
+        $body = read_json_body();
+
+        $gym = SupabaseClient::getTbtGym();
+        if ($gym === null) {
+            send_json(500, ['error' => 'Gym tbt nicht gefunden']);
+        }
+
+        $existingRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/profiles?id=eq.' . rawurlencode($profileId) . '&gym_id=eq.' . rawurlencode((string) $gym['id']) . '&select=id,full_name,email,phone,role&limit=1'
+        );
+        $existing = ($existingRes['ok'] && is_array($existingRes['data']) && !empty($existingRes['data'][0]))
+            ? $existingRes['data'][0]
+            : null;
+        if ($existing === null) {
+            send_json(404, ['error' => 'Mitglied nicht gefunden.']);
+        }
+
+        $fullName = array_key_exists('full_name', $body)
+            ? trim((string) $body['full_name'])
+            : (string) ($existing['full_name'] ?? '');
+        if ($fullName === '') {
+            send_json(400, ['error' => 'Name darf nicht leer sein.']);
+        }
+
+        $phone = $existing['phone'] ?? null;
+        if (array_key_exists('phone', $body)) {
+            $phoneRaw = trim((string) $body['phone']);
+            if ($phoneRaw === '') {
+                $phone = null;
+            } else {
+                $digits = preg_replace('/[^\d]/', '', $phoneRaw) ?? '';
+                if (strlen($digits) < 6) {
+                    send_json(400, ['error' => 'Bitte eine gültige Telefonnummer angeben (mind. 6 Ziffern).']);
+                }
+                $phone = $phoneRaw;
+            }
+        }
+
+        $existingEmail = (string) ($existing['email'] ?? '');
+        $wasInternalEmail = preg_match('/@(tbt|fbjj)\.internal$/i', $existingEmail) === 1;
+        $newEmail = $existingEmail;
+        $emailChanged = false;
+        if (array_key_exists('email', $body)) {
+            $emailRaw = strtolower(trim((string) $body['email']));
+            if ($emailRaw === '') {
+                if ($phone === null) {
+                    send_json(400, ['error' => 'Bitte mindestens eine E-Mail-Adresse oder Telefonnummer angeben.']);
+                }
+                if (!$wasInternalEmail) {
+                    $newEmail = 'member-' . $profileId . '@' . TBT_INTERNAL_EMAIL_DOMAIN;
+                    $emailChanged = true;
+                }
+            } else {
+                if (filter_var($emailRaw, FILTER_VALIDATE_EMAIL) === false) {
+                    send_json(400, ['error' => 'Ungültige E-Mail-Adresse.']);
+                }
+                if ($emailRaw !== strtolower($existingEmail)) {
+                    $newEmail = $emailRaw;
+                    $emailChanged = true;
+                }
+            }
+        }
+
+        $role = (string) ($existing['role'] ?? 'member');
+        if (array_key_exists('role', $body)) {
+            $reqRole = strtolower(trim((string) $body['role']));
+            $allowedRoles = ['member', 'coach', 'trainer', 'owner'];
+            if ((string) ($ctx['profile']['role'] ?? '') === 'developer') {
+                $allowedRoles[] = 'developer';
+            }
+            if (!in_array($reqRole, $allowedRoles, true)) {
+                send_json(400, ['error' => 'Ungültige Rolle.']);
+            }
+            if ((string) ($existing['role'] ?? '') === 'developer' && (string) ($ctx['profile']['role'] ?? '') !== 'developer') {
+                send_json(403, ['error' => 'Developer-Rolle kann hier nicht geändert werden.']);
+            }
+            if ($profileId === (string) $ctx['user']['id'] && $reqRole !== (string) ($existing['role'] ?? '')) {
+                send_json(400, ['error' => 'Die eigene Rolle kann nicht selbst geändert werden.']);
+            }
+            $role = $reqRole;
+        }
+
+        $authPatch = [
+            'user_metadata' => [
+                'full_name' => $fullName,
+                'phone' => $phone,
+            ],
+        ];
+        if ($emailChanged) {
+            $authPatch['email'] = $newEmail;
+            $authPatch['email_confirm'] = true;
+        }
+        $authRes = SupabaseClient::request('PUT', '/auth/v1/admin/users/' . rawurlencode($profileId), $authPatch);
+        if (!$authRes['ok']) {
+            $msg = is_array($authRes['data']) ? (string) ($authRes['data']['msg'] ?? $authRes['data']['error_description'] ?? 'Auth-Daten konnten nicht aktualisiert werden.') : 'Auth-Daten konnten nicht aktualisiert werden.';
+            send_json(400, ['error' => $msg]);
+        }
+
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/profiles?id=eq.' . rawurlencode($profileId) . '&select=id,full_name,email,phone,role,invite_code,created_at',
+            [
+                'full_name' => $fullName,
+                'email' => $newEmail,
+                'phone' => $phone,
+                'role' => $role,
+            ],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
+            $msg = is_array($patchRes['data']) ? (string) ($patchRes['data']['message'] ?? 'Profil konnte nicht gespeichert werden.') : 'Profil konnte nicht gespeichert werden.';
+            send_json(500, ['error' => $msg]);
+        }
+
+        send_json(200, [
+            'ok' => true,
+            'profile' => $patchRes['data'][0],
+        ]);
+    }
+
     // Create a new training session (staff only)
     if ($pathname === '/api/admin/sessions' && $method === 'POST') {
         $ctx = require_staff();
