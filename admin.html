@@ -82,7 +82,7 @@
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-blog" aria-selected="false" aria-controls="tab-panel-blog" data-tab="blog">Blog</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-programs" aria-selected="false" aria-controls="tab-panel-programs" data-tab="programs">Programme</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-trainers" aria-selected="false" aria-controls="tab-panel-trainers" data-tab="trainers">Trainer</button>
-        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-design" aria-selected="false" aria-controls="tab-panel-design" data-tab="design" style="display:none;">Design</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-settings" aria-selected="false" aria-controls="tab-panel-settings" data-tab="settings" style="display:none;">Einstellungen</button>
       </div>
 
       <!-- TAB 1: MITGLIEDER -->
@@ -585,8 +585,16 @@
         </div>
       </section>
 
-      <!-- TAB 7: DESIGN & FARBEN (Owner/Developer only) -->
-      <section class="admin-tab-panel" id="tab-panel-design" role="tabpanel" aria-labelledby="tab-btn-design">
+      <!-- TAB 7: EINSTELLUNGEN (Site -> Design, Saal -> Matten; Owner/Developer only) -->
+      <section class="admin-tab-panel" id="tab-panel-settings" role="tabpanel" aria-labelledby="tab-btn-settings">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div class="members-view-toggle" role="tablist" aria-label="Einstellungen Bereiche">
+            <button type="button" class="members-view-btn is-active" role="tab" id="settings-sub-btn-site" aria-selected="true" aria-controls="settings-subpanel-site" data-settings-sub="site">Site · Design</button>
+            <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-saal" aria-selected="false" aria-controls="settings-subpanel-saal" data-settings-sub="saal">Saal · Matten</button>
+          </div>
+        </div>
+
+        <div id="settings-subpanel-site" role="tabpanel" aria-labelledby="settings-sub-btn-site">
         <div class="card card-accent-gold" id="design-admin-card" data-no-collapse="1">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
@@ -663,10 +671,12 @@
           </div>
           <div id="theme-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
         </div>
+        </div>
 
-        <div class="card" id="mats-settings-card" data-no-collapse="1" style="margin-top:16px;">
+        <div id="settings-subpanel-saal" role="tabpanel" aria-labelledby="settings-sub-btn-saal" style="display:none;">
+        <div class="card" id="mats-settings-card" data-no-collapse="1">
           <div>
-            <h3>Trainingsbereiche / Matten (optional)</h3>
+            <h3>Saal &amp; Matten</h3>
             <p class="small muted">Aktuell ausgeschaltet (ein Saal mit einer großen Hauptmatte). Falls später weitere Matten oder Bereiche dazukommen, kannst du die Auswahl hier aktivieren.</p>
           </div>
           <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;">
@@ -684,6 +694,7 @@
             </div>
           </div>
           <div id="mats-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
+        </div>
         </div>
       </section>
     </div>
@@ -742,15 +753,17 @@
 
     let activeAdminTab = 'members';
     try {
-      const savedTab = localStorage.getItem('tbt_admin_active_tab');
-      if (savedTab && ['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'design'].includes(savedTab)) {
+      const savedTabRaw = localStorage.getItem('tbt_admin_active_tab');
+      const savedTab = savedTabRaw === 'design' ? 'settings' : savedTabRaw;
+      if (savedTab && ['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'settings'].includes(savedTab)) {
         activeAdminTab = savedTab;
       }
     } catch {}
 
     function setAdminTab(tab) {
-      if ((tab === 'payments' || tab === 'design') && !isOwnerState) tab = 'checkin';
-      if (!['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'design'].includes(tab)) tab = 'members';
+      if (tab === 'design') tab = 'settings';
+      if ((tab === 'payments' || tab === 'settings') && !isOwnerState) tab = 'checkin';
+      if (!['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'settings'].includes(tab)) tab = 'members';
       activeAdminTab = tab;
       try { localStorage.setItem('tbt_admin_active_tab', tab); } catch {}
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
@@ -762,6 +775,32 @@
         panel.classList.toggle('is-active', panel.id === `tab-panel-${tab}`);
       });
     }
+
+    let activeSettingsSubtab = 'site';
+    try {
+      const savedSub = localStorage.getItem('tbt_settings_subtab');
+      if (savedSub === 'site' || savedSub === 'saal') activeSettingsSubtab = savedSub;
+    } catch {}
+
+    function setSettingsSubtab(sub) {
+      const next = sub === 'saal' ? 'saal' : 'site';
+      activeSettingsSubtab = next;
+      try { localStorage.setItem('tbt_settings_subtab', next); } catch {}
+      document.querySelectorAll('[data-settings-sub]').forEach((btn) => {
+        const active = btn.dataset.settingsSub === next;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      const siteEl = document.getElementById('settings-subpanel-site');
+      const saalEl = document.getElementById('settings-subpanel-saal');
+      if (siteEl) siteEl.style.display = next === 'site' ? 'block' : 'none';
+      if (saalEl) saalEl.style.display = next === 'saal' ? 'block' : 'none';
+    }
+
+    document.querySelectorAll('[data-settings-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => setSettingsSubtab(btn.dataset.settingsSub));
+    });
+    setSettingsSubtab(activeSettingsSubtab);
 
     function setCreateMemberOpen(open) {
       const card = document.getElementById('create-member-card');
@@ -2325,7 +2364,7 @@
       if (!isOwner) document.getElementById('create-member-card').style.display = 'none';
       document.getElementById('payments-card').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('tab-btn-payments').style.display = isOwner ? 'inline-flex' : 'none';
-      document.getElementById('tab-btn-design').style.display = isOwner ? 'inline-flex' : 'none';
+      document.getElementById('tab-btn-settings').style.display = isOwner ? 'inline-flex' : 'none';
       document.getElementById('kpi-tile-open').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('kpi-tile-awaiting').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('th-open').style.display = isOwner ? '' : 'none';
@@ -2355,7 +2394,7 @@
         try { hasSavedTab = Boolean(localStorage.getItem('tbt_admin_active_tab')); } catch {}
         if (!hasSavedTab) {
           setAdminTab(isOwner ? 'members' : 'checkin');
-        } else if (!isOwner && (activeAdminTab === 'payments' || activeAdminTab === 'design')) {
+        } else if (!isOwner && (activeAdminTab === 'payments' || activeAdminTab === 'settings')) {
           setAdminTab('checkin');
         }
       }
