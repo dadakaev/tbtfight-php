@@ -719,5 +719,52 @@
     loadOverview();
     startTicker();
   </script>
+<script>
+  (function initCollapsibleCards() {
+    const STORAGE_PREFIX = 'tbt_admin_card_collapsed_';
+    document.querySelectorAll('.admin-page .card').forEach((card, idx) => {
+      const heading = card.querySelector(':scope > h3, :scope > .card-head > h3');
+      if (!heading || card.querySelector('.card-collapse-chevron')) return;
+      const headEl = heading.parentElement === card ? heading : heading.parentElement;
+      const key = STORAGE_PREFIX + (card.id || heading.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 32) || idx);
+
+      headEl.classList.add('card-collapse-trigger');
+      headEl.setAttribute('role', 'button');
+      headEl.setAttribute('tabindex', '0');
+
+      const chev = document.createElement('span');
+      chev.className = 'card-collapse-chevron';
+      chev.setAttribute('aria-hidden', 'true');
+      chev.textContent = '▾';
+      headEl.appendChild(chev);
+
+      const applyState = (collapsed) => {
+        card.classList.toggle('is-collapsed', collapsed);
+        headEl.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      };
+
+      try {
+        if (localStorage.getItem(key) === '1') applyState(true);
+        else headEl.setAttribute('aria-expanded', 'true');
+      } catch {
+        headEl.setAttribute('aria-expanded', 'true');
+      }
+
+      const toggle = (e) => {
+        if (e.target.closest('input, select, button, a, label')) return;
+        const next = !card.classList.contains('is-collapsed');
+        applyState(next);
+        try { localStorage.setItem(key, next ? '1' : '0'); } catch {}
+      };
+      headEl.addEventListener('click', toggle);
+      headEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggle(e);
+        }
+      });
+    });
+  })();
+  </script>
 </body>
 </html>

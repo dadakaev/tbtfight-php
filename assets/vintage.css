@@ -1191,3 +1191,43 @@ h1, h2, h3, h4, .section-head h2 {
 .admin-page .qr-box {
   min-height: 0 !important;
 }
+
+/* === COLLAPSIBLE ADMIN CARDS (BOXEN EIN- & AUSKLAPPBAR) === */
+.admin-page .card-collapse-trigger {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 10px !important;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(92, 79, 60, 0.45);
+}
+.admin-page .card.is-collapsed .card-collapse-trigger {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+}
+.admin-page .card-collapse-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #5C4F3C;
+  border-radius: 2px;
+  background: var(--bg-parchment);
+  color: var(--accent-red);
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.95rem;
+  line-height: 1;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.admin-page .card.is-collapsed .card-collapse-chevron {
+  transform: rotate(-90deg);
+}
+.admin-page .card.is-collapsed > *:not(.card-collapse-trigger) {
+  display: none !important;
+}
