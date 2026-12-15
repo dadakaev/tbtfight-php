@@ -291,5 +291,9 @@ if (window.TBTI18n) {
   });
 }
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeCart();
+});
+
 renderProducts();
 renderCart();

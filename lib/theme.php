@@ -274,6 +274,9 @@ function tbt_build_theme_style_tag(array $theme): string
     $goldSignal = ($preset === 'mono-light' || $preset === 'mono-dark')
         ? $text
         : ($isDarkBg ? '#D4B05A' : '#6B5118');
+    $progPriceColor = ($isDarkBg && tbt_relative_luminance($accent) < 0.22)
+        ? tbt_mix_hex($accent, '#FFFFFF', 0.48)
+        : $accent;
     $heroAccent = ($preset === 'mono-light' || $preset === 'mono-dark')
         ? '#FFFFFF'
         : ($isDarkAccent ? tbt_mix_hex($accent, '#FFFFFF', 0.28) : $accent);
@@ -359,8 +362,8 @@ html, body {
   color: #F4F4F2 !important;
 }
 .prog-meta strong {
-  color: {$accent} !important;
-  border-color: {$accent} !important;
+  color: {$progPriceColor} !important;
+  border-color: {$progPriceColor} !important;
   background: {$surfaceAlt} !important;
 }
 .site-header, .site-header--belt, .site-footer {
@@ -410,10 +413,23 @@ html, body {
 .price-card.featured .price-big, .price-card.featured .check-list li {
   color: {$chromeText} !important;
 }
-.matchup-card, .blog-admin-preview, .admin-page .card-collapse-chevron, .blog-empty-box, .blog-card, .journal-lead, .journal-side-item, .product-tag {
+.matchup-card, .blog-admin-preview, .admin-page .card-collapse-chevron, .blog-empty-box, .blog-card, .journal-lead, .journal-side-item, .product-tag, .blog-tag-chip {
   background: {$surfaceAlt} !important;
   color: {$text} !important;
   border-color: {$borderStrong} !important;
+}
+.cart-drawer {
+  background: {$bg} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.cart-head, .cart-foot, .cart-row {
+  border-color: {$borderStrong} !important;
+}
+.icon-close, .cart-qty button {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+  border: 1px solid {$borderStrong} !important;
 }
 .spotlight {
   background: {$chrome} !important;
@@ -422,7 +438,7 @@ html, body {
 .spotlight h2, .spotlight p {
   color: {$chromeText} !important;
 }
-.spotlight-label, .matchup-bar-red {
+.spotlight-label, .matchup-bar-red, .blog-cat-stamp {
   background: {$accent} !important;
   color: {$accentText} !important;
 }

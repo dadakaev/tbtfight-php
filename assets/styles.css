@@ -211,8 +211,8 @@ h3 {
 }
 .btn.btn-sm { padding: 8px 16px; font-size: 0.84rem; }
 .btn.full { width: 100%; }
-.btn-red { background: var(--red); color: #fff; }
-.btn-red:hover { background: var(--red-hover); }
+.btn-red { background: var(--red-text); color: #fff; }
+.btn-red:hover { background: #a81a12; }
 .btn-dark, .btn-gold { background: var(--text); color: #fff; }
 .btn-dark:hover, .btn-gold:hover { background: #262629; }
 .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
@@ -670,9 +670,9 @@ h3 {
 }
 
 /* Cart Drawer */
-.cart-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.36); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; }
+.cart-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.36); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 190; }
 .cart-backdrop.open { opacity: 1; pointer-events: auto; }
-.cart-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 100vw); background: var(--bg); border-left: 1px solid var(--border); transform: translateX(100%); transition: transform 0.24s ease; z-index: 70; display: flex; flex-direction: column; }
+.cart-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 100vw); background: var(--bg); border-left: 1px solid var(--border); transform: translateX(100%); transition: transform 0.24s ease; z-index: 200; display: flex; flex-direction: column; }
 .cart-drawer.open { transform: translateX(0); }
 .cart-head { padding: 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
 .icon-close { background: var(--surface); border: none; color: var(--text); width: 36px; height: 36px; border-radius: 999px; font-size: 1.3rem; line-height: 1; }

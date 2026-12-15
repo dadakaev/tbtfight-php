@@ -282,8 +282,8 @@ h1, h2, h3, h4, .section-head h2 {
 }
 .prog-meta strong {
   display: inline-block;
-  color: var(--accent-red) !important;
-  border: 2px solid var(--accent-red);
+  color: var(--accent-red-dark) !important;
+  border: 2px solid var(--accent-red-dark);
   padding: 2px 8px;
   font-family: 'Oswald', sans-serif !important;
   font-weight: 700 !important;
