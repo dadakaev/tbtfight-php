@@ -1231,3 +1231,20 @@ h1, h2, h3, h4, .section-head h2 {
 .admin-page .card.is-collapsed > *:not(.card-collapse-trigger) {
   display: none !important;
 }
+
+/* === COLLAPSIBLE POLISH v2 === */
+.admin-page .card-collapse-trigger {
+  width: 100% !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  cursor: pointer !important;
+  user-select: none;
+}
+.admin-page .card-collapse-chevron {
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+}
+.admin-page #qr-session-label.card-collapse-trigger {
+  display: flex !important;
+  box-sizing: border-box !important;
+}
