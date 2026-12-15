@@ -809,3 +809,207 @@ h1, h2, h3, h4, .section-head h2 {
   padding-left: 20px !important;
   padding-right: 20px !important;
 }
+
+/* === /LOGIN VINTAGE FIGHTER REGISTRATION CARD === */
+.login-page main {
+  position: relative;
+  min-height: calc(100vh - 64px) !important;
+  padding: 40px 14px 36px !important;
+}
+.login-page main::before {
+  content: '';
+  position: fixed;
+  inset: 72px 10px 10px 10px;
+  border: 2px solid #24201C;
+  outline: 1px solid var(--accent-red);
+  outline-offset: -6px;
+  pointer-events: none;
+  z-index: 0;
+}
+.login-page main .container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 460px !important;
+}
+
+.login-list-btn {
+  border: 1.5px solid #8C7A5B !important;
+  border-radius: 3px !important;
+  background: rgba(30, 30, 30, 0.9) !important;
+  color: var(--text-light) !important;
+  height: 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+}
+
+.login-back-ticket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-parchment);
+  color: var(--accent-red);
+  border: 1.5px solid #8C7A5B;
+  border-radius: 3px;
+  padding: 6px 12px;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(166, 38, 30, 0.2);
+}
+
+.login-card {
+  background: var(--bg-card-soft) !important;
+  border: 2px solid var(--text-primary) !important;
+  outline: 1.5px solid #8C7A5B;
+  outline-offset: -7px;
+  border-radius: 4px !important;
+  padding: 30px 24px 26px !important;
+  box-shadow: 0 10px 28px rgba(36, 32, 28, 0.22) !important;
+  text-align: center;
+}
+
+.login-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.login-ribbon::before,
+.login-ribbon::after {
+  content: '';
+  flex: 1;
+  max-width: 44px;
+  height: 2px;
+  background: var(--text-primary);
+}
+.login-ribbon .eyebrow {
+  background: var(--bg-parchment);
+  color: var(--accent-red) !important;
+  border: 1.5px solid var(--text-primary);
+  padding: 3px 12px;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 0.82rem !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase;
+  margin: 0 !important;
+}
+
+.login-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.login-title-row h2 {
+  font-family: 'Oswald', 'Roboto Slab', sans-serif !important;
+  font-size: clamp(2rem, 8vw, 2.5rem) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--text-primary) !important;
+  margin: 0 !important;
+  line-height: 1.05;
+}
+.login-star {
+  color: var(--accent-red);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.login-card #form-sub {
+  color: var(--text-primary) !important;
+  font-size: 0.88rem !important;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.login-card .filter-bar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 12px 0 14px !important;
+}
+.login-card .filter-btn {
+  flex: 1 1 0;
+  border-radius: 3px !important;
+  border: 1.5px solid #8C7A5B !important;
+  background: var(--bg-parchment) !important;
+  color: var(--text-primary) !important;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.05em !important;
+  padding: 8px 6px !important;
+  white-space: nowrap;
+}
+.login-card .filter-btn.active {
+  background: var(--accent-red) !important;
+  border-color: #6E1812 !important;
+  color: var(--text-light) !important;
+}
+
+.login-card form {
+  text-align: left;
+}
+.login-card label {
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--text-primary) !important;
+}
+.login-input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 2px !important;
+  border: 1.5px solid #5C4F3C !important;
+  outline: 1px solid rgba(140, 122, 91, 0.35);
+  outline-offset: -4px;
+  background: #F3ECE0 !important;
+  color: var(--text-primary) !important;
+  font-size: 0.95rem !important;
+}
+.login-input:focus {
+  border-color: var(--accent-red) !important;
+}
+
+.login-submit-btn {
+  position: relative;
+  margin-top: 6px;
+  padding: 13px 18px !important;
+  min-height: 48px !important;
+  background: var(--accent-red) !important;
+  color: var(--text-light) !important;
+  border: 2px solid #6E1812 !important;
+  outline: 1px solid rgba(232, 222, 200, 0.45);
+  outline-offset: -5px;
+  border-radius: 3px !important;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 1.05rem !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+}
+.login-submit-btn::before,
+.login-submit-btn::after {
+  content: '★';
+  color: rgba(232, 222, 200, 0.85);
+  font-size: 0.85rem;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.login-submit-btn::before { left: 16px; }
+.login-submit-btn::after { right: 16px; }

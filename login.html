@@ -6,36 +6,42 @@
   <title>Anmelden | TBT Fight Club</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/vintage.css" />
 </head>
-<body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/">
-        <span class="brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="64" height="64" rx="14" fill="#111214" stroke="#D91E2A" stroke-width="2.5" />
-            <path d="M16 18H48L44 43L32 51L20 43L16 18Z" fill="#1B1D22" stroke="#FAF9F7" stroke-width="2" />
-            <text x="32" y="38" text-anchor="middle" fill="#FAF9F7" font-family="Barlow Condensed, Arial, sans-serif" font-weight="900" font-size="18">TBT</text>
+<body class="login-page">
+  <header class="site-header site-header--belt">
+    <div class="container header-inner header-belt-grid">
+      <div class="header-left">
+        <a class="icon-btn login-list-btn" href="/" aria-label="Menü" title="Startseite">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>
           </svg>
-        </span>
-        <span class="brand-copy">
-          <strong>TBT FIGHT CLUB</strong>
-          <span data-i18n="brand.authSub">Mitglieder &amp; QR Check-In</span>
-        </span>
+        </a>
+      </div>
+
+      <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
+        <svg class="spartan-logo-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
+            <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
+            <text x="70" y="51" text-anchor="middle" fill="#1E1E1E" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
+            <text x="70" y="116" text-anchor="middle" fill="currentColor" font-family="Oswald, sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">FIGHT CLUB</text>
+          </svg>
       </a>
+
       <div class="header-actions">
-        <a class="btn btn-ghost btn-sm" href="/" data-i18n="nav.home">← Startseite</a>
+        <a class="login-back-ticket" href="/" data-i18n="nav.home">← Startseite</a>
       </div>
     </div>
   </header>
 
   <main class="section" style="min-height: calc(100vh - 140px); display: flex; align-items: center;">
     <div class="container" style="max-width: 480px;">
-      <div class="card" style="padding: 32px;">
-        <span class="eyebrow" data-i18n="login.eyebrow">TBT Kabinett</span>
-        <h2 id="form-title">Anmelden</h2>
+      <div class="card login-card">
+        <div class="login-ribbon"><span class="eyebrow" data-i18n="login.eyebrow">TBT Kabinett</span></div>
+        <div class="login-title-row"><span class="login-star" aria-hidden="true">★</span><h2 id="form-title">Anmelden</h2><span class="login-star" aria-hidden="true">★</span></div>
         <p class="small muted" id="form-sub">Melde dich mit Passwort oder deinem einmaligen Einladungscode an.</p>
 
         <div class="filter-bar" style="margin: 10px 0 6px; flex-wrap: wrap;">
@@ -47,28 +53,28 @@
         <form id="auth-form" style="display: grid; gap: 14px; margin-top: 8px;">
           <div id="invite-wrap" style="display: none;">
             <label class="small muted" for="inviteCode">Einladungscode (einmalig nutzbar)</label>
-            <input id="inviteCode" type="text" placeholder="TBT-XXXX" autocomplete="one-time-code" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);text-transform:uppercase;letter-spacing:0.16em;font-weight:700;" />
+            <input id="inviteCode" type="text" placeholder="TBT-XXXX" autocomplete="one-time-code" class="login-input" style="text-transform:uppercase;letter-spacing:0.16em;font-weight:700;" />
           </div>
           <div id="name-wrap" style="display: none;">
             <label class="small muted" for="fullName">Vollständiger Name</label>
-            <input id="fullName" type="text" placeholder="z. B. Adam Magomedov" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            <input id="fullName" type="text" placeholder="z. B. Adam Magomedov" class="login-input" />
           </div>
           <div id="phone-wrap" style="display: none;">
             <label class="small muted" for="phone">Telefon / WhatsApp (optional)</label>
-            <input id="phone" type="tel" placeholder="+43 676 ..." style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            <input id="phone" type="tel" placeholder="+43 676 ..." class="login-input" />
           </div>
           <div id="email-wrap">
             <label class="small muted" for="email">E-Mail</label>
-            <input id="email" type="email" required placeholder="name@email.at" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            <input id="email" type="email" required placeholder="name@email.at" class="login-input" />
           </div>
           <div id="password-wrap">
             <label class="small muted" for="password">Passwort</label>
-            <input id="password" type="password" required minlength="6" placeholder="Mindestens 6 Zeichen" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            <input id="password" type="password" required minlength="6" placeholder="Mindestens 6 Zeichen" class="login-input" />
           </div>
 
           <div id="auth-error" style="display:none;padding:10px 12px;border-radius:10px;background:rgba(217,30,42,0.16);border:1px solid rgba(217,30,42,0.45);color:#ff9ea4;font-size:0.88rem;"></div>
 
-          <button class="btn btn-red full" type="submit" id="submit-btn">Anmelden</button>
+          <button class="btn btn-red full" type="submit" id="submit-btn" class="btn btn-red full login-submit-btn">Anmelden</button>
         </form>
       </div>
     </div>
