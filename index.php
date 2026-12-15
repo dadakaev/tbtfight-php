@@ -451,7 +451,7 @@ function tbt_clean_short_text(?string $raw, int $maxLen = 60): ?string
 function tbt_sanitize_mats_list(mixed $raw): array
 {
     if (!is_array($raw)) {
-        return ['Hauptmatte'];
+        return [];
     }
     $clean = [];
     foreach ($raw as $item) {
@@ -477,10 +477,10 @@ function tbt_get_active_mats(?string $gymId = null): array
         '/rest/v1/gym_settings?gym_id=eq.' . rawurlencode($gid) . '&select=mats&limit=1'
     );
     if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
-        return ['Hauptmatte'];
+        return [];
     }
     if (!array_key_exists('mats', $res['data'][0]) || $res['data'][0]['mats'] === null) {
-        return ['Hauptmatte'];
+        return [];
     }
     return tbt_sanitize_mats_list($res['data'][0]['mats']);
 }
