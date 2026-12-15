@@ -6,6 +6,8 @@ require_once __DIR__ . '/lib/supabase.php';
 require_once __DIR__ . '/lib/checkin.php';
 require_once __DIR__ . '/lib/sheets.php';
 require_once __DIR__ . '/lib/theme.php';
+require_once __DIR__ . '/lib/programs.php';
+require_once __DIR__ . '/lib/trainers.php';
 
 function send_json(int $status, array $payload): never
 {
@@ -129,6 +131,37 @@ function serve_html(string $filename): never
         }
     } catch (\Throwable) {
         // Keep serving page even if theme lookup fails
+    }
+
+    if ($filename === 'index.html') {
+        try {
+            $startMarker = '<!-- TBT_PROGRAMS_START -->';
+            $endMarker = '<!-- TBT_PROGRAMS_END -->';
+            $startPos = strpos($html, $startMarker);
+            $endPos = strpos($html, $endMarker);
+            if ($startPos !== false && $endPos !== false && $endPos > $startPos) {
+                $renderedPrograms = tbt_render_programs_html(tbt_get_active_programs());
+                $html = substr($html, 0, $startPos + strlen($startMarker))
+                    . "\n" . $renderedPrograms . "\n        "
+                    . substr($html, $endPos);
+            }
+        } catch (\Throwable) {
+            // Fall back to static fallback HTML if lookup fails
+        }
+        try {
+            $tStart = '<!-- TBT_TRAINERS_START -->';
+            $tEnd = '<!-- TBT_TRAINERS_END -->';
+            $tStartPos = strpos($html, $tStart);
+            $tEndPos = strpos($html, $tEnd);
+            if ($tStartPos !== false && $tEndPos !== false && $tEndPos > $tStartPos) {
+                $renderedTrainers = tbt_render_trainers_html(tbt_get_active_trainers());
+                $html = substr($html, 0, $tStartPos + strlen($tStart))
+                    . "\n      " . $renderedTrainers . "\n      "
+                    . substr($html, $tEndPos);
+            }
+        } catch (\Throwable) {
+            // Fall back to static fallback HTML if lookup fails
+        }
     }
 
     echo $html;
@@ -1834,6 +1867,99 @@ function handle_api(string $method, string $pathname): never
             'ok' => true,
             'theme' => $resolved,
         ]);
+    }
+
+    if ($pathname === '/api/programs' && $method === 'GET') {
+        send_json(200, ['programs' => tbt_get_active_programs()]);
+    }
+
+    if ($pathname === '/api/admin/programs' && $method === 'GET') {
+        require_staff();
+        send_json(200, [
+            'programs' => tbt_get_active_programs(),
+            'defaults' => tbt_default_programs(),
+        ]);
+    }
+
+    if ($pathname === '/api/admin/programs' && $method === 'POST') {
+        require_staff();
+        $body = read_json_body();
+        $rawList = $body['programs'] ?? null;
+        if (!is_array($rawList) || empty($rawList)) {
+            send_json(400, ['error' => 'Mindestens ein Programm erforderlich.']);
+        }
+        $resolved = tbt_resolve_programs($rawList);
+        if (!tbt_save_active_programs($resolved)) {
+            send_json(500, ['error' => 'Programme konnten nicht in der Datenbank gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'programs' => $resolved]);
+    }
+
+    if ($pathname === '/api/admin/upload' && $method === 'POST') {
+        require_staff();
+        $body = read_json_body();
+        $rawB64 = (string) ($body['dataBase64'] ?? '');
+        if ($rawB64 === '') {
+            send_json(400, ['error' => 'Keine Bilddaten erhalten.']);
+        }
+        if (preg_match('#^data:image/[a-zA-Z0-9.+-]+;base64,(.+)$#s', $rawB64, $m) === 1) {
+            $rawB64 = $m[1];
+        }
+        if (strlen($rawB64) > 6_500_000) {
+            send_json(413, ['error' => 'Bild ist zu groß (max. 4 MB).']);
+        }
+        $bytes = base64_decode(preg_replace('/\s+/', '', $rawB64) ?? '', true);
+        if ($bytes === false || $bytes === '') {
+            send_json(400, ['error' => 'Ungültige Bildkodierung.']);
+        }
+        if (strlen($bytes) > 4_194_304) {
+            send_json(413, ['error' => 'Bild ist zu groß (max. 4 MB).']);
+        }
+        $info = @getimagesizefromstring($bytes);
+        $imgType = is_array($info) ? (int) ($info[2] ?? 0) : 0;
+        $extMap = [
+            IMAGETYPE_JPEG => ['jpg', 'image/jpeg'],
+            IMAGETYPE_PNG => ['png', 'image/png'],
+            IMAGETYPE_WEBP => ['webp', 'image/webp'],
+        ];
+        if (!isset($extMap[$imgType])) {
+            send_json(400, ['error' => 'Nur JPG, PNG oder WebP Bilder sind erlaubt.']);
+        }
+        [$ext, $mime] = $extMap[$imgType];
+        $folderRaw = strtolower(trim((string) ($body['folder'] ?? 'programs')));
+        $folder = in_array($folderRaw, ['programs', 'blog', 'trainers'], true) ? $folderRaw : 'programs';
+        $objectPath = $folder . '/' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $upload = SupabaseClient::uploadObject('tbt-media', $objectPath, $bytes, $mime);
+        if (!$upload['ok']) {
+            send_json(500, ['error' => $upload['error']]);
+        }
+        send_json(200, ['ok' => true, 'url' => $upload['public_url']]);
+    }
+
+    if ($pathname === '/api/trainers' && $method === 'GET') {
+        send_json(200, ['trainers' => tbt_get_active_trainers()]);
+    }
+
+    if ($pathname === '/api/admin/trainers' && $method === 'GET') {
+        require_staff();
+        send_json(200, [
+            'trainers' => tbt_get_active_trainers(),
+            'defaults' => tbt_default_trainers(),
+        ]);
+    }
+
+    if ($pathname === '/api/admin/trainers' && $method === 'POST') {
+        require_staff();
+        $body = read_json_body();
+        $rawList = $body['trainers'] ?? null;
+        if (!is_array($rawList) || empty($rawList)) {
+            send_json(400, ['error' => 'Mindestens ein Trainer-Profil erforderlich.']);
+        }
+        $resolved = tbt_resolve_trainers($rawList);
+        if (!tbt_save_active_trainers($resolved)) {
+            send_json(500, ['error' => 'Trainer-Profile konnten nicht in der Datenbank gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'trainers' => $resolved]);
     }
 
     send_json(404, ['error' => 'API route not found']);

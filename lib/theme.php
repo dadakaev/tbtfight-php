@@ -435,12 +435,15 @@ html, body {
   background: {$chrome} !important;
   color: {$chromeText} !important;
 }
-.spotlight h2, .spotlight p {
+.spotlight h2, .spotlight h4, .spotlight .trainer-team-heading, .spotlight p, .spotlight .spotlight-achievements li, .spotlight .trainer-achievements li, .spotlight .trainer-team-links a {
   color: {$chromeText} !important;
 }
-.spotlight-label, .matchup-bar-red, .blog-cat-stamp {
+.spotlight-label, .trainer-team-role, .matchup-bar-red, .blog-cat-stamp {
   background: {$accent} !important;
   color: {$accentText} !important;
+}
+.spotlight-achievements li::before, .trainer-achievements li::before {
+  color: {$accent} !important;
 }
 .matchup-bar-blue {
   background: {$secondaryBand} !important;
@@ -501,6 +504,7 @@ html, body {
 .admin-page .blog-editor-toolbar button,
 .admin-page .att-pts-btn,
 .admin-page .att-score,
+.admin-page .prog-admin-card,
 .login-card .filter-btn,
 .admin-page input:not([type=\"checkbox\"]):not([type=\"color\"]),
 .admin-page select,

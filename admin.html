@@ -80,6 +80,8 @@
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-checkin" aria-selected="false" aria-controls="tab-panel-checkin" data-tab="checkin">Check-In &amp; QR</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-payments" aria-selected="false" aria-controls="tab-panel-payments" data-tab="payments" style="display:none;">Zahlungen <span class="admin-tab-badge" id="tab-badge-awaiting" style="display:none;">0</span></button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-blog" aria-selected="false" aria-controls="tab-panel-blog" data-tab="blog">Blog</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-programs" aria-selected="false" aria-controls="tab-panel-programs" data-tab="programs">Programme</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-trainers" aria-selected="false" aria-controls="tab-panel-trainers" data-tab="trainers">Trainer</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-design" aria-selected="false" aria-controls="tab-panel-design" data-tab="design" style="display:none;">Design</button>
       </div>
 
@@ -490,7 +492,59 @@
       </div>
       </section>
 
-      <!-- TAB 5: DESIGN & FARBEN (Owner/Developer only) -->
+      <!-- TAB 5: UNSERE PROGRAMME -->
+      <section class="admin-tab-panel" id="tab-panel-programs" role="tabpanel" aria-labelledby="tab-btn-programs">
+        <div class="card card-accent-red" id="programs-admin-card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h3>Unsere Programme auf der Startseite</h3>
+              <p class="small muted" style="margin:2px 0 0;">Foto hochladen und Titel, Beschreibung, Trainingszeit sowie Preis direkt anpassen.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" class="btn btn-ghost btn-sm" id="prog-add-btn">+ Programm</button>
+              <a class="btn btn-ghost btn-sm" href="/#training" target="_blank" rel="noopener">Auf Startseite ansehen</a>
+            </div>
+          </div>
+
+          <div class="prog-admin-list" id="programs-admin-list">
+            <p class="small muted">Lade Programme...</p>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;">
+            <button type="button" class="btn btn-red" id="programs-save-btn">Programme speichern</button>
+            <button type="button" class="btn btn-ghost" id="programs-reset-btn">Auf Standard zurücksetzen</button>
+          </div>
+          <div id="programs-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: GRÜNDER & TRAINERTEAM -->
+      <section class="admin-tab-panel" id="tab-panel-trainers" role="tabpanel" aria-labelledby="tab-btn-trainers">
+        <div class="card card-accent-gold" id="trainers-admin-card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h3>Gründer &amp; Trainerteam</h3>
+              <p class="small muted" style="margin:2px 0 0;">Erste Karte ist der Hauptbereich (Gründer &amp; Cheftrainer). Weitere Trainer erscheinen als Trainerteam direkt darunter.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" class="btn btn-ghost btn-sm" id="trainer-add-btn">+ Trainer</button>
+              <a class="btn btn-ghost btn-sm" href="/#trainer" target="_blank" rel="noopener">Auf Startseite ansehen</a>
+            </div>
+          </div>
+
+          <div class="prog-admin-list" id="trainers-admin-list">
+            <p class="small muted">Lade Trainer-Profile...</p>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;">
+            <button type="button" class="btn btn-red" id="trainers-save-btn">Trainer speichern</button>
+            <button type="button" class="btn btn-ghost" id="trainers-reset-btn">Auf Standard zurücksetzen</button>
+          </div>
+          <div id="trainers-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: DESIGN & FARBEN (Owner/Developer only) -->
       <section class="admin-tab-panel" id="tab-panel-design" role="tabpanel" aria-labelledby="tab-btn-design">
         <div class="card card-accent-gold" id="design-admin-card" data-no-collapse="1">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -619,14 +673,14 @@
     let activeAdminTab = 'members';
     try {
       const savedTab = localStorage.getItem('tbt_admin_active_tab');
-      if (savedTab && ['members', 'checkin', 'payments', 'blog', 'design'].includes(savedTab)) {
+      if (savedTab && ['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'design'].includes(savedTab)) {
         activeAdminTab = savedTab;
       }
     } catch {}
 
     function setAdminTab(tab) {
       if ((tab === 'payments' || tab === 'design') && !isOwnerState) tab = 'checkin';
-      if (!['members', 'checkin', 'payments', 'blog', 'design'].includes(tab)) tab = 'members';
+      if (!['members', 'checkin', 'payments', 'blog', 'programs', 'trainers', 'design'].includes(tab)) tab = 'members';
       activeAdminTab = tab;
       try { localStorage.setItem('tbt_admin_active_tab', tab); } catch {}
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
@@ -2062,6 +2116,8 @@
 
     loadOverview();
     loadAdminBlog();
+    loadAdminPrograms();
+    loadAdminTrainers();
     startTicker();
     attendeesPoller = setInterval(() => {
       if (selectedSessionId && document.visibilityState === 'visible') {
@@ -2448,6 +2504,7 @@
         .btn-ghost { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
         .admin-page .admin-kpi-tile, .admin-page .members-view-toggle, .admin-page .members-filters-drawer, .admin-page .checklist-session-bar,
         .admin-page .blog-editor-toolbar button, .admin-page .att-pts-btn, .admin-page .att-score, .admin-page .theme-preset-card, .admin-page .theme-color-field,
+        .admin-page .prog-admin-card,
         .admin-page input:not([type="checkbox"]):not([type="color"]), .admin-page select, .admin-page textarea {
           background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important;
         }
@@ -2608,6 +2665,547 @@
       };
       syncThemeFormInputs();
       persistThemeDraft(document.getElementById('theme-reset-btn'), 'Auf Vintage Hell zurücksetzen');
+    });
+
+    // ── Unsere Programme Admin Editor + Foto-Upload ──────────────────────────
+    let adminProgramsList = [];
+    let defaultProgramsCache = [];
+
+    function showProgramsStatus(msg, type = 'ok') {
+      const el = document.getElementById('programs-status');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `inline-status ${type === 'error' ? 'is-error' : 'is-ok'}`;
+      el.style.display = 'block';
+      if (type === 'ok') setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    function fileToOptimizedUploadPayload(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+          reject(new Error('Bitte nur JPG, PNG oder WebP auswählen.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Bild konnte nicht geladen werden.'));
+          img.onload = () => {
+            const maxW = 1400;
+            const scale = img.naturalWidth > maxW ? (maxW / img.naturalWidth) : 1;
+            const w = Math.max(1, Math.round(img.naturalWidth * scale));
+            const h = Math.max(1, Math.round(img.naturalHeight * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('Canvas nicht verfügbar.'));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            const isPng = file.type.toLowerCase() === 'image/png';
+            const outMime = isPng ? 'image/png' : 'image/jpeg';
+            const dataUrl = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.86);
+            resolve({
+              filename: file.name || (isPng ? 'program.png' : 'program.jpg'),
+              mimeType: outMime,
+              dataBase64: dataUrl,
+            });
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderProgramsAdminList() {
+      const wrap = document.getElementById('programs-admin-list');
+      if (!wrap) return;
+      if (!adminProgramsList.length) {
+        wrap.innerHTML = '<p class="small muted">Keine Programme vorhanden.</p>';
+        return;
+      }
+
+      wrap.innerHTML = adminProgramsList.map((prog, idx) => {
+        const previewSrc = prog.image_url
+          ? (prog.image_url.startsWith('http') || prog.image_url.startsWith('/') ? prog.image_url : '/' + prog.image_url)
+          : '/assets/images/hero-gym.jpg';
+        return `
+          <div class="prog-admin-card" data-prog-idx="${idx}">
+            <div class="prog-admin-photo-col">
+              <div class="prog-admin-thumb">
+                <img src="${esc(previewSrc)}" alt="${esc(prog.title || 'Programm')}" loading="lazy" />
+              </div>
+              <div class="prog-admin-photo-actions">
+                <input type="file" accept="image/jpeg,image/png,image/webp" class="prog-file-input" data-prog-file="${idx}" hidden />
+                <button type="button" class="btn btn-ghost btn-sm" data-prog-upload-btn="${idx}">Foto hochladen</button>
+                <select class="prog-preset-select" data-prog-preset="${idx}" aria-label="Standard-Foto wählen">
+                  <option value="">Standard-Foto wählen...</option>
+                  <option value="assets/images/program-kids.jpg">Kindertraining (Standard)</option>
+                  <option value="assets/images/program-adults.jpg">Jugend &amp; Erwachsene (Standard)</option>
+                  <option value="assets/images/hero-gym.jpg">Trainingshalle (Standard)</option>
+                </select>
+                <input type="text" value="${esc(prog.image_url || '')}" data-prog-field="image_url" data-prog-idx="${idx}" placeholder="/assets/images/... oder URL" aria-label="Bild-URL für ${esc(prog.title || 'Programm')}" />
+              </div>
+            </div>
+            <div class="prog-admin-fields">
+              <div class="prog-admin-card-head">
+                <strong>Karte ${idx + 1}</strong>
+                <div class="prog-admin-move-btns">
+                  <button type="button" class="btn btn-ghost btn-sm" data-prog-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Nach oben">↑</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-prog-move="${idx}" data-dir="1" ${idx === adminProgramsList.length - 1 ? 'disabled' : ''} aria-label="Nach unten">↓</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-prog-del="${idx}" ${adminProgramsList.length <= 1 ? 'disabled' : ''}>Entfernen</button>
+                </div>
+              </div>
+              <div class="prog-admin-row">
+                <div>
+                  <label class="small muted" for="prog-title-${idx}">Titel *</label>
+                  <input id="prog-title-${idx}" type="text" maxlength="80" value="${esc(prog.title || '')}" data-prog-field="title" data-prog-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+                <div>
+                  <label class="small muted" for="prog-sched-${idx}">Trainingszeit</label>
+                  <input id="prog-sched-${idx}" type="text" maxlength="80" value="${esc(prog.schedule || '')}" data-prog-field="schedule" data-prog-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+                <div>
+                  <label class="small muted" for="prog-price-${idx}">Preis</label>
+                  <input id="prog-price-${idx}" type="text" maxlength="40" value="${esc(prog.price || '')}" data-prog-field="price" data-prog-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+              </div>
+              <div>
+                <label class="small muted" for="prog-desc-${idx}">Beschreibung</label>
+                <textarea id="prog-desc-${idx}" rows="2" maxlength="260" data-prog-field="description" data-prog-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;resize:vertical;">${esc(prog.description || '')}</textarea>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-prog-field]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.progIdx);
+          const field = inp.dataset.progField;
+          if (!adminProgramsList[i]) return;
+          adminProgramsList[i][field] = inp.value;
+          if (field === 'image_url') {
+            const card = inp.closest('.prog-admin-card');
+            const img = card ? card.querySelector('.prog-admin-thumb img') : null;
+            const raw = inp.value.trim();
+            if (img && raw) {
+              img.src = (raw.startsWith('http') || raw.startsWith('/')) ? raw : '/' + raw;
+            }
+          }
+        });
+      });
+
+      wrap.querySelectorAll('[data-prog-preset]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const i = Number(sel.dataset.progPreset);
+          if (!sel.value || !adminProgramsList[i]) return;
+          adminProgramsList[i].image_url = sel.value;
+          renderProgramsAdminList();
+        });
+      });
+
+      wrap.querySelectorAll('[data-prog-upload-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.progUploadBtn);
+          const input = wrap.querySelector(`[data-prog-file="${i}"]`);
+          if (input) input.click();
+        });
+      });
+
+      wrap.querySelectorAll('[data-prog-file]').forEach((input) => {
+        input.addEventListener('change', async () => {
+          const i = Number(input.dataset.progFile);
+          const file = input.files && input.files[0];
+          if (!file || !adminProgramsList[i]) return;
+          const btn = wrap.querySelector(`[data-prog-upload-btn="${i}"]`);
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Lädt hoch...';
+          }
+          try {
+            const payload = await fileToOptimizedUploadPayload(file);
+            payload.folder = 'programs';
+            const r = await window.TBTAuth.apiFetch('/api/admin/upload', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.url) {
+              throw new Error(d.error || 'Foto-Upload fehlgeschlagen.');
+            }
+            adminProgramsList[i].image_url = d.url;
+            renderProgramsAdminList();
+            showProgramsStatus('Foto hochgeladen. Bitte noch „Programme speichern“ klicken.');
+          } catch (err) {
+            showProgramsStatus(err.message || 'Foto-Upload fehlgeschlagen.', 'error');
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Foto hochladen';
+            }
+          } finally {
+            input.value = '';
+          }
+        });
+      });
+
+      wrap.querySelectorAll('[data-prog-move]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.progMove);
+          const dir = Number(btn.dataset.dir);
+          const target = i + dir;
+          if (target < 0 || target >= adminProgramsList.length) return;
+          const tmp = adminProgramsList[i];
+          adminProgramsList[i] = adminProgramsList[target];
+          adminProgramsList[target] = tmp;
+          renderProgramsAdminList();
+        });
+      });
+
+      wrap.querySelectorAll('[data-prog-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.progDel);
+          if (adminProgramsList.length <= 1) return;
+          adminProgramsList.splice(i, 1);
+          renderProgramsAdminList();
+        });
+      });
+    }
+
+    async function loadAdminPrograms() {
+      const r = await window.TBTAuth.apiFetch('/api/admin/programs');
+      if (!r.ok) return;
+      const d = await r.json().catch(() => null);
+      if (!d) return;
+      adminProgramsList = Array.isArray(d.programs) ? d.programs.map((x) => ({ ...x })) : [];
+      defaultProgramsCache = Array.isArray(d.defaults) ? d.defaults.map((x) => ({ ...x })) : [];
+      renderProgramsAdminList();
+    }
+
+    document.getElementById('prog-add-btn').addEventListener('click', () => {
+      if (adminProgramsList.length >= 8) {
+        showProgramsStatus('Maximal 8 Programme möglich.', 'error');
+        return;
+      }
+      adminProgramsList.push({
+        id: 'prog-' + Date.now(),
+        title: 'Neues Programm',
+        description: 'Trainingsgruppe im TBT Fight Club Wien.',
+        schedule: 'Mo–Fr · nach Plan',
+        price: '60 € / Mon.',
+        image_url: 'assets/images/hero-gym.jpg',
+      });
+      renderProgramsAdminList();
+    });
+
+    async function persistProgramsList(list, btn, resetLabel) {
+      const clean = list.filter((p) => String(p.title || '').trim() !== '');
+      if (!clean.length) {
+        showProgramsStatus('Bitte mindestens einen Programmtitel eingeben.', 'error');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Speichere...';
+      const r = await window.TBTAuth.apiFetch('/api/admin/programs', {
+        method: 'POST',
+        body: JSON.stringify({ programs: clean }),
+      });
+      const d = await r.json().catch(() => ({}));
+      btn.disabled = false;
+      btn.textContent = resetLabel;
+      if (!r.ok) {
+        showProgramsStatus(d.error || 'Programme konnten nicht gespeichert werden.', 'error');
+        return;
+      }
+      if (Array.isArray(d.programs)) {
+        adminProgramsList = d.programs.map((x) => ({ ...x }));
+        renderProgramsAdminList();
+      }
+      showProgramsStatus('Programme gespeichert und auf der Startseite aktiv.');
+    }
+
+    document.getElementById('programs-save-btn').addEventListener('click', () => {
+      persistProgramsList(adminProgramsList, document.getElementById('programs-save-btn'), 'Programme speichern');
+    });
+
+    document.getElementById('programs-reset-btn').addEventListener('click', () => {
+      if (!defaultProgramsCache.length) return;
+      adminProgramsList = defaultProgramsCache.map((x) => ({ ...x }));
+      renderProgramsAdminList();
+      persistProgramsList(adminProgramsList, document.getElementById('programs-reset-btn'), 'Auf Standard zurücksetzen');
+    });
+
+    // ── Gründer & Trainerteam Admin Editor + Foto-Upload ─────────────────────
+    let adminTrainersList = [];
+    let defaultTrainersCache = [];
+
+    function showTrainersStatus(msg, type = 'ok') {
+      const el = document.getElementById('trainers-status');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `inline-status ${type === 'error' ? 'is-error' : 'is-ok'}`;
+      el.style.display = 'block';
+      if (type === 'ok') setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    function getTrainerInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/);
+      let s = '';
+      for (const p of parts) {
+        if (p) s += p[0];
+        if (s.length >= 2) break;
+      }
+      return (s || 'TB').toUpperCase();
+    }
+
+    function renderTrainersAdminList() {
+      const wrap = document.getElementById('trainers-admin-list');
+      if (!wrap) return;
+      if (!adminTrainersList.length) {
+        wrap.innerHTML = '<p class="small muted">Keine Trainer vorhanden.</p>';
+        return;
+      }
+
+      wrap.innerHTML = adminTrainersList.map((tr, idx) => {
+        const rawPhoto = String(tr.photo_url || '').trim();
+        const previewSrc = rawPhoto
+          ? (rawPhoto.startsWith('http') || rawPhoto.startsWith('/') ? rawPhoto : '/' + rawPhoto)
+          : '';
+        const achText = Array.isArray(tr.achievements) ? tr.achievements.join('\n') : String(tr.achievements || '');
+        const thumbHtml = previewSrc
+          ? `<img src="${esc(previewSrc)}" alt="${esc(tr.name || 'Trainer')}" loading="lazy" />`
+          : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#E8DEC8;font-family:Oswald,sans-serif;font-size:2rem;font-weight:700;">${esc(getTrainerInitials(tr.name))}</div>`;
+
+        return `
+          <div class="prog-admin-card" data-trainer-idx="${idx}">
+            <div class="prog-admin-photo-col">
+              <div class="prog-admin-thumb" style="aspect-ratio:4/5;">
+                ${thumbHtml}
+              </div>
+              <div class="prog-admin-photo-actions">
+                <input type="file" accept="image/jpeg,image/png,image/webp" class="trainer-file-input" data-trainer-file="${idx}" hidden />
+                <button type="button" class="btn btn-ghost btn-sm" data-trainer-upload-btn="${idx}">Foto hochladen</button>
+                ${previewSrc ? `<button type="button" class="btn btn-ghost btn-sm" data-trainer-clear-photo="${idx}">Badge statt Foto</button>` : ''}
+                <input type="text" value="${esc(rawPhoto)}" data-trainer-field="photo_url" data-trainer-idx="${idx}" placeholder="Foto-URL (leer = Badge)" aria-label="Foto-URL für ${esc(tr.name || 'Trainer')}" />
+              </div>
+            </div>
+            <div class="prog-admin-fields">
+              <div class="prog-admin-card-head">
+                <strong>${idx === 0 ? 'Hauptbereich (Gründer / Cheftrainer)' : `Trainer ${idx + 1}`}</strong>
+                <div class="prog-admin-move-btns">
+                  <button type="button" class="btn btn-ghost btn-sm" data-trainer-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Nach oben">↑</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-trainer-move="${idx}" data-dir="1" ${idx === adminTrainersList.length - 1 ? 'disabled' : ''} aria-label="Nach unten">↓</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-trainer-del="${idx}" ${adminTrainersList.length <= 1 ? 'disabled' : ''}>Entfernen</button>
+                </div>
+              </div>
+              <div class="trainer-admin-row">
+                <div>
+                  <label class="small muted" for="trainer-name-${idx}">Name *</label>
+                  <input id="trainer-name-${idx}" type="text" maxlength="80" value="${esc(tr.name || '')}" data-trainer-field="name" data-trainer-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+                <div>
+                  <label class="small muted" for="trainer-role-${idx}">Rolle / Titel</label>
+                  <input id="trainer-role-${idx}" type="text" maxlength="80" value="${esc(tr.role || '')}" data-trainer-field="role" data-trainer-idx="${idx}" placeholder="z. B. Trainer · Ringen &amp; BJJ" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+              </div>
+              <div>
+                <label class="small muted" for="trainer-bio-${idx}">Kurzbeschreibung</label>
+                <textarea id="trainer-bio-${idx}" rows="2" maxlength="420" data-trainer-field="bio" data-trainer-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;resize:vertical;">${esc(tr.bio || '')}</textarea>
+              </div>
+              <div>
+                <label class="small muted" for="trainer-ach-${idx}">Errungenschaften &amp; Erfolge (eine Zeile pro Punkt)</label>
+                <textarea id="trainer-ach-${idx}" rows="3" data-trainer-field="achievements" data-trainer-idx="${idx}" placeholder="Österreichischer Staatsmeister&#10;10+ Jahre Trainererfahrung&#10;Mehrfacher Turniersieger" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;resize:vertical;">${esc(achText)}</textarea>
+              </div>
+              <div class="trainer-admin-row">
+                <div>
+                  <label class="small muted" for="trainer-phone-${idx}">Telefon (optional)</label>
+                  <input id="trainer-phone-${idx}" type="text" maxlength="30" value="${esc(tr.phone || '')}" data-trainer-field="phone" data-trainer-idx="${idx}" placeholder="+43 676 ..." style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+                <div>
+                  <label class="small muted" for="trainer-ig-${idx}">Instagram (optional, ohne @)</label>
+                  <input id="trainer-ig-${idx}" type="text" maxlength="60" value="${esc(tr.instagram || '')}" data-trainer-field="instagram" data-trainer-idx="${idx}" placeholder="tbt_fight_club" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-trainer-field]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.trainerIdx);
+          const field = inp.dataset.trainerField;
+          if (!adminTrainersList[i]) return;
+          if (field === 'achievements') {
+            adminTrainersList[i].achievements = inp.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 8);
+          } else {
+            adminTrainersList[i][field] = inp.value;
+          }
+          if (field === 'photo_url') {
+            const card = inp.closest('.prog-admin-card');
+            const img = card ? card.querySelector('.prog-admin-thumb img') : null;
+            const raw = inp.value.trim();
+            if (img && raw) {
+              img.src = (raw.startsWith('http') || raw.startsWith('/')) ? raw : '/' + raw;
+            }
+          }
+        });
+      });
+
+      wrap.querySelectorAll('[data-trainer-upload-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.trainerUploadBtn);
+          const input = wrap.querySelector(`[data-trainer-file="${i}"]`);
+          if (input) input.click();
+        });
+      });
+
+      wrap.querySelectorAll('[data-trainer-clear-photo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.trainerClearPhoto);
+          if (!adminTrainersList[i]) return;
+          adminTrainersList[i].photo_url = '';
+          renderTrainersAdminList();
+        });
+      });
+
+      wrap.querySelectorAll('[data-trainer-file]').forEach((input) => {
+        input.addEventListener('change', async () => {
+          const i = Number(input.dataset.trainerFile);
+          const file = input.files && input.files[0];
+          if (!file || !adminTrainersList[i]) return;
+          const btn = wrap.querySelector(`[data-trainer-upload-btn="${i}"]`);
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Lädt hoch...';
+          }
+          try {
+            const payload = await fileToOptimizedUploadPayload(file);
+            payload.folder = 'trainers';
+            const r = await window.TBTAuth.apiFetch('/api/admin/upload', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.url) {
+              throw new Error(d.error || 'Foto-Upload fehlgeschlagen.');
+            }
+            adminTrainersList[i].photo_url = d.url;
+            renderTrainersAdminList();
+            showTrainersStatus('Foto hochgeladen. Bitte noch „Trainer speichern“ klicken.');
+          } catch (err) {
+            showTrainersStatus(err.message || 'Foto-Upload fehlgeschlagen.', 'error');
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Foto hochladen';
+            }
+          } finally {
+            input.value = '';
+          }
+        });
+      });
+
+      wrap.querySelectorAll('[data-trainer-move]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.trainerMove);
+          const dir = Number(btn.dataset.dir);
+          const target = i + dir;
+          if (target < 0 || target >= adminTrainersList.length) return;
+          const tmp = adminTrainersList[i];
+          adminTrainersList[i] = adminTrainersList[target];
+          adminTrainersList[target] = tmp;
+          renderTrainersAdminList();
+        });
+      });
+
+      wrap.querySelectorAll('[data-trainer-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.trainerDel);
+          if (adminTrainersList.length <= 1) return;
+          adminTrainersList.splice(i, 1);
+          renderTrainersAdminList();
+        });
+      });
+    }
+
+    async function loadAdminTrainers() {
+      const r = await window.TBTAuth.apiFetch('/api/admin/trainers');
+      if (!r.ok) return;
+      const d = await r.json().catch(() => null);
+      if (!d) return;
+      adminTrainersList = Array.isArray(d.trainers) ? d.trainers.map((x) => ({
+        ...x,
+        achievements: Array.isArray(x.achievements) ? [...x.achievements] : [],
+      })) : [];
+      defaultTrainersCache = Array.isArray(d.defaults) ? d.defaults.map((x) => ({
+        ...x,
+        achievements: Array.isArray(x.achievements) ? [...x.achievements] : [],
+      })) : [];
+      renderTrainersAdminList();
+    }
+
+    document.getElementById('trainer-add-btn').addEventListener('click', () => {
+      if (adminTrainersList.length >= 12) {
+        showTrainersStatus('Maximal 12 Trainer-Profile möglich.', 'error');
+        return;
+      }
+      adminTrainersList.push({
+        id: 'trainer-' + Date.now(),
+        name: 'Neuer Trainer',
+        role: 'Trainer · Kampfsport',
+        bio: 'Unterstützt das Team auf der Matte bei Technik, Sparring und Wettkampfvorbereitung.',
+        achievements: [],
+        photo_url: '',
+        phone: '',
+        instagram: '',
+      });
+      renderTrainersAdminList();
+    });
+
+    async function persistTrainersList(list, btn, resetLabel) {
+      const clean = list.filter((t) => String(t.name || '').trim() !== '');
+      if (!clean.length) {
+        showTrainersStatus('Bitte mindestens einen Trainer-Namen eingeben.', 'error');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Speichere...';
+      const r = await window.TBTAuth.apiFetch('/api/admin/trainers', {
+        method: 'POST',
+        body: JSON.stringify({ trainers: clean }),
+      });
+      const d = await r.json().catch(() => ({}));
+      btn.disabled = false;
+      btn.textContent = resetLabel;
+      if (!r.ok) {
+        showTrainersStatus(d.error || 'Trainer konnten nicht gespeichert werden.', 'error');
+        return;
+      }
+      if (Array.isArray(d.trainers)) {
+        adminTrainersList = d.trainers.map((x) => ({
+          ...x,
+          achievements: Array.isArray(x.achievements) ? [...x.achievements] : [],
+        }));
+        renderTrainersAdminList();
+      }
+      showTrainersStatus('Trainerteam gespeichert und auf der Startseite aktiv.');
+    }
+
+    document.getElementById('trainers-save-btn').addEventListener('click', () => {
+      persistTrainersList(adminTrainersList, document.getElementById('trainers-save-btn'), 'Trainer speichern');
+    });
+
+    document.getElementById('trainers-reset-btn').addEventListener('click', () => {
+      if (!defaultTrainersCache.length) return;
+      adminTrainersList = defaultTrainersCache.map((x) => ({
+        ...x,
+        achievements: Array.isArray(x.achievements) ? [...x.achievements] : [],
+      }));
+      renderTrainersAdminList();
+      persistTrainersList(adminTrainersList, document.getElementById('trainers-reset-btn'), 'Auf Standard zurücksetzen');
     });
   </script>
 <script>

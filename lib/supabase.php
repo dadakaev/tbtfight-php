@@ -200,4 +200,61 @@ final class SupabaseClient
         }
         return in_array((string) ($profile['role'] ?? ''), ['owner', 'developer'], true);
     }
+
+    /**
+     * Upload a binary object to Supabase Storage using the service role key.
+     *
+     * @return array{ok: bool, status: int, public_url: string, error: string}
+     */
+    public static function uploadObject(string $bucket, string $objectPath, string $bytes, string $contentType): array
+    {
+        $cleanBucket = preg_replace('/[^a-zA-Z0-9_-]/', '', $bucket) ?? '';
+        $segments = array_values(array_filter(
+            explode('/', ltrim($objectPath, '/')),
+            static fn (string $seg): bool => $seg !== '' && $seg !== '.' && $seg !== '..'
+        ));
+        $encodedPath = implode('/', array_map('rawurlencode', $segments));
+        if ($cleanBucket === '' || $encodedPath === '') {
+            return ['ok' => false, 'status' => 400, 'public_url' => '', 'error' => 'Ungültiger Speicherpfad'];
+        }
+
+        $url = TBT_INTERNAL_SUPABASE_URL . '/storage/v1/object/' . $cleanBucket . '/' . $encodedPath;
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_CUSTOMREQUEST => 'POST',
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'apikey: ' . TBT_SERVICE_KEY,
+                'Authorization: Bearer ' . TBT_SERVICE_KEY,
+                'Content-Type: ' . $contentType,
+                'x-upsert: true',
+                'Cache-Control: max-age=31536000',
+            ],
+            CURLOPT_POSTFIELDS => $bytes,
+            CURLOPT_TIMEOUT => 20,
+        ]);
+
+        $raw = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr = curl_error($ch);
+        curl_close($ch);
+
+        if ($raw === false || $status < 200 || $status >= 300) {
+            $decoded = is_string($raw) ? json_decode($raw, true) : null;
+            $errMsg = is_array($decoded) ? (string) ($decoded['message'] ?? $decoded['error'] ?? '') : '';
+            return [
+                'ok' => false,
+                'status' => $status,
+                'public_url' => '',
+                'error' => $errMsg !== '' ? $errMsg : ($curlErr ?: 'Upload zu Supabase Storage fehlgeschlagen'),
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'status' => $status,
+            'public_url' => TBT_SUPABASE_URL . '/storage/v1/object/public/' . $cleanBucket . '/' . $encodedPath,
+            'error' => '',
+        ];
+    }
 }

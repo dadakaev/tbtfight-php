@@ -141,8 +141,152 @@ window.TBTBlog = (function () {
     }
   }
 
-  function coverFor(post) {
-    return safeUrl(post && post.cover_image_url) || '/assets/images/hero-gym.jpg';
+  function coverFor(post, idx = 0) {
+    const fallback = ['/assets/images/program-adults.jpg', '/assets/images/program-kids.jpg', '/assets/images/hero-gym.jpg'];
+    return safeUrl(post && post.cover_image_url) || fallback[idx % fallback.length];
+  }
+
+  async function hydrateHeroSlider(containerId) {
+    const root = document.getElementById(containerId);
+    if (!root) return;
+    const track = root.querySelector('.hbs-slides');
+    if (!track) return;
+
+    let posts = [];
+    try {
+      const r = await fetch('/api/blog?limit=5');
+      if (!r.ok) return;
+      const data = await r.json();
+      posts = Array.isArray(data.posts) ? data.posts : [];
+    } catch {
+      return;
+    }
+    if (!posts.length) return;
+
+    // Append blog slides after the existing Slide 0 (main club hero card)
+    const blogSlidesHtml = posts.map((p, idx) => `
+      <div class="hbs-slide" data-hbs-slide="${idx + 1}" aria-hidden="true">
+        <img src="${esc(coverFor(p, idx))}" alt="${esc(p.title)}" width="1280" height="720" />
+        <div class="hero-photo-overlay hbs-overlay hbs-overlay--main">
+          <div class="hbs-top">
+            <div class="hbs-meta">
+              <span class="blog-cat-stamp">${esc(p.category || 'Blog')}</span>
+              <span class="hbs-reading">${Number(p.reading_time_min || 4)} Min. Lesezeit</span>
+            </div>
+          </div>
+          <a class="hbs-link" href="/blog/${encodeURIComponent(p.slug)}">
+            <h2 class="hbs-title hbs-title--hero">${esc(p.title)}</h2>
+            <p class="hbs-excerpt hbs-excerpt--hero">${esc(p.excerpt || '')}</p>
+            <span class="hbs-more">Artikel lesen</span>
+          </a>
+        </div>
+      </div>
+    `).join('');
+    track.insertAdjacentHTML('beforeend', blogSlidesHtml);
+
+    const slides = [...track.querySelectorAll('[data-hbs-slide]')];
+    const total = slides.length;
+    if (total <= 1) return;
+
+    let active = 0;
+    let paused = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timer = null;
+    let pointerStartX = null;
+
+    const controlsHtml = `
+      <div class="hbs-controls hbs-controls--main">
+        <div class="hbs-dots" role="tablist" aria-label="Hero &amp; Blog-Beiträge">
+          ${slides.map((_, idx) => `
+            <button type="button" class="hbs-dot ${idx === 0 ? 'is-active' : ''}" data-hbs-dot="${idx}" aria-label="${idx === 0 ? 'Start-Ansicht' : 'Blog-Beitrag ' + idx}" aria-selected="${idx === 0 ? 'true' : 'false'}"></button>
+          `).join('')}
+        </div>
+        <div class="hbs-nav">
+          <span class="hbs-counter" data-hbs-counter>1 / ${total}</span>
+          <button type="button" class="hbs-ctrl-btn" data-hbs-prev aria-label="Vorherige Folie">‹</button>
+          <button type="button" class="hbs-ctrl-btn" data-hbs-pause aria-label="${paused ? 'Auto-Wiedergabe starten' : 'Auto-Wiedergabe pausieren'}" aria-pressed="${paused ? 'true' : 'false'}">${paused ? '▶' : '❚❚'}</button>
+          <button type="button" class="hbs-ctrl-btn" data-hbs-next aria-label="Nächste Folie">›</button>
+        </div>
+      </div>
+    `;
+    root.insertAdjacentHTML('beforeend', controlsHtml);
+
+    const dots = [...root.querySelectorAll('[data-hbs-dot]')];
+    const counterEl = root.querySelector('[data-hbs-counter]');
+    const pauseBtn = root.querySelector('[data-hbs-pause]');
+
+    function showSlide(nextIdx) {
+      active = ((nextIdx % total) + total) % total;
+      slides.forEach((s, idx) => {
+        const on = idx === active;
+        s.classList.toggle('is-active', on);
+        s.setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      dots.forEach((d, idx) => {
+        const on = idx === active;
+        d.classList.toggle('is-active', on);
+        d.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (counterEl) counterEl.textContent = `${active + 1} / ${total}`;
+    }
+
+    function stopAuto() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function startAuto() {
+      stopAuto();
+      if (paused || total <= 1) return;
+      timer = setInterval(() => showSlide(active + 1), 6000);
+    }
+
+    root.querySelector('[data-hbs-prev]')?.addEventListener('click', () => {
+      showSlide(active - 1);
+      startAuto();
+    });
+    root.querySelector('[data-hbs-next]')?.addEventListener('click', () => {
+      showSlide(active + 1);
+      startAuto();
+    });
+    dots.forEach((d) => {
+      d.addEventListener('click', () => {
+        showSlide(Number(d.dataset.hbsDot));
+        startAuto();
+      });
+    });
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? '▶' : '❚❚';
+        pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        pauseBtn.setAttribute('aria-label', paused ? 'Auto-Wiedergabe starten' : 'Auto-Wiedergabe pausieren');
+        if (paused) stopAuto();
+        else startAuto();
+      });
+    }
+
+    root.addEventListener('mouseenter', stopAuto);
+    root.addEventListener('mouseleave', startAuto);
+    root.addEventListener('focusin', stopAuto);
+    root.addEventListener('focusout', startAuto);
+
+    root.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      pointerStartX = e.clientX;
+    });
+    root.addEventListener('pointerup', (e) => {
+      if (pointerStartX === null) return;
+      const dx = e.clientX - pointerStartX;
+      pointerStartX = null;
+      if (Math.abs(dx) >= 40) {
+        showSlide(dx < 0 ? active + 1 : active - 1);
+        startAuto();
+      }
+    });
+
+    startAuto();
   }
 
   async function hydrateHomeTeaser(containerId) {
@@ -231,6 +375,7 @@ window.TBTBlog = (function () {
     renderMarkdown,
     fmtDate,
     coverFor,
+    hydrateHeroSlider,
     hydrateHomeTeaser,
     initMobileMenu,
   };
