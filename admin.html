@@ -300,13 +300,9 @@
               <input id="ns-duration" type="number" value="60" min="30" max="180" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
             </div>
             <div>
-              <label class="small muted" for="ns-mat">Matte / Bereich</label>
-              <input id="ns-mat" type="text" list="ns-mat-list" maxlength="60" placeholder="z. B. Matte 1" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-              <datalist id="ns-mat-list">
-                <option value="Matte 1"></option>
-                <option value="Matte 2"></option>
-                <option value="Cage / Ring"></option>
-              </datalist>
+              <label class="small muted" for="ns-mat">Matte / Bereich (optional)</label>
+              <input id="ns-mat" type="text" list="ns-mat-list" maxlength="60" placeholder="Optional (z. B. Hauptmatte)" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              <datalist id="ns-mat-list"></datalist>
             </div>
             <button class="btn btn-red" type="submit">Session hinzufügen</button>
           </form>
@@ -321,10 +317,8 @@
                 <p class="small muted" id="att-session-title">Wähle oben eine Session aus, um alle eingecheckten Teilnehmer zu sehen.</p>
                 <select id="att-mat-select" class="session-mat-select" aria-label="Matte für Session wählen" style="display:none;">
                   <option value="">Keine Matte</option>
-                  <option value="Matte 1">Matte 1</option>
-                  <option value="Matte 2">Matte 2</option>
-                  <option value="Cage / Ring">Cage / Ring</option>
                 </select>
+                <button type="button" class="btn btn-ghost btn-sm" id="att-mats-manage-btn" aria-expanded="false">Matten ✎</button>
               </div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -336,6 +330,24 @@
               <button type="button" class="btn btn-gold btn-sm" id="att-confirm-all-btn" style="display:none;">✓ Alle bestätigen</button>
               <button type="button" class="btn btn-ghost btn-sm" id="att-sort-btn">Sortierung: Zeit</button>
               <button type="button" class="btn btn-ghost btn-sm" id="att-refresh-btn">Aktualisieren</button>
+            </div>
+          </div>
+
+          <div id="mats-editor-box" class="mats-editor-box" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <span class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">Matten / Bereiche anpassen</span>
+                <p class="small muted" style="margin:2px 0 0;">Eigene Bezeichnungen für diesen Standort (z. B. nur „Hauptmatte“ oder leer lassen, wenn nicht benötigt).</p>
+              </div>
+            </div>
+            <div id="mats-editor-list" class="mats-editor-list"></div>
+            <div class="mats-editor-row">
+              <input id="mats-new-input" type="text" maxlength="60" placeholder="Neuen Bereich hinzufügen (z. B. Hauptmatte)" aria-label="Neuen Mattenbereich hinzufügen" />
+              <button type="button" class="btn btn-ghost btn-sm" id="mats-add-btn">+ Hinzufügen</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <button type="button" class="btn btn-gold btn-sm" id="mats-save-btn">Matten speichern</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="mats-cancel-btn">Abbrechen</button>
             </div>
           </div>
 
@@ -689,6 +701,9 @@
     let lastInviteUrl = '';
     let currentAttendees = [];
     let currentSessionNote = null;
+    let configuredMats = ['Hauptmatte'];
+    let draftMats = ['Hauptmatte'];
+    let matsEditorOpen = false;
     let allMembersCache = [];
     let checkedInProfileIds = new Set();
     let walkinOpen = false;
@@ -884,6 +899,54 @@
       }
     }
 
+    function renderMatsOptions() {
+      const dl = document.getElementById('ns-mat-list');
+      if (dl) {
+        dl.innerHTML = configuredMats.map((m) => `<option value="${esc(m)}"></option>`).join('');
+      }
+      const sel = document.getElementById('att-mat-select');
+      if (sel) {
+        const curMat = selectedSessionData && selectedSessionData.mat ? String(selectedSessionData.mat) : '';
+        const list = [...configuredMats];
+        if (curMat && !list.includes(curMat)) list.push(curMat);
+        sel.innerHTML = `<option value="">Keine Matte</option>` + list.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        sel.value = curMat;
+        sel.style.display = (selectedSessionId && (list.length > 0)) ? 'inline-block' : 'none';
+      }
+    }
+
+    function renderMatsEditor() {
+      const box = document.getElementById('mats-editor-box');
+      const listEl = document.getElementById('mats-editor-list');
+      const toggleBtn = document.getElementById('att-mats-manage-btn');
+      if (!box || !listEl) return;
+      box.style.display = matsEditorOpen ? 'flex' : 'none';
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', matsEditorOpen ? 'true' : 'false');
+      if (!matsEditorOpen) return;
+
+      if (!draftMats.length) {
+        listEl.innerHTML = '<p class="small muted">Keine Matten hinterlegt (Auswahl bleibt ausgeblendet).</p>';
+      } else {
+        listEl.innerHTML = draftMats.map((m, idx) => `
+          <div class="mats-editor-row">
+            <input type="text" maxlength="60" value="${esc(m)}" data-mat-idx="${idx}" aria-label="Matte ${idx + 1} bearbeiten" />
+            <button type="button" class="att-status-btn is-reject" data-mat-del="${idx}" aria-label="${esc(m)} entfernen">✕</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('[data-mat-idx]').forEach((inp) => {
+          inp.addEventListener('input', () => {
+            draftMats[Number(inp.dataset.matIdx)] = inp.value;
+          });
+        });
+        listEl.querySelectorAll('[data-mat-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            draftMats.splice(Number(btn.dataset.matDel), 1);
+            renderMatsEditor();
+          });
+        });
+      }
+    }
+
     function updateSessionMetaDisplay(s) {
       if (!s) return;
       const range = fmtSessionRange(s.starts_at, s.ends_at);
@@ -891,17 +954,7 @@
       selectedSessionLabel = `${s.name} · ${range}${matSuffix}`;
       document.getElementById('qr-session-label').textContent = selectedSessionLabel;
       document.getElementById('att-session-title').textContent = selectedSessionLabel;
-      const matSelect = document.getElementById('att-mat-select');
-      if (matSelect) {
-        if (s.mat && ![...matSelect.options].some((o) => o.value === s.mat)) {
-          const opt = document.createElement('option');
-          opt.value = s.mat;
-          opt.textContent = s.mat;
-          matSelect.appendChild(opt);
-        }
-        matSelect.value = s.mat || '';
-        matSelect.style.display = 'inline-block';
-      }
+      renderMatsOptions();
     }
 
     function renderSessionNote() {
@@ -1310,6 +1363,62 @@
       }
       showStatus(mat ? `Matte gespeichert: ${mat}` : 'Matte entfernt.');
       loadOverview(true);
+    });
+
+    document.getElementById('att-mats-manage-btn').addEventListener('click', () => {
+      matsEditorOpen = !matsEditorOpen;
+      if (matsEditorOpen) {
+        draftMats = [...configuredMats];
+      }
+      renderMatsEditor();
+    });
+
+    document.getElementById('mats-add-btn').addEventListener('click', () => {
+      const inp = document.getElementById('mats-new-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!draftMats.includes(val)) draftMats.push(val);
+      inp.value = '';
+      renderMatsEditor();
+    });
+
+    document.getElementById('mats-new-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('mats-add-btn').click();
+      }
+    });
+
+    document.getElementById('mats-cancel-btn').addEventListener('click', () => {
+      matsEditorOpen = false;
+      renderMatsEditor();
+    });
+
+    document.getElementById('mats-save-btn').addEventListener('click', async () => {
+      const pendingNew = document.getElementById('mats-new-input').value.trim();
+      const rawList = [...draftMats, ...(pendingNew ? [pendingNew] : [])]
+        .map((s) => String(s || '').trim())
+        .filter(Boolean);
+      const uniqueMats = [...new Set(rawList)].slice(0, 20);
+      const saveBtn = document.getElementById('mats-save-btn');
+      saveBtn.disabled = true;
+      const r = await window.TBTAuth.apiFetch('/api/admin/mats', {
+        method: 'POST',
+        body: JSON.stringify({ mats: uniqueMats }),
+      });
+      saveBtn.disabled = false;
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showStatus(d.error || 'Matten konnten nicht gespeichert werden.', 'error');
+        return;
+      }
+      const d = await r.json().catch(() => ({}));
+      configuredMats = Array.isArray(d.mats) ? d.mats : uniqueMats;
+      document.getElementById('mats-new-input').value = '';
+      matsEditorOpen = false;
+      renderMatsEditor();
+      renderMatsOptions();
+      showStatus(configuredMats.length ? `Matten gespeichert (${configuredMats.length}).` : 'Matten-Auswahl geleert.');
     });
 
     document.getElementById('session-note-toggle').addEventListener('click', () => {
@@ -2227,6 +2336,11 @@
         } else if (!isOwner && (activeAdminTab === 'payments' || activeAdminTab === 'design')) {
           setAdminTab('checkin');
         }
+      }
+
+      if (Array.isArray(data.mats)) {
+        configuredMats = data.mats;
+        renderMatsOptions();
       }
 
       const typeSelect = document.getElementById('ns-type');
