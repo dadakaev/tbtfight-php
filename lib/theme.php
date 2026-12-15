@@ -263,6 +263,7 @@ function tbt_build_theme_style_tag(array $theme): string
     $muted = tbt_mix_hex($text, $bg, 0.34);
     $accentHover = $isDarkAccent ? tbt_mix_hex($accent, '#FFFFFF', 0.14) : tbt_mix_hex($accent, '#000000', 0.16);
     $accentText = $isDarkAccent ? '#F8F8F6' : '#111111';
+    $accentDot = $isDarkAccent ? '#FFFFFF' : '#B91C2B';
     $chromeText = $isDarkChrome ? '#F2F2EE' : '#141413';
     $chromeMuted = $isDarkChrome ? '#B8B8B2' : '#4A4A46';
     $surfaceEven = tbt_mix_hex($surfaceAlt, $surface, 0.45);
@@ -432,6 +433,8 @@ html, body {
   border: 1px solid {$borderStrong} !important;
 }
 .spotlight {
+  --spotlight-bg: {$chrome};
+  --spotlight-label-dot: {$accentDot};
   background: {$chrome} !important;
   color: {$chromeText} !important;
 }
