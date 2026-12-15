@@ -6,28 +6,29 @@
   <title>Trainer-Panel &amp; Mitglieder | TBT Fight Club</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/vintage.css" />
 </head>
-<body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/">
-        <span class="brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="64" height="64" rx="14" fill="#111214" stroke="#D91E2A" stroke-width="2.5" />
-            <path d="M16 18H48L44 43L32 51L20 43L16 18Z" fill="#1B1D22" stroke="#FAF9F7" stroke-width="2" />
-            <text x="32" y="38" text-anchor="middle" fill="#FAF9F7" font-family="Barlow Condensed, Arial, sans-serif" font-weight="900" font-size="18">TBT</text>
+<body class="admin-page">
+  <header class="site-header site-header--belt">
+    <div class="container header-inner header-belt-grid">
+      <div class="header-left">
+        <a class="icon-btn login-list-btn" href="/" aria-label="Startseite" title="Startseite">★</a>
+        <a class="btn btn-ghost btn-sm hide-mobile admin-nav-ticket" href="/dashboard">Mein Kabinett</a>
+      </div>
+
+      <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
+        <svg class="spartan-logo-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
+            <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
+            <text x="70" y="51" text-anchor="middle" fill="#1E1E1E" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
+            <text x="70" y="116" text-anchor="middle" fill="currentColor" font-family="Oswald, sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">FIGHT CLUB</text>
           </svg>
-        </span>
-        <span class="brand-copy">
-          <strong>TBT FIGHT CLUB</strong>
-          <span>Owner &amp; Trainer · Mitglieder &amp; QR</span>
-        </span>
       </a>
+
       <div class="header-actions">
-        <a class="btn btn-ghost btn-sm hide-mobile" href="/dashboard">Mein Kabinett</a>
-        <button class="btn btn-ghost btn-sm" type="button" id="logout-btn">Abmelden</button>
+        <button class="login-back-ticket" type="button" id="logout-btn">Abmelden</button>
       </div>
     </div>
   </header>

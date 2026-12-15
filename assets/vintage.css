@@ -1013,3 +1013,181 @@ h1, h2, h3, h4, .section-head h2 {
 }
 .login-submit-btn::before { left: 16px; }
 .login-submit-btn::after { right: 16px; }
+
+/* === /ADMIN & /DASHBOARD VINTAGE BOXING POSTER THEME === */
+.admin-page main {
+  position: relative;
+  padding: 36px 0 60px !important;
+}
+.admin-page main::before {
+  content: '';
+  position: fixed;
+  inset: 70px 8px 8px 8px;
+  border: 2px solid #24201C;
+  outline: 1px solid var(--accent-red);
+  outline-offset: -5px;
+  pointer-events: none;
+  z-index: 0;
+}
+.admin-page main .container {
+  position: relative;
+  z-index: 2;
+}
+.admin-nav-ticket {
+  border: 1.5px solid #8C7A5B !important;
+  background: rgba(30, 30, 30, 0.85) !important;
+  color: var(--text-light) !important;
+  border-radius: 3px !important;
+  padding: 6px 12px !important;
+  font-size: 0.78rem !important;
+}
+
+.admin-page .page-title {
+  font-family: 'Oswald', 'Roboto Slab', sans-serif !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: var(--text-primary) !important;
+  text-align: center;
+}
+.admin-page .page-title::before,
+.admin-page .page-title::after {
+  content: ' ★ ';
+  color: var(--accent-red);
+  font-size: 0.8em;
+}
+.admin-page .section-head .section-sub {
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Dashboard Kraft/Parchment Cards */
+.admin-page .card {
+  background: var(--bg-card-soft) !important;
+  border: 2px solid var(--text-primary) !important;
+  outline: 1.5px solid #8C7A5B;
+  outline-offset: -6px;
+  border-radius: 4px !important;
+  box-shadow: 0 6px 16px rgba(36, 32, 28, 0.14) !important;
+  padding: 22px 18px !important;
+}
+.admin-page .card-accent-gold {
+  border-top: 5px solid #8C6A22 !important;
+}
+.admin-page .card-accent-red {
+  border-top: 5px solid var(--accent-red) !important;
+}
+.admin-page .card h3 {
+  font-family: 'Oswald', 'Roboto Slab', sans-serif !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-primary) !important;
+}
+
+/* Vintage Rectangular Stamp Badges */
+.admin-page .pill {
+  border-radius: 2px !important;
+  font-family: 'Oswald', sans-serif !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  font-weight: 700 !important;
+  font-size: 0.72rem !important;
+  padding: 3px 8px !important;
+  border: 1.5px solid currentColor !important;
+  background: rgba(232, 222, 200, 0.8) !important;
+}
+.admin-page .pill-red {
+  color: var(--accent-red) !important;
+  background: rgba(166, 38, 30, 0.09) !important;
+}
+.admin-page .pill-gold {
+  color: #6B5118 !important;
+  background: rgba(140, 106, 34, 0.12) !important;
+}
+
+/* Inputs & Selects across /admin */
+.admin-page input:not([type="checkbox"]),
+.admin-page select,
+.admin-page textarea {
+  border-radius: 2px !important;
+  border: 1.5px solid #5C4F3C !important;
+  background: #F3ECE0 !important;
+  color: var(--text-primary) !important;
+}
+.admin-page input:focus,
+.admin-page select:focus {
+  border-color: var(--accent-red) !important;
+}
+.admin-page label {
+  font-family: 'Oswald', sans-serif !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-primary) !important;
+  font-weight: 600;
+}
+
+/* Distressed Vintage Red Primary Buttons */
+.admin-page .btn-red {
+  border-radius: 3px !important;
+  background: var(--accent-red) !important;
+  color: var(--text-light) !important;
+  border: 2px solid #6E1812 !important;
+  outline: 1px solid rgba(232, 222, 200, 0.42);
+  outline-offset: -4px;
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+/* Fighter Record Cards (Member rows on mobile) */
+@media (max-width: 760px) {
+  .admin-page main::before {
+    inset: 64px 4px 4px 4px;
+  }
+  .admin-page .members-responsive-table tr {
+    background: #F3ECE0 !important;
+    border: 1.5px solid var(--text-primary) !important;
+    outline: 1px solid #8C7A5B;
+    outline-offset: -4px;
+    border-radius: 3px !important;
+    padding: 14px 12px !important;
+    box-shadow: 0 3px 8px rgba(36, 32, 28, 0.12);
+  }
+  .admin-page .members-responsive-table td {
+    border-bottom: 1px dotted rgba(92, 79, 60, 0.45) !important;
+    padding: 6px 0 !important;
+  }
+  .admin-page .members-responsive-table td[data-label="Name"] {
+    font-family: 'Roboto Slab', serif;
+    color: var(--text-primary);
+    border-bottom: 2px solid var(--text-primary) !important;
+  }
+  .admin-page .members-responsive-table td[data-label="Aktion"] {
+    border-bottom: none !important;
+    gap: 6px !important;
+  }
+  .admin-page .members-responsive-table td[data-label="Aktion"] .btn {
+    border-radius: 3px !important;
+    border: 1.5px solid #5C4F3C !important;
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    font-family: 'Oswald', sans-serif !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.05em;
+  }
+  .admin-page .grid-2 {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+  }
+  .admin-page .card {
+    min-height: 0 !important;
+  }
+}
+
+/* Clean compact session selector card */
+.admin-page #qr-card,
+.admin-page .qr-box {
+  min-height: 0 !important;
+}
