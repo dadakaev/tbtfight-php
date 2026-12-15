@@ -430,11 +430,18 @@
 
           <div class="admin-form-grid">
             <div>
-              <label class="small muted" for="blog-cover">Titelbild-URL (optional)</label>
-              <input id="blog-cover" type="text" placeholder="/assets/images/hero-gym.jpg" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              <label class="small muted" for="blog-cover">Titelbild (hochladen oder URL)</label>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+                <input id="blog-cover" type="text" placeholder="/assets/images/hero-gym.jpg" style="flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+                <input id="blog-cover-file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                <button type="button" class="btn btn-ghost btn-sm" id="blog-cover-upload-btn" style="flex-shrink:0;min-height:42px;">Foto hochladen</button>
+              </div>
+              <div id="blog-cover-preview" style="display:none;margin-top:8px;max-width:220px;aspect-ratio:16/10;border-radius:4px;overflow:hidden;border:1.5px solid var(--border-strong);background:#141416;">
+                <img id="blog-cover-preview-img" src="" alt="Titelbild-Vorschau" style="width:100%;height:100%;object-fit:cover;display:block;" />
+              </div>
             </div>
             <div>
-              <label class="small muted" for="blog-cover-preset">Oder Motiv auswählen</label>
+              <label class="small muted" for="blog-cover-preset">Oder Standard-Motiv wählen</label>
               <select id="blog-cover-preset" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
                 <option value="">-- Kein vorgegebenes Motiv --</option>
                 <option value="/assets/images/hero-gym.jpg">Trainingshalle (Hero)</option>
@@ -2147,6 +2154,20 @@
       if (type === 'ok') setTimeout(() => { box.style.display = 'none'; }, 4000);
     }
 
+    function syncBlogCoverPreview(rawUrl) {
+      const box = document.getElementById('blog-cover-preview');
+      const img = document.getElementById('blog-cover-preview-img');
+      if (!box || !img) return;
+      const clean = String(rawUrl || '').trim();
+      if (!clean) {
+        box.style.display = 'none';
+        img.src = '';
+        return;
+      }
+      img.src = (clean.startsWith('http') || clean.startsWith('/')) ? clean : '/' + clean;
+      box.style.display = 'block';
+    }
+
     function resetBlogEditor() {
       document.getElementById('blog-edit-id').value = '';
       document.getElementById('blog-title').value = '';
@@ -2155,6 +2176,7 @@
       document.getElementById('blog-tags').value = '';
       document.getElementById('blog-cover').value = '';
       document.getElementById('blog-cover-preset').value = '';
+      syncBlogCoverPreview('');
       document.getElementById('blog-excerpt').value = '';
       document.getElementById('blog-body').value = '';
       document.getElementById('blog-published').checked = true;
@@ -2176,6 +2198,7 @@
       document.getElementById('blog-tags').value = Array.isArray(post.tags) ? post.tags.join(', ') : '';
       document.getElementById('blog-cover').value = post.cover_image_url || '';
       document.getElementById('blog-cover-preset').value = '';
+      syncBlogCoverPreview(post.cover_image_url || '');
       document.getElementById('blog-excerpt').value = post.excerpt || '';
       document.getElementById('blog-body').value = post.body || '';
       document.getElementById('blog-published').checked = Boolean(post.published);
@@ -2196,9 +2219,49 @@
       slugTouchedManually = true;
     });
 
+    document.getElementById('blog-cover').addEventListener('input', (e) => {
+      syncBlogCoverPreview(e.target.value);
+    });
+
     document.getElementById('blog-cover-preset').addEventListener('change', (e) => {
       if (e.target.value) {
         document.getElementById('blog-cover').value = e.target.value;
+        syncBlogCoverPreview(e.target.value);
+      }
+    });
+
+    document.getElementById('blog-cover-upload-btn').addEventListener('click', () => {
+      document.getElementById('blog-cover-file').click();
+    });
+
+    document.getElementById('blog-cover-file').addEventListener('change', async (e) => {
+      const input = e.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const btn = document.getElementById('blog-cover-upload-btn');
+      btn.disabled = true;
+      btn.textContent = 'Lädt hoch...';
+      try {
+        const payload = await fileToOptimizedUploadPayload(file);
+        payload.folder = 'blog';
+        const r = await window.TBTAuth.apiFetch('/api/admin/upload', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.url) {
+          throw new Error(d.error || 'Foto-Upload fehlgeschlagen.');
+        }
+        document.getElementById('blog-cover').value = d.url;
+        document.getElementById('blog-cover-preset').value = '';
+        syncBlogCoverPreview(d.url);
+        showBlogStatus('Titelbild hochgeladen. Bitte Artikel noch speichern.');
+      } catch (err) {
+        showBlogStatus(err.message || 'Foto-Upload fehlgeschlagen.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Foto hochladen';
+        input.value = '';
       }
     });
 
