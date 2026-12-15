@@ -93,14 +93,55 @@ window.TBTAuth = (function () {
     window.location.href = '/login';
   }
 
+
+  let refreshPromise = null;
+  async function refreshSession() {
+    const s = getSession();
+    if (!s || !s.refresh_token) return null;
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
+      try {
+        const cfg = await getConfig();
+        const r = await fetch(`${cfg.supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: s.refresh_token }),
+        });
+        if (!r.ok) {
+          setSession(null);
+          return null;
+        }
+        const data = await r.json().catch(() => null);
+        if (!data || !data.access_token) {
+          setSession(null);
+          return null;
+        }
+        setSession(data);
+        return data;
+      } catch {
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+    return refreshPromise;
+  }
+
   async function apiFetch(url, options = {}) {
-    const token = getAccessToken();
-    const headers = {
+    let token = getAccessToken();
+    const makeHeaders = (t) => ({
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(t ? { Authorization: `Bearer ${t}` } : {}),
       ...(options.headers || {}),
-    };
-    const r = await fetch(url, { ...options, headers });
+    });
+    let r = await fetch(url, { ...options, headers: makeHeaders(token) });
+    if (r.status === 401 && getSession()?.refresh_token) {
+      const refreshed = await refreshSession();
+      if (refreshed && refreshed.access_token) {
+        token = refreshed.access_token;
+        r = await fetch(url, { ...options, headers: makeHeaders(token) });
+      }
+    }
     if (r.status === 401) {
       setSession(null);
     }
@@ -122,5 +163,5 @@ window.TBTAuth = (function () {
     }
   }
 
-  return { getConfig, getSession, setSession, getAccessToken, signIn, signUp, claimInviteCode, signOut, apiFetch, fmtDateTime };
+  return { getConfig, getSession, setSession, getAccessToken, refreshSession, signIn, signUp, claimInviteCode, signOut, apiFetch, fmtDateTime };
 })();

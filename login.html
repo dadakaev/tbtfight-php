@@ -186,5 +186,29 @@
       }
     });
   </script>
+<script>
+  (async function autoRedirectIfLoggedIn() {
+    if (!window.TBTAuth) return;
+    const s = window.TBTAuth.getSession();
+    if (!s || !s.access_token) return;
+    try {
+      const meRes = await window.TBTAuth.apiFetch('/api/me');
+      if (!meRes.ok) return;
+      const me = await meRes.json().catch(() => ({}));
+      const role = me.profile?.role;
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get('next');
+      if (next && next.startsWith('/') && !next.startsWith('//')) {
+        window.location.replace(next);
+        return;
+      }
+      if (['owner', 'coach', 'trainer', 'developer'].includes(role)) {
+        window.location.replace('/admin');
+      } else if (role) {
+        window.location.replace('/dashboard');
+      }
+    } catch {}
+  })();
+  </script>
 </body>
 </html>
