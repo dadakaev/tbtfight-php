@@ -1886,11 +1886,7 @@ textarea:focus-visible {
 }
 
 .admin-page .admin-tabs {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  border-bottom: 2px solid #5C4F3C;
+  display: none !important;
 }
 
 .admin-page .admin-tab-btn {
@@ -1957,10 +1953,7 @@ textarea:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .admin-page .admin-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-bottom: none;
-    gap: 6px;
+    display: none !important;
   }
   .admin-page .admin-tab-btn {
     justify-content: center;

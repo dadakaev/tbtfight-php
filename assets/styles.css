@@ -1802,6 +1802,9 @@ body.tourn-page {
 body.admin-page {
   padding-bottom: 98px;
 }
+.admin-page .admin-tabs {
+  display: none !important;
+}
 .kab-dock {
   position: fixed;
   left: 50%;
