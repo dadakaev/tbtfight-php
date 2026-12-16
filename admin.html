@@ -3335,6 +3335,16 @@
       const goldSignal = (t.preset === 'mono-light' || t.preset === 'mono-dark')
         ? t.text
         : (isDarkBg ? '#D4B05A' : '#6B5118');
+      const redTextSignal = isDarkBg
+        ? (t.preset === 'mono-dark' ? '#FCA5A5' : (relLumJs(t.accent) < 0.28 ? mixHexJs(t.accent, '#FFFFFF', 0.52) : t.accent))
+        : (relLumJs(t.accent) > 0.35 ? '#A6261E' : t.accent);
+      const greenSignal = isDarkBg ? '#6EE7B7' : '#0F5C29';
+      const blueSignal = isDarkBg ? '#93C5FD' : '#1D4ED8';
+      const darkBtnBg = isDarkBg ? '#F4F4F5' : '#1E1E1E';
+      const darkBtnText = isDarkBg ? '#111111' : '#FFFFFF';
+      const darkBtnHover = isDarkBg ? '#FFFFFF' : '#2E2E2C';
+      const badgeActiveBg = accentText;
+      const badgeActiveColor = isDarkAccent ? t.accent : '#111111';
 
       styleEl.textContent = `
         :root {
@@ -3344,7 +3354,7 @@
           --text-primary: ${t.text}; --text-muted: ${muted}; --border-ink: ${t.border};
           --bg: ${t.bg}; --surface: ${t.surfaceAlt}; --surface-2: ${t.surface};
           --text: ${t.text}; --muted: ${muted}; --border: ${t.border}; --border-strong: ${borderStrong};
-          --red: ${t.accent}; --red-hover: ${accentHover}; --red-text: ${t.accent};
+          --red: ${t.accent}; --red-hover: ${accentHover}; --red-text: ${redTextSignal};
           --gold: ${goldSignal}; --gold-light: ${goldSignal};
         }
         html, body { background-color: ${t.bg} !important; background-image: ${isDarkBg ? 'none' : 'radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.28), transparent 60%)'} !important; color: ${t.text} !important; }
@@ -3357,6 +3367,8 @@
         .admin-page .card-accent-red { border-top-color: ${t.accent} !important; }
         .admin-page .card-accent-gold { border-top-color: ${goldSignal} !important; }
         .btn-red, .admin-page .btn-red, .site-header a.btn-red { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
+        .btn-dark, .btn-gold, .admin-page .btn-gold { background: ${darkBtnBg} !important; color: ${darkBtnText} !important; border: 2px solid ${borderStrong} !important; }
+        .btn-dark:hover, .btn-gold:hover, .admin-page .btn-gold:hover { background: ${darkBtnHover} !important; color: ${darkBtnText} !important; }
         .btn-ghost { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
         .admin-page .admin-kpi-tile, .admin-page .members-view-toggle, .admin-page .members-filters-drawer, .admin-page .checklist-session-bar,
         .admin-page .blog-editor-toolbar button, .admin-page .att-pts-btn, .admin-page .att-score, .admin-page .theme-preset-card, .admin-page .theme-color-field,
@@ -3364,8 +3376,11 @@
         .admin-page input:not([type="checkbox"]):not([type="color"]), .admin-page select, .admin-page textarea {
           background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important;
         }
+        .admin-page input::placeholder, .admin-page textarea::placeholder { color: ${muted} !important; opacity: 1 !important; }
         .admin-page .admin-tab-btn { background: ${t.surface} !important; color: ${t.text} !important; border-color: ${t.border} !important; }
         .admin-page .admin-tab-btn.is-active, .admin-page .members-view-btn.is-active { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
+        .admin-page .admin-tab-badge { background: ${darkBtnBg} !important; color: ${darkBtnText} !important; }
+        .admin-page .admin-tab-btn.is-active .admin-tab-badge { background: ${badgeActiveBg} !important; color: ${badgeActiveColor} !important; }
         .admin-page .members-view-btn { color: ${t.text} !important; border-right-color: ${t.border} !important; }
         .admin-page .mcl-list, .admin-page .mcl-row, .admin-page .schedule-wrap.is-excel-mode, .admin-page .schedule-wrap.is-excel-mode .members-responsive-table td {
           background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${t.border} !important;
@@ -3377,8 +3392,27 @@
         .admin-page .mcl-check-btn { background: ${t.surfaceAlt} !important; border-color: ${borderStrong} !important; color: ${t.text} !important; }
         .admin-page .mcl-check-btn.is-checked, .admin-page .mcl-open-tag { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
         .admin-page .pill { background: ${t.surfaceAlt} !important; border-color: ${borderStrong} !important; color: ${t.text} !important; }
-        .admin-page .pill-red { color: ${t.accent} !important; border-color: ${t.accent} !important; }
+        .admin-page .pill-red { color: ${redTextSignal} !important; border-color: ${redTextSignal} !important; }
         .admin-page .pill-gold { color: ${goldSignal} !important; border-color: ${goldSignal} !important; }
+        .admin-page .pill-green { color: ${greenSignal} !important; border-color: ${greenSignal} !important; }
+        .att-status-btn, .tourn-gear-btn, .tourn-pick-btn, .tourn-corner-box, .tourn-podium-card, .tourn-pin-btn {
+          background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important;
+        }
+        .att-status-btn.is-confirm, .tourn-gear-btn.is-ok { color: ${greenSignal} !important; border-color: ${greenSignal} !important; }
+        .att-status-btn.is-confirm.is-active { background: ${greenSignal} !important; color: #111111 !important; border-color: ${greenSignal} !important; }
+        .att-status-btn.is-reject, .tourn-gear-btn.is-warn { color: ${redTextSignal} !important; border-color: ${redTextSignal} !important; }
+        .att-status-btn.is-reject.is-active { background: #B91C2B !important; color: #FFFFFF !important; border-color: #B91C2B !important; }
+        .tourn-corner-box.is-red { border-left-color: ${redTextSignal} !important; }
+        .tourn-corner-box.is-blue { border-left-color: ${blueSignal} !important; }
+        .tourn-corner-tag.is-red { color: ${redTextSignal} !important; }
+        .tourn-corner-tag.is-blue { color: ${blueSignal} !important; }
+        .tourn-pick-btn.is-selected { border-color: ${redTextSignal} !important; color: ${redTextSignal} !important; }
+        .tourn-pick-btn.is-selected-blue { border-color: ${blueSignal} !important; color: ${blueSignal} !important; }
+        .tourn-pick-btn.is-selected-gold, .tourn-pin-btn.is-pinned { border-color: ${goldSignal} !important; color: ${goldSignal} !important; }
+        .flat-list-row.att-row-pending { border-left-color: ${redTextSignal} !important; background: ${surfaceHover} !important; }
+        .inline-status { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
+        .inline-status.is-error { color: ${redTextSignal} !important; border-color: ${redTextSignal} !important; }
+        .inline-status.is-ok { color: ${greenSignal} !important; border-color: ${greenSignal} !important; }
         ${t.preset === 'mono-dark' ? '.btn-red, .admin-page .btn-red, .site-header a.btn-red { background: #B91C2B !important; color: #FFFFFF !important; border-color: #841D17 !important; }' : ''}
       `;
     }

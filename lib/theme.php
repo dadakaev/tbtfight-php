@@ -278,6 +278,13 @@ function tbt_build_theme_style_tag(array $theme): string
     $progPriceColor = ($isDarkBg && tbt_relative_luminance($accent) < 0.22)
         ? tbt_mix_hex($accent, '#FFFFFF', 0.48)
         : $accent;
+    $redTextSignal = $isDarkBg
+        ? ($preset === 'mono-dark' ? '#FCA5A5' : (tbt_relative_luminance($accent) < 0.28 ? tbt_mix_hex($accent, '#FFFFFF', 0.52) : $accent))
+        : (tbt_relative_luminance($accent) > 0.35 ? '#A6261E' : $accent);
+    $greenSignal = $isDarkBg ? '#6EE7B7' : '#0F5C29';
+    $blueSignal = $isDarkBg ? '#93C5FD' : '#1D4ED8';
+    $badgeActiveBg = $accentText;
+    $badgeActiveColor = $isDarkAccent ? $accent : '#111111';
     $heroAccent = ($preset === 'mono-light' || $preset === 'mono-dark')
         ? '#FFFFFF'
         : ($isDarkAccent ? tbt_mix_hex($accent, '#FFFFFF', 0.28) : $accent);
@@ -345,7 +352,7 @@ function tbt_build_theme_style_tag(array $theme): string
   --border-strong: {$borderStrong};
   --red: {$accent};
   --red-hover: {$accentHover};
-  --red-text: {$accent};
+  --red-text: {$redTextSignal};
   --gold: {$goldSignal};
   --gold-light: {$goldSignal};
 }
@@ -659,14 +666,92 @@ html, body {
 .pill-red,
 .admin-page .pill-red {
   background: {$surfaceAlt} !important;
-  color: {$progPriceColor} !important;
-  border-color: {$progPriceColor} !important;
+  color: {$redTextSignal} !important;
+  border-color: {$redTextSignal} !important;
 }
 .pill-gold,
 .admin-page .pill-gold {
   background: {$surfaceAlt} !important;
   color: {$goldSignal} !important;
   border-color: {$goldSignal} !important;
+}
+.pill-green,
+.admin-page .pill-green {
+  background: {$surfaceAlt} !important;
+  color: {$greenSignal} !important;
+  border-color: {$greenSignal} !important;
+}
+.admin-page .admin-tab-badge {
+  background: {$darkBtnBg} !important;
+  color: {$darkBtnText} !important;
+}
+.admin-page .admin-tab-btn.is-active .admin-tab-badge {
+  background: {$badgeActiveBg} !important;
+  color: {$badgeActiveColor} !important;
+}
+.att-status-btn,
+.tourn-gear-btn,
+.tourn-pick-btn,
+.tourn-corner-box,
+.tourn-podium-card,
+.tourn-pin-btn {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.att-status-btn.is-confirm,
+.tourn-gear-btn.is-ok {
+  color: {$greenSignal} !important;
+  border-color: {$greenSignal} !important;
+}
+.att-status-btn.is-confirm.is-active {
+  background: {$greenSignal} !important;
+  color: #111111 !important;
+  border-color: {$greenSignal} !important;
+}
+.att-status-btn.is-reject,
+.tourn-gear-btn.is-warn {
+  color: {$redTextSignal} !important;
+  border-color: {$redTextSignal} !important;
+}
+.att-status-btn.is-reject.is-active {
+  background: #B91C2B !important;
+  color: #FFFFFF !important;
+  border-color: #B91C2B !important;
+}
+.tourn-corner-box.is-red { border-left-color: {$redTextSignal} !important; }
+.tourn-corner-box.is-blue { border-left-color: {$blueSignal} !important; }
+.tourn-corner-tag.is-red { color: {$redTextSignal} !important; }
+.tourn-corner-tag.is-blue { color: {$blueSignal} !important; }
+.tourn-pick-btn.is-selected {
+  border-color: {$redTextSignal} !important;
+  color: {$redTextSignal} !important;
+}
+.tourn-pick-btn.is-selected-blue {
+  border-color: {$blueSignal} !important;
+  color: {$blueSignal} !important;
+}
+.tourn-pick-btn.is-selected-gold,
+.tourn-pin-btn.is-pinned {
+  border-color: {$goldSignal} !important;
+  color: {$goldSignal} !important;
+}
+.flat-list-row.att-row-pending {
+  border-left-color: {$redTextSignal} !important;
+  background: {$surfaceHover} !important;
+}
+.inline-status {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.inline-status.is-error {
+  color: {$redTextSignal} !important;
+  border-color: {$redTextSignal} !important;
+}
+.inline-status.is-ok {
+  color: {$greenSignal} !important;
+  border-color: {$greenSignal} !important;
 }{$monoNoirCss}{$grayscaleCss}
 </style>";
 }
