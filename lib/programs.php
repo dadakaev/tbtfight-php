@@ -192,8 +192,21 @@ function tbt_save_active_programs(array $programs): bool
  */
 function tbt_render_programs_html(array $programs): string
 {
+    $illusMap = [
+        'kids' => '/assets/images/illus-kids-bjj.jpg',
+        'teens' => '/assets/images/illus-teens-bjj.jpg',
+        'adults' => '/assets/images/illus-adults-bjj.jpg',
+    ];
+    $illusFallback = [
+        '/assets/images/illus-kids-bjj.jpg',
+        '/assets/images/illus-teens-bjj.jpg',
+        '/assets/images/illus-adults-bjj.jpg',
+    ];
+
     $cards = '';
-    foreach ($programs as $prog) {
+    foreach ($programs as $idx => $prog) {
+        $id = strtolower((string) ($prog['id'] ?? ''));
+        $illusSrc = $illusMap[$id] ?? $illusFallback[$idx % count($illusFallback)];
         $title = htmlspecialchars($prog['title'], ENT_QUOTES, 'UTF-8');
         $desc = htmlspecialchars($prog['description'], ENT_QUOTES, 'UTF-8');
         $sched = htmlspecialchars($prog['schedule'], ENT_QUOTES, 'UTF-8');
@@ -202,13 +215,14 @@ function tbt_render_programs_html(array $programs): string
         $alt = htmlspecialchars($prog['title'] . ' beim TBT Fight Club', ENT_QUOTES, 'UTF-8');
 
         $cards .= <<<HTML
-          <article class="prog-card">
+          <article class="prog-card" data-prog-idx="{$idx}">
             <div class="prog-card-media">
               <img src="{$img}" alt="{$alt}" width="800" height="600" loading="lazy" />
             </div>
             <div class="prog-card-body">
               <h3>{$title}</h3>
               <p>{$desc}</p>
+              <img class="prog-card-illus" src="{$illusSrc}" alt="" aria-hidden="true" width="320" height="320" loading="lazy" />
               <div class="prog-meta">
                 <span class="muted">{$sched}</span>
                 <strong>{$price}</strong>

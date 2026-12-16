@@ -285,7 +285,25 @@ HTML;
     if (!empty($lead['achievements']) && is_array($lead['achievements'])) {
         $items = '';
         foreach ($lead['achievements'] as $ach) {
-            $items .= '<li>' . htmlspecialchars((string) $ach, ENT_QUOTES, 'UTF-8') . '</li>';
+            $rawAch = trim((string) $ach);
+            $mainPart = $rawAch;
+            $subPart = '';
+            if (preg_match('/^(.+?)\s*\(([^)]+)\)\s*$/u', $rawAch, $m) === 1) {
+                $mainPart = trim($m[1]);
+                $subPart = str_replace(', u. a. ', ' · ', trim($m[2]));
+            } elseif (preg_match('/^(.+?)\s+im\s+(.+)$/iu', $rawAch, $m) === 1) {
+                $mainPart = trim($m[1]);
+                $subPart = trim($m[2]);
+            } elseif (preg_match('/^Zertifizierter\s+(.+?)-Trainer$/iu', $rawAch, $m) === 1) {
+                $mainPart = 'Zertifizierter Trainer';
+                $subPart = str_replace('-', '', trim($m[1]));
+            }
+            $mainEsc = htmlspecialchars($mainPart, ENT_QUOTES, 'UTF-8');
+            $subEsc = htmlspecialchars($subPart, ENT_QUOTES, 'UTF-8');
+            $items .= '<li><span class="ach-raw">' . htmlspecialchars($rawAch, ENT_QUOTES, 'UTF-8') . '</span>'
+                . '<span class="ach-card-copy"><strong>' . $mainEsc . '</strong>'
+                . ($subEsc !== '' ? '<small>' . $subEsc . '</small>' : '')
+                . '</span></li>';
         }
         $leadAchHtml = "\n          <ul class=\"spotlight-achievements\" aria-label=\"Errungenschaften\">{$items}</ul>";
     }
@@ -388,10 +406,16 @@ HTML;
     return <<<HTML
 <div class="container spotlight-grid">
 {$visualHtml}
-        <div>
+        <div class="spotlight-copy">
           <span class="spotlight-label">{$leadRole}</span>
           <h2>{$leadName}</h2>
-          <p>{$leadBio}</p>{$leadAchHtml}{$leadCtaHtml}
+          <div class="mob-trainer-chips" aria-hidden="true">
+            <span>Persönliche Leitung</span>
+            <span>Klare Struktur</span>
+            <span>Sportliches Vorbild</span>
+          </div>
+          <p class="mob-trainer-intro">Dein Ansprechpartner für Einstieg, Training &amp; Ausrüstung:</p>
+          <p class="spotlight-bio">{$leadBio}</p>{$leadAchHtml}{$leadCtaHtml}
         </div>
       </div>{$teamHtml}
 HTML;

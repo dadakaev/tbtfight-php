@@ -131,6 +131,32 @@
             </div>
           </div>
         </div>
+
+        <div class="mob-news-card" aria-label="Club News">
+          <div class="mob-news-head">News</div>
+          <div class="mob-news-body">
+            <div class="mob-news-logo" aria-hidden="true">
+              <svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg">
+                <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
+                <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
+                <text x="70" y="51" text-anchor="middle" fill="#141416" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
+                <text x="70" y="116" text-anchor="middle" fill="currentColor" font-family="Oswald, sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">FIGHT CLUB</text>
+              </svg>
+            </div>
+            <div class="mob-news-content">
+              <div class="mob-news-badges">
+                <span class="mob-badge-red">NEWS</span>
+                <span class="mob-badge-light">LIVE</span>
+              </div>
+              <h2>Turnier. Ergebnisse. Live-Ranking.</h2>
+              <p>Das nächste TBT Fight Club Turnier am <strong>19.12.26</strong> — Melde dich jetzt an, sichere deinen Platz und verfolge alle Live-Ergebnisse &amp; Rankings direkt im Club.</p>
+              <div class="mob-news-actions">
+                <a class="mob-news-btn-red" href="/turnier/anmeldung">🎟 Jetzt anmelden →</a>
+                <a class="mob-news-btn-dark" href="/turnier">🏆 Live-Ergebnisse &amp; Ranking</a>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -235,13 +261,50 @@
       </div>
     </section>
 
-    <!-- Schedule -->
+        <!-- Schedule -->
     <section class="section" id="plan">
       <div class="container">
         <div class="section-head">
           <h2 data-i18n="sched.title">Trainingsplan</h2>
           <p class="section-sub">Montag bis Freitag in der Hasnerstraße 76, 1160 Wien.</p>
         </div>
+
+        <div class="mob-plan-modern">
+          <div class="mob-plan-hero">
+            <img class="mob-plan-bg-illus" src="assets/images/illus-nogi-hero.jpg" alt="" aria-hidden="true" loading="lazy" />
+            <div class="mob-plan-display">
+              <h2>EINFACH.<br />VERLÄSSLICH.<br />MO–FR.</h2>
+              <p class="mob-plan-sub1">ES WIRD NUR GRAPPLING &amp; BJJ TRAINIERT</p>
+              <p class="mob-plan-sub2">KINDERTRAINING</p>
+              <span class="mob-plan-loc"><span aria-hidden="true">📍</span> Hasnerstraße 76, 1160 Wien</span>
+            </div>
+          </div>
+          <div class="mob-plan-cards">
+            <article class="mob-plan-card is-kids">
+              <div class="mob-plan-card-copy">
+                <span class="mob-plan-tag">KINDER (4–13 JAHRE)</span>
+                <strong class="mob-plan-time">18:00 UHR</strong>
+                <div class="mob-plan-foot">
+                  <span class="mob-plan-days">MONTAG – FREITAG</span>
+                  <span class="mob-plan-chip">Einstieg jederzeit</span>
+                </div>
+              </div>
+              <img class="mob-plan-card-illus" src="assets/images/illus-kids-bjj.jpg" alt="" aria-hidden="true" width="240" height="240" loading="lazy" />
+            </article>
+            <article class="mob-plan-card is-adults">
+              <div class="mob-plan-card-copy">
+                <span class="mob-plan-tag">JUGEND &amp; ERWACHSENE (14+)</span>
+                <strong class="mob-plan-time">19:00 UHR</strong>
+                <div class="mob-plan-foot">
+                  <span class="mob-plan-days">MONTAG – FREITAG</span>
+                  <span class="mob-plan-chip">Anfänger &amp; Fortgeschrittene</span>
+                </div>
+              </div>
+              <img class="mob-plan-card-illus" src="assets/images/illus-adults-bjj.jpg" alt="" aria-hidden="true" width="240" height="240" loading="lazy" />
+            </article>
+          </div>
+        </div>
+
         <div class="matchup-board">
           <div class="matchup-top">
             <span class="matchup-stars" aria-hidden="true">★★</span>
@@ -316,6 +379,7 @@
       <div class="container">
         <div class="section-head shop-head">
           <div>
+            <span class="mob-shop-eyebrow"><span class="live-dot" aria-hidden="true"></span> SHOP · GEAR</span>
             <h2 data-i18n="shop.title">Team-Shop</h2>
             <p class="section-sub" data-i18n="shop.sub">Größe wählen, in den Warenkorb legen und unkompliziert per WhatsApp bestellen.</p>
           </div>
@@ -391,6 +455,7 @@
       <div class="footer-bottom">
         <span>© 2026 TBT Fight Club Wien</span>
         <span>Barzahlung oder Überweisung / Karte im Club</span>
+        <button type="button" class="mob-style-switch-btn" id="tbt-mob-toggle-btn" aria-label="Mobile Ansicht umschalten">Old School Ansicht</button>
       </div>
     </div>
   </footer>
@@ -432,6 +497,24 @@
       window.TBTBlog.hydrateHeroSlider('hero-main-slider');
       window.TBTBlog.hydrateHomeTeaser('journal-feed');
     }
+    (function () {
+      const btn = document.getElementById('tbt-mob-toggle-btn');
+      if (!btn) return;
+      function syncLabel() {
+        const isOld = document.body.classList.contains('tbt-mobile-oldschool');
+        btn.textContent = isOld ? 'Modernes Mobile-Design' : 'Old School Design';
+      }
+      btn.addEventListener('click', () => {
+        const nextOld = !document.body.classList.contains('tbt-mobile-oldschool');
+        const cls = nextOld ? 'tbt-mobile-oldschool' : 'tbt-mobile-modern';
+        try { localStorage.setItem('tbt_mobile_style', nextOld ? 'old-school' : 'modern'); } catch {}
+        document.body.classList.remove('tbt-mobile-modern', 'tbt-mobile-oldschool');
+        document.body.classList.add(cls);
+        syncLabel();
+      });
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncLabel);
+      else syncLabel();
+    })();
   </script>
 </body>
 </html>

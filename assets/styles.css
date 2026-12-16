@@ -1781,3 +1781,19 @@ body.tourn-page {
 .tourn-page .tourn-rank-table td.name-col {
   min-width: 96px;
 }
+
+/* Mobile-modern-only helpers hidden on Desktop & Old School by default */
+.mob-news-card,
+.mob-plan-modern,
+.mob-shop-eyebrow,
+.mob-trainer-chips,
+.mob-trainer-intro,
+.ach-card-copy,
+.prog-card-illus,
+.journal-side-media,
+.journal-side-more {
+  display: none;
+}
+.mob-style-switch-btn {
+  display: none;
+}

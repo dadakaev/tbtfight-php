@@ -321,14 +321,20 @@ window.TBTBlog = (function () {
             </div>
           </a>
           <div class="journal-side">
-            ${rest.length ? rest.map((p) => `
+            ${rest.length ? rest.map((p, idx) => `
               <a class="journal-side-item" href="/blog/${encodeURIComponent(p.slug)}">
-                <div class="blog-meta-line">
-                  <span class="blog-cat-stamp">${esc(p.category)}</span>
-                  <span>${Number(p.reading_time_min || 4)} Min.</span>
+                <div class="journal-side-copy">
+                  <div class="blog-meta-line">
+                    <span class="blog-cat-stamp">${esc(p.category)}</span>
+                    <span>${Number(p.reading_time_min || 4)} Min.</span>
+                  </div>
+                  <h3>${esc(p.title)}</h3>
+                  <p>${esc(p.excerpt)}</p>
+                  <span class="journal-read-more journal-side-more">Artikel lesen</span>
                 </div>
-                <h3>${esc(p.title)}</h3>
-                <p>${esc(p.excerpt)}</p>
+                <div class="journal-side-media">
+                  <img src="${esc(coverFor(p, idx + 1))}" alt="${esc(p.title)}" width="400" height="300" loading="lazy" />
+                </div>
               </a>
             `).join('') : `
               <div class="journal-side-promo">

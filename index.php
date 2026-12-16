@@ -126,9 +126,21 @@ function serve_html(string $filename): never
     $html = str_replace('{{TBT_CURRENT_URL}}', $currentUrl, $html);
 
     try {
-        $themeTag = tbt_build_theme_style_tag(tbt_get_active_theme());
-        if ($themeTag !== '' && str_contains($html, '</head>')) {
-            $html = str_replace('</head>', $themeTag . "\n</head>", $html);
+        $activeTheme = tbt_get_active_theme();
+        $themeTag = tbt_build_theme_style_tag($activeTheme);
+        $mobClass = tbt_mobile_style_class($activeTheme);
+        $mobInitScript = <<<HTML
+<script>(function(){try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;document.addEventListener('DOMContentLoaded',function(){if(!document.body)return;document.body.classList.remove('tbt-mobile-modern','tbt-mobile-oldschool');document.body.classList.add(cls);});}catch(e){}})();</script>
+HTML;
+        if (str_contains($html, '</head>')) {
+            $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . $mobInitScript . "\n</head>";
+            $html = str_replace('</head>', $inject, $html);
+        }
+        $html = preg_replace('/<body\b([^>]*)>/i', '<body$1 data-server-mob="' . $mobClass . '">', $html, 1) ?? $html;
+        if (preg_match('/<body\b[^>]*class="([^"]*)"/i', $html) === 1) {
+            $html = preg_replace('/(<body\b[^>]*class=")([^"]*)"/i', '$1$2 ' . $mobClass . '"', $html, 1) ?? $html;
+        } else {
+            $html = preg_replace('/<body\b/i', '<body class="' . $mobClass . '"', $html, 1) ?? $html;
         }
     } catch (\Throwable) {
         // Keep serving page even if theme lookup fails

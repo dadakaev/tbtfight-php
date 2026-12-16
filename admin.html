@@ -845,6 +845,19 @@
             <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">Startseite öffnen</a>
           </div>
 
+          <div style="margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <strong style="font-size:0.95rem;">Mobile-Design (nur Smartphone)</strong>
+                <p class="small muted" style="margin:2px 0 0;">Desktop bleibt unverändert. Du kannst jederzeit zwischen dem neuen Mobile-Design und dem bisherigen „Old School“ umschalten.</p>
+              </div>
+              <div class="members-view-toggle" role="group" aria-label="Mobile Design wählen">
+                <button type="button" class="members-view-btn is-active" data-mob-style-btn="modern">Modern (Neu)</button>
+                <button type="button" class="members-view-btn" data-mob-style-btn="old-school">Old School</button>
+              </div>
+            </div>
+          </div>
+
           <div class="theme-preset-grid" id="theme-preset-grid" style="margin-top:10px;"></div>
 
           <div class="theme-color-grid" style="margin-top:12px;">
@@ -3246,6 +3259,7 @@
     let themePresetsCache = [];
     let currentThemeDraft = {
       preset: 'vintage',
+      mobileStyle: 'modern',
       bg: '#E8DEC8',
       surface: '#DFD3BC',
       surfaceAlt: '#F3ECE0',
@@ -3430,9 +3444,20 @@
       document.querySelectorAll('.theme-preset-card').forEach((card) => {
         card.classList.toggle('is-selected', card.dataset.presetId === currentThemeDraft.preset);
       });
+      const mobMode = currentThemeDraft.mobileStyle === 'old-school' ? 'old-school' : 'modern';
+      document.querySelectorAll('[data-mob-style-btn]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.mobStyleBtn === mobMode);
+      });
       updateContrastIndicator(currentThemeDraft);
       applyThemeLivePreview(currentThemeDraft);
     }
+
+    document.querySelectorAll('[data-mob-style-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentThemeDraft.mobileStyle = btn.dataset.mobStyleBtn === 'old-school' ? 'old-school' : 'modern';
+        syncThemeFormInputs();
+      });
+    });
 
     function renderThemePresets() {
       const grid = document.getElementById('theme-preset-grid');
@@ -3455,6 +3480,7 @@
           if (!p) return;
           currentThemeDraft = {
             preset: p.id,
+            mobileStyle: currentThemeDraft.mobileStyle || 'modern',
             bg: p.bg,
             surface: p.surface,
             surfaceAlt: p.surfaceAlt,
@@ -3488,6 +3514,7 @@
       if (d.theme) {
         currentThemeDraft = {
           preset: d.theme.preset || 'vintage',
+          mobileStyle: d.theme.mobileStyle === 'old-school' ? 'old-school' : 'modern',
           bg: d.theme.bg || '#E8DEC8',
           surface: d.theme.surface || '#DFD3BC',
           surfaceAlt: d.theme.surfaceAlt || '#F3ECE0',

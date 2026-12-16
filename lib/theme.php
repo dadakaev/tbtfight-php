@@ -126,7 +126,12 @@ function tbt_resolve_theme(mixed $raw): array
     $presets = tbt_theme_presets();
     $base = $presets['vintage'];
 
+    $mobileStyle = is_array($raw) && strtolower(trim((string) ($raw['mobileStyle'] ?? 'modern'))) === 'old-school'
+        ? 'old-school'
+        : 'modern';
+
     if (!is_array($raw) || empty($raw['preset'])) {
+        $base['mobileStyle'] = $mobileStyle;
         return $base;
     }
 
@@ -134,6 +139,7 @@ function tbt_resolve_theme(mixed $raw): array
     if ($presetId !== 'custom' && isset($presets[$presetId])) {
         $base = $presets[$presetId];
     } elseif ($presetId !== 'custom') {
+        $base['mobileStyle'] = $mobileStyle;
         return $base;
     } else {
         $base['id'] = 'custom';
@@ -163,6 +169,7 @@ function tbt_resolve_theme(mixed $raw): array
 
     return [
         'preset' => $isPresetUnchanged ? $presetId : ($presetId === 'vintage' ? 'custom' : $presetId),
+        'mobileStyle' => $mobileStyle,
         'bg' => $bg,
         'surface' => $surface,
         'surfaceAlt' => $surfaceAlt,
@@ -173,6 +180,13 @@ function tbt_resolve_theme(mixed $raw): array
         'grayscalePhotos' => $grayscalePhotos,
         'customized' => !$isPresetUnchanged,
     ];
+}
+
+function tbt_mobile_style_class(array $theme): string
+{
+    return (($theme['mobileStyle'] ?? 'modern') === 'old-school')
+        ? 'tbt-mobile-oldschool'
+        : 'tbt-mobile-modern';
 }
 
 function tbt_theme_cache_path(): string
@@ -817,6 +831,116 @@ html, body {
   background: #B91C2B !important;
   color: #FFFFFF !important;
   border-color: #991623 !important;
-}{$monoNoirCss}{$grayscaleCss}
+}
+@media (max-width: 768px) {
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) {
+    background-color: {$bg} !important;
+    background-image: none !important;
+    color: {$text} !important;
+    --mob-bg: {$bg};
+    --mob-surface: {$surface};
+    --mob-surface-alt: {$surfaceAlt};
+    --mob-text: {$text};
+    --mob-muted: {$muted};
+    --mob-border: {$borderStrong};
+    --mob-chrome: {$chrome};
+    --mob-chrome-text: {$chromeText};
+  }
+}
+{$monoNoirCss}{$grayscaleCss}
+@media (max-width: 768px) {
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .site-header--belt {
+    background: {$chrome} !important;
+    border-top: none !important;
+    border-bottom: 1px solid {$borderStrong} !important;
+    box-shadow: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .header-belt-buckle {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .menu-toggle {
+    background: transparent !important;
+    border: none !important;
+    color: {$chromeText} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .icon-btn,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .cart-btn {
+    background: {$surface} !important;
+    border: 1px solid {$borderStrong} !important;
+    border-radius: 10px !important;
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-label {
+    background: {$surface} !important;
+    border: 1px solid {$borderStrong} !important;
+    border-radius: 10px !important;
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-label::before {
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-photo-card {
+    border: 1px solid {$borderStrong} !important;
+    border-radius: 16px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer.spotlight {
+    background: transparent !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-grid {
+    background: {$surface} !important;
+    border-color: {$borderStrong} !important;
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-label {
+    background: {$surfaceAlt} !important;
+    border: 1px solid {$borderStrong} !important;
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .hero-cta .btn-red {
+    background: #B91C2B !important;
+    color: #FFFFFF !important;
+    border-color: #991623 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .hero-cta .btn-outline-white {
+    background: {$surfaceAlt} !important;
+    border-color: {$borderStrong} !important;
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .blog-cat-stamp {
+    background: {$surfaceAlt} !important;
+    color: {$muted} !important;
+    border-color: {$borderStrong} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise.section-surface,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #probetraining.section-surface {
+    background: transparent !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card.featured,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #probetraining .container,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-card,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-card {
+    background: {$surface} !important;
+    border-color: {$borderStrong} !important;
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card.featured .price-big,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card.featured .check-list li {
+    color: {$text} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card.featured .small,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card.featured .muted,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card.featured .price-big span {
+    color: {$muted} !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card .btn {
+    background: #B91C2B !important;
+    color: #FFFFFF !important;
+    border-color: #991623 !important;
+  }
+}
 </style>";
 }
