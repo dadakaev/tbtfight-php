@@ -78,7 +78,7 @@
       <div class="admin-tabs" role="tablist" aria-label="Arbeitsbereiche">
         <button type="button" class="admin-tab-btn is-active" role="tab" id="tab-btn-members" aria-selected="true" aria-controls="tab-panel-members" data-tab="members">Mitglieder</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-checkin" aria-selected="false" aria-controls="tab-panel-checkin" data-tab="checkin">Check-In &amp; QR</button>
-        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-turnier" aria-selected="false" aria-controls="tab-panel-turnier" data-tab="turnier">Turnier</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-turnier" aria-selected="false" aria-controls="tab-panel-turnier" data-tab="turnier">Turnier <span class="admin-tab-badge" id="tab-badge-tourn-pending" style="display:none;">0</span></button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-payments" aria-selected="false" aria-controls="tab-panel-payments" data-tab="payments" style="display:none;">Zahlungen <span class="admin-tab-badge" id="tab-badge-awaiting" style="display:none;">0</span></button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-blog" aria-selected="false" aria-controls="tab-panel-blog" data-tab="blog">Blog</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-trainers" aria-selected="false" aria-controls="tab-panel-trainers" data-tab="trainers">Trainer</button>
@@ -384,22 +384,42 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <a class="btn btn-gold btn-sm" href="/turnier" target="_blank" rel="noopener">Live-Seite /turnier ↗</a>
-              <button type="button" class="btn btn-ghost btn-sm" id="tourn-qr-toggle">Saal-QR</button>
+              <button type="button" class="btn btn-red btn-sm" id="tourn-qr-toggle">QR-Codes (Anmeldung &amp; Live)</button>
               <button type="button" class="btn btn-ghost btn-sm" id="tourn-new-toggle">+ Turnier</button>
               <button type="button" class="btn btn-ghost btn-sm" id="tourn-refresh-btn">Aktualisieren</button>
             </div>
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="pill pill-red" id="tourn-kpi-pending" style="display:none;">0 neue Anfragen</span>
             <span class="pill pill-gold" id="tourn-kpi-entries">0 Starter</span>
             <span class="pill pill-green" id="tourn-kpi-weighed">0 eingewogen</span>
             <span class="pill pill-red" id="tourn-kpi-matches">0 / 0 Kämpfe</span>
           </div>
 
-          <div id="tourn-qr-box" style="display:none;padding-top:12px;border-top:1px solid var(--border);text-align:center;">
-            <p class="small muted" style="margin-bottom:8px;">QR-Code für Kämpfer, Eltern &amp; Zuschauer im Saal (führt direkt ohne Login zu <strong>/turnier</strong>):</p>
-            <div style="background:#fff;padding:12px;border-radius:14px;display:inline-flex;">
-              <img id="tourn-qr-img" alt="QR Code Live-Turnier" width="220" height="220" />
+          <div id="tourn-qr-box" style="display:none;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="grid-2" style="gap:16px;">
+              <div style="text-align:center;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);">
+                <span class="pill pill-red">1. QR-Code: Anmeldung</span>
+                <p class="small muted" style="margin:6px 0 10px;">Teilnehmer scannen, füllen Formular aus &amp; senden ab → landet hier als Anfrage:</p>
+                <div style="background:#fff;padding:12px;border-radius:14px;display:inline-flex;">
+                  <img id="tourn-reg-qr-img" alt="QR Code Turnier-Anmeldung" width="210" height="210" />
+                </div>
+                <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+                  <a class="btn btn-ghost btn-sm" href="/turnier/anmeldung" target="_blank" rel="noopener">Formular öffnen ↗</a>
+                  <button type="button" class="btn btn-ghost btn-sm" id="tourn-reg-copy-btn">Link kopieren</button>
+                </div>
+              </div>
+              <div style="text-align:center;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);">
+                <span class="pill pill-gold">2. QR-Code: Live-Ranking</span>
+                <p class="small muted" style="margin:6px 0 10px;">Kämpfer, Eltern &amp; Zuschauer sehen Kämpfe, Punkte &amp; Ranking live auf:</p>
+                <div style="background:#fff;padding:12px;border-radius:14px;display:inline-flex;">
+                  <img id="tourn-qr-img" alt="QR Code Live-Turnier" width="210" height="210" />
+                </div>
+                <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+                  <a class="btn btn-ghost btn-sm" href="/turnier" target="_blank" rel="noopener">/turnier öffnen ↗</a>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -421,7 +441,7 @@
 
           <div class="members-view-toggle" role="tablist" aria-label="Turnier Bereiche" style="margin-top:4px;">
             <button type="button" class="members-view-btn is-active" role="tab" id="tourn-sub-btn-matches" aria-selected="true" data-tourn-sub="matches">Kämpfe &amp; Live</button>
-            <button type="button" class="members-view-btn" role="tab" id="tourn-sub-btn-entries" aria-selected="false" data-tourn-sub="entries">Teilnehmer &amp; Waage</button>
+            <button type="button" class="members-view-btn" role="tab" id="tourn-sub-btn-entries" aria-selected="false" data-tourn-sub="entries">Teilnehmer &amp; Waage <span class="admin-tab-badge" id="tourn-sub-badge-pending" style="display:none;">0</span></button>
             <button type="button" class="members-view-btn" role="tab" id="tourn-sub-btn-divisions" aria-selected="false" data-tourn-sub="divisions">Klassen &amp; Ranking</button>
           </div>
         </div>
@@ -474,6 +494,16 @@
 
         <!-- SUBPANEL 2: TEILNEHMER & WAAGE -->
         <div id="tourn-subpanel-entries" style="display:none;gap:14px;">
+          <div class="card card-accent-red" id="tourn-pending-card" data-no-collapse="1" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <h3>Neue Anmeldungen / Заявки (<span id="tourn-pending-title-count">0</span>)</h3>
+                <p class="small muted">Über den QR-Code eingereicht. Mit <strong>✓ Annehmen</strong> wird der Teilnehmer offiziell ins Turnier aufgenommen.</p>
+              </div>
+            </div>
+            <div id="tourn-pending-list" class="flat-list" style="margin-top:8px;"></div>
+          </div>
+
           <div class="card card-accent-gold" id="tourn-add-entry-card" data-no-collapse="1">
             <h3>Teilnehmer eintragen (Mitglied oder Gast)</h3>
             <p class="small muted">Voranmeldungen von Instagram, TikTok, WhatsApp oder spontane Walk-ins direkt erfassen.</p>
@@ -4113,6 +4143,13 @@
       const stSel = document.getElementById('tourn-status-select');
       if (stSel && t.status) stSel.value = t.status;
       const sum = tournBoard.summary || {};
+      const pendCnt = Number(sum.pendingCount || 0);
+      const tabBadge = document.getElementById('tab-badge-tourn-pending');
+      const subBadge = document.getElementById('tourn-sub-badge-pending');
+      const kpiPend = document.getElementById('tourn-kpi-pending');
+      if (tabBadge) { tabBadge.textContent = String(pendCnt); tabBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
+      if (subBadge) { subBadge.textContent = String(pendCnt); subBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
+      if (kpiPend) { kpiPend.textContent = `${pendCnt} neue Anfrage${pendCnt === 1 ? '' : 'n'}`; kpiPend.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
       document.getElementById('tourn-kpi-entries').textContent = `${sum.entriesCount || 0} Starter`;
       document.getElementById('tourn-kpi-weighed').textContent = `${sum.checkedInCount || 0} eingewogen`;
       document.getElementById('tourn-kpi-matches').textContent = `${sum.matchesCompleted || 0} / ${sum.matchesTotal || 0} Kämpfe`;
@@ -4120,6 +4157,7 @@
       renderTournamentSelectors();
       renderTournamentLiveCard();
       renderTournamentQueue();
+      renderTournamentPending();
       renderTournamentEntries();
       renderTournamentDivisionsAndRankings();
     }
@@ -4127,7 +4165,7 @@
     function renderTournamentSelectors() {
       if (!tournBoard) return;
       const divs = tournBoard.divisions || [];
-      const entries = (tournBoard.entries || []).filter((e) => !['denied', 'no_show'].includes(e.status));
+      const entries = (tournBoard.entries || []).filter((e) => !['pending', 'denied', 'no_show'].includes(e.status));
 
       const teMember = document.getElementById('te-member');
       if (teMember) {
@@ -4402,6 +4440,54 @@
       }
     }
 
+    function renderTournamentPending() {
+      const card = document.getElementById('tourn-pending-card');
+      const listEl = document.getElementById('tourn-pending-list');
+      const cntEl = document.getElementById('tourn-pending-title-count');
+      if (!card || !listEl || !tournBoard) return;
+
+      const pending = (tournBoard.entries || []).filter((e) => e.status === 'pending');
+      if (!pending.length) {
+        card.style.display = 'none';
+        listEl.innerHTML = '';
+        return;
+      }
+      card.style.display = 'flex';
+      if (cntEl) cntEl.textContent = String(pending.length);
+
+      listEl.innerHTML = pending.map((e) => {
+        const isMma = e.discipline === 'mma_sparring';
+        return `
+          <div class="flat-list-row att-row-pending">
+            <div style="min-width:0;flex:1 1 240px;">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <strong>${esc(e.name)}</strong>
+                <span class="pill pill-red">Neue Anfrage</span>
+                <span class="pill pill-gold">${esc(fmtDiscLabel(e.discipline))}</span>
+              </div>
+              <div class="small muted" style="margin-top:2px;">
+                ${esc(e.club)}${e.age_group ? ` · ${esc(e.age_group)}` : ''}${e.weight_category ? ` · ${esc(e.weight_category)}` : ''} · ${e.experience_level === 'advanced' ? 'Fortgeschritten' : 'Anfänger'}
+                ${e.guest_contact ? ` · Kontakt: <strong>${esc(e.guest_contact)}</strong>` : ''}
+                ${isMma ? ` · Kopfschutz: ${e.has_headgear ? 'Ja' : 'Nein'}, Schienbein: ${e.has_shinguards ? 'Ja' : 'Nein'}` : ''}
+                ${e.notes ? ` · Notiz: ${esc(e.notes)}` : ''}
+              </div>
+            </div>
+            <div class="att-controls">
+              <button type="button" class="btn btn-gold btn-sm" data-tp-approve="${esc(e.id)}">✓ Annehmen</button>
+              <button type="button" class="att-status-btn is-reject" data-tp-deny="${esc(e.id)}" aria-label="${esc(e.name)} ablehnen">✕ Ablehnen</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-tp-approve]').forEach((b) => {
+        b.addEventListener('click', () => patchTournamentEntry(b.dataset.tpApprove, { status: 'approved' }));
+      });
+      listEl.querySelectorAll('[data-tp-deny]').forEach((b) => {
+        b.addEventListener('click', () => patchTournamentEntry(b.dataset.tpDeny, { status: 'denied' }));
+      });
+    }
+
     function renderTournamentEntries() {
       const listEl = document.getElementById('tourn-entries-list');
       if (!listEl || !tournBoard) return;
@@ -4410,6 +4496,7 @@
       const divs = tournBoard.divisions || [];
 
       const rows = (tournBoard.entries || []).filter((e) => {
+        if (e.status === 'pending' || e.status === 'denied') return false;
         if (discF !== 'all' && e.discipline !== discF) return false;
         if (q && !(e.name || '').toLowerCase().includes(q) && !(e.club || '').toLowerCase().includes(q)) return false;
         return true;
@@ -4670,8 +4757,19 @@
       const show = box.style.display === 'none';
       box.style.display = show ? 'block' : 'none';
       if (show) {
-        const url = `${window.location.origin}/turnier`;
-        document.getElementById('tourn-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}`;
+        const regUrl = `${window.location.origin}/turnier/anmeldung`;
+        const liveUrl = `${window.location.origin}/turnier`;
+        document.getElementById('tourn-reg-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(regUrl)}`;
+        document.getElementById('tourn-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(liveUrl)}`;
+      }
+    });
+    document.getElementById('tourn-reg-copy-btn').addEventListener('click', async () => {
+      const regUrl = `${window.location.origin}/turnier/anmeldung`;
+      try {
+        await navigator.clipboard.writeText(regUrl);
+        showStatus(`Anmelde-Link kopiert: ${regUrl}`);
+      } catch {
+        showStatus(regUrl);
       }
     });
     document.getElementById('tourn-new-toggle').addEventListener('click', () => {

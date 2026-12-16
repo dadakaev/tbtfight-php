@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="de" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Turnier-Anmeldung | TBT Fight Club Wien</title>
+  <meta name="description" content="Online-Anmeldung per QR-Code für das TBT Fight Club Turnier (Grappling &amp; MMA-Sparring)." />
+  <meta name="theme-color" content="#1E1E1E" />
+  <link rel="icon" type="image/png" href="/assets/images/tbt-logo.png" />
+  <link rel="apple-touch-icon" href="/assets/images/tbt-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/vintage.css" />
+</head>
+<body class="admin-page">
+  <header class="site-header site-header--belt">
+    <div class="container header-inner header-belt-grid">
+      <div class="header-left">
+        <a class="btn btn-ghost btn-sm" href="/turnier" id="hdr-back-btn">← Live-Turnier</a>
+      </div>
+
+      <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
+        <svg class="spartan-logo-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
+          <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
+          <text x="70" y="51" text-anchor="middle" fill="#1E1E1E" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
+          <text x="70" y="116" text-anchor="middle" fill="currentColor" font-family="Oswald, sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">FIGHT CLUB</text>
+        </svg>
+      </a>
+
+      <div class="header-actions">
+        <div class="members-view-toggle" role="group" aria-label="Sprache wählen">
+          <button type="button" class="members-view-btn is-active" data-form-lang="de">DE</button>
+          <button type="button" class="members-view-btn" data-form-lang="ru">RU</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="max-width:680px;display:grid;gap:16px;">
+      <div class="card card-accent-red" data-no-collapse="1">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="pill pill-red" id="reg-free-pill">0 € · Gratis</span>
+          <span class="small muted" id="reg-meta">19.12.2026 · 13:00 Abwaage · 14:00 Start</span>
+        </div>
+        <h1 class="page-title" id="reg-title" style="margin-top:6px;">Turnier-Anmeldung</h1>
+        <p class="small muted" id="reg-sub">Fülle das Formular aus. Nach Prüfung durch den Trainer wirst du in der Teilnehmerliste und im Live-Ranking freigeschaltet.</p>
+      </div>
+
+      <div class="card card-accent-gold" id="reg-form-card" data-no-collapse="1">
+        <form id="turnier-apply-form" style="display:grid;gap:12px;">
+          <div class="admin-form-grid">
+            <div>
+              <label class="small muted" for="ap-name" id="lbl-name">Vor- &amp; Nachname *</label>
+              <input id="ap-name" type="text" required minlength="2" maxlength="80" placeholder="z. B. Timur Musaev" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
+            </div>
+            <div>
+              <label class="small muted" for="ap-contact" id="lbl-contact">Telefon / WhatsApp / Instagram *</label>
+              <input id="ap-contact" type="text" required minlength="4" maxlength="120" placeholder="+43 676 … oder @insta" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
+            </div>
+            <div>
+              <label class="small muted" for="ap-club" id="lbl-club">Verein / Club (optional)</label>
+              <input id="ap-club" type="text" maxlength="80" placeholder="TBT Fight Club oder anderer Club" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
+            </div>
+            <div>
+              <label class="small muted" for="ap-age" id="lbl-age">Altersgruppe *</label>
+              <select id="ap-age" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;">
+                <option value="U14 (11–13 J.)">U14 (11–13 J.)</option>
+                <option value="U18 (14–17 J.)">U18 (14–17 J.)</option>
+                <option value="Erwachsene (18+)">Erwachsene (18+)</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="ap-weight" id="lbl-weight">Ungefähres Gewicht (kg)</label>
+              <input id="ap-weight" type="number" step="0.5" min="18" max="200" inputmode="decimal" placeholder="z. B. 64" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
+            </div>
+            <div>
+              <label class="small muted" for="ap-exp" id="lbl-exp">Erfahrung *</label>
+              <select id="ap-exp" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;">
+                <option value="beginner" id="opt-exp-beg">Anfänger</option>
+                <option value="advanced" id="opt-exp-adv">Fortgeschritten</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="small muted" for="ap-disc" id="lbl-disc">Disziplin wählen *</label>
+            <select id="ap-disc" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;">
+              <option value="grappling" id="opt-disc-g">Grappling</option>
+              <option value="mma_sparring" id="opt-disc-m">MMA-Sparring (für Jugendliche)</option>
+              <option value="both" id="opt-disc-b">Beides (Grappling + MMA-Sparring)</option>
+            </select>
+          </div>
+
+          <div id="ap-mma-gear-box" style="display:none;padding:12px;border-radius:10px;border:1px solid var(--red);background:rgba(255,59,48,0.06);">
+            <p class="small" style="font-weight:700;color:var(--red-text);margin:0 0 6px;" id="lbl-gear-warn">Pflicht für MMA-Sparring: Nur mit Kopfschutz und Schienbeinschutz!</p>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;">
+                <input type="checkbox" id="ap-headgear" style="width:18px;height:18px;" />
+                <span class="small" id="lbl-headgear">Ich habe einen Kopfschutz</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;">
+                <input type="checkbox" id="ap-shinguards" style="width:18px;height:18px;" />
+                <span class="small" id="lbl-shinguards">Ich habe Schienbeinschutz</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="small muted" for="ap-notes" id="lbl-notes">Notiz an den Trainer (optional)</label>
+            <input id="ap-notes" type="text" maxlength="300" placeholder="z. B. erstes Turnier, Besonderheiten" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
+          </div>
+
+          <div id="ap-error" class="inline-status is-error" role="alert" style="display:none;"></div>
+
+          <button type="submit" class="btn btn-red" id="ap-submit-btn" style="min-height:48px;">Anmeldung absenden</button>
+          <p class="small muted" id="lbl-weigh-hint" style="margin:0;">Offizielle Abwaage vor Ort ab 13:00 Uhr · Hasnerstraße 76, 1160 Wien.</p>
+        </form>
+      </div>
+
+      <div class="card card-accent-gold" id="reg-success-card" style="display:none;" data-no-collapse="1">
+        <span class="pill pill-gold" id="ok-status-pill">Wartet auf Bestätigung</span>
+        <h2 id="ok-title" style="margin-top:8px;">Anmeldung eingegangen!</h2>
+        <p id="ok-desc" class="muted"></p>
+        <div id="ok-summary" style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+          <a class="btn btn-red" href="/turnier" id="ok-live-btn">Zum Live-Turnier →</a>
+          <button type="button" class="btn btn-ghost" id="ok-another-btn">Weitere Person anmelden</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/assets/auth.js"></script>
+  <script>
+    const DICT = {
+      de: {
+        back: '← Live-Turnier',
+        free: '0 € · Gratis',
+        meta: '19.12.2026 · 13:00 Abwaage · 14:00 Start',
+        title: 'Turnier-Anmeldung',
+        sub: 'Fülle das Formular aus. Nach Annahme durch den Admin bist du offiziell dabei und im Live-Ranking sichtbar.',
+        lblName: 'Vor- & Nachname *',
+        phName: 'z. B. Timur Musaev',
+        lblContact: 'Telefon / WhatsApp / Instagram *',
+        phContact: '+43 676 … oder @insta',
+        lblClub: 'Verein / Club (optional)',
+        phClub: 'TBT Fight Club oder anderer Club',
+        lblAge: 'Altersgruppe *',
+        lblWeight: 'Ungefähres Gewicht (kg)',
+        lblExp: 'Erfahrung *',
+        expBeg: 'Anfänger',
+        expAdv: 'Fortgeschritten',
+        lblDisc: 'Disziplin wählen *',
+        discG: 'Grappling',
+        discM: 'MMA-Sparring (für Jugendliche)',
+        discB: 'Beides (Grappling + MMA-Sparring)',
+        gearWarn: 'Pflicht für MMA-Sparring: Nur mit Kopfschutz und Schienbeinschutz!',
+        headgear: 'Ich habe einen Kopfschutz',
+        shinguards: 'Ich habe Schienbeinschutz',
+        lblNotes: 'Notiz an den Trainer (optional)',
+        phNotes: 'z. B. erstes Turnier, Gewichtshinweis',
+        submit: 'Anmeldung absenden',
+        submitting: 'Wird gesendet…',
+        weighHint: 'Offizielle Abwaage vor Ort ab 13:00 Uhr · Hasnerstraße 76, 1160 Wien.',
+        okPill: 'Wartet auf Annahme durch Admin',
+        okTitle: 'Anmeldung eingegangen!',
+        okDesc: 'Deine Anfrage liegt jetzt beim Admin vor. Sobald sie angenommen wurde, erscheinst du in der Teilnehmerliste auf /turnier.',
+        okLive: 'Zum Live-Turnier →',
+        okAnother: 'Weitere Person anmelden',
+      },
+      ru: {
+        back: '← Таблица турнира',
+        free: '0 € · Бесплатно',
+        meta: '19.12.2026 · 13:00 Взвешивание · 14:00 Начало',
+        title: 'Запись на турнир',
+        sub: 'Заполни анкету и отправь. После подтверждения администратором ты появишься в списке участников и рейтинге.',
+        lblName: 'Имя и фамилия *',
+        phName: 'Например: Тимур Мусаев',
+        lblContact: 'Телефон / WhatsApp / Instagram *',
+        phContact: '+43 676 … или @insta',
+        lblClub: 'Клуб / команда (необязательно)',
+        phClub: 'TBT Fight Club или другой клуб',
+        lblAge: 'Возрастная группа *',
+        lblWeight: 'Примерный вес (кг)',
+        lblExp: 'Уровень подготовки *',
+        expBeg: 'Новичок',
+        expAdv: 'Опытный',
+        lblDisc: 'Выберите дисциплину *',
+        discG: 'Грэпплинг (Grappling)',
+        discM: 'MMA-спарринг (для подростков)',
+        discB: 'Обе (Грэпплинг + MMA-спарринг)',
+        gearWarn: 'Обязательно для MMA-спарринга: только в шлеме и с щитками на голень!',
+        headgear: 'У меня есть шлем',
+        shinguards: 'У меня есть щитки на голень',
+        lblNotes: 'Комментарий тренеру (необязательно)',
+        phNotes: 'Например: первый турнир',
+        submit: 'Отправить заявку',
+        submitting: 'Отправка…',
+        weighHint: 'Официальное взвешивание на месте в 13:00 · Hasnerstraße 76, 1160 Wien.',
+        okPill: 'Заявка отправлена · Ожидает подтверждения',
+        okTitle: 'Заявка принята к рассмотрению!',
+        okDesc: 'Администратор видит твою анкету в своём кабинете. После подтверждения ты сразу появишься в списке турнира.',
+        okLive: 'Открыть таблицу турнира →',
+        okAnother: 'Записать ещё участника',
+      },
+    };
+
+    let lang = 'de';
+    try {
+      const saved = localStorage.getItem('tbt_lang');
+      if (saved === 'ru' || saved === 'de') lang = saved;
+    } catch {}
+
+    function applyLang(nextLang) {
+      lang = nextLang === 'ru' ? 'ru' : 'de';
+      try { localStorage.setItem('tbt_lang', lang); } catch {}
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-form-lang]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.formLang === lang);
+      });
+      const t = DICT[lang];
+      document.getElementById('hdr-back-btn').textContent = t.back;
+      document.getElementById('reg-free-pill').textContent = t.free;
+      document.getElementById('reg-meta').textContent = t.meta;
+      document.getElementById('reg-title').textContent = t.title;
+      document.getElementById('reg-sub').textContent = t.sub;
+      document.getElementById('lbl-name').textContent = t.lblName;
+      document.getElementById('ap-name').placeholder = t.phName;
+      document.getElementById('lbl-contact').textContent = t.lblContact;
+      document.getElementById('ap-contact').placeholder = t.phContact;
+      document.getElementById('lbl-club').textContent = t.lblClub;
+      document.getElementById('ap-club').placeholder = t.phClub;
+      document.getElementById('lbl-age').textContent = t.lblAge;
+      document.getElementById('lbl-weight').textContent = t.lblWeight;
+      document.getElementById('lbl-exp').textContent = t.lblExp;
+      document.getElementById('opt-exp-beg').textContent = t.expBeg;
+      document.getElementById('opt-exp-adv').textContent = t.expAdv;
+      document.getElementById('lbl-disc').textContent = t.lblDisc;
+      document.getElementById('opt-disc-g').textContent = t.discG;
+      document.getElementById('opt-disc-m').textContent = t.discM;
+      document.getElementById('opt-disc-b').textContent = t.discB;
+      document.getElementById('lbl-gear-warn').textContent = t.gearWarn;
+      document.getElementById('lbl-headgear').textContent = t.headgear;
+      document.getElementById('lbl-shinguards').textContent = t.shinguards;
+      document.getElementById('lbl-notes').textContent = t.lblNotes;
+      document.getElementById('ap-notes').placeholder = t.phNotes;
+      document.getElementById('ap-submit-btn').textContent = t.submit;
+      document.getElementById('lbl-weigh-hint').textContent = t.weighHint;
+      document.getElementById('ok-status-pill').textContent = t.okPill;
+      document.getElementById('ok-title').textContent = t.okTitle;
+      document.getElementById('ok-desc').textContent = t.okDesc;
+      document.getElementById('ok-live-btn').textContent = t.okLive;
+      document.getElementById('ok-another-btn').textContent = t.okAnother;
+    }
+
+    document.querySelectorAll('[data-form-lang]').forEach((b) => {
+      b.addEventListener('click', () => applyLang(b.dataset.formLang));
+    });
+    applyLang(lang);
+
+    let activeTournamentSlug = 'tbt-turnier-2026-12-19';
+    async function initTournament() {
+      try {
+        const r = await fetch('/api/tournaments/live', { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.tournament) {
+            activeTournamentSlug = d.tournament.slug || d.tournament.id || activeTournamentSlug;
+            if (d.tournament.name) {
+              document.getElementById('reg-title').textContent = `${d.tournament.name} · ${DICT[lang].title}`;
+            }
+          }
+        }
+      } catch {}
+      // Prefill if member is already logged in
+      if (window.TBTAuth && window.TBTAuth.getAccessToken()) {
+        try {
+          const mr = await window.TBTAuth.apiFetch('/api/me');
+          if (mr.ok) {
+            const md = await mr.json();
+            if (md.profile) {
+              const nameInp = document.getElementById('ap-name');
+              const contInp = document.getElementById('ap-contact');
+              const clubInp = document.getElementById('ap-club');
+              if (!nameInp.value && md.profile.full_name) nameInp.value = md.profile.full_name;
+              if (!contInp.value && (md.profile.phone || md.profile.email)) contInp.value = md.profile.phone || md.profile.email;
+              if (!clubInp.value) clubInp.value = 'TBT Fight Club';
+            }
+          }
+        } catch {}
+      }
+    }
+
+    function updateGearVisibility() {
+      const val = document.getElementById('ap-disc').value;
+      document.getElementById('ap-mma-gear-box').style.display = (val === 'mma_sparring' || val === 'both') ? 'block' : 'none';
+    }
+    document.getElementById('ap-disc').addEventListener('change', updateGearVisibility);
+    updateGearVisibility();
+
+    document.getElementById('turnier-apply-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('ap-error');
+      const btn = document.getElementById('ap-submit-btn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = DICT[lang].submitting;
+
+      const wRaw = document.getElementById('ap-weight').value.trim();
+      const payload = {
+        full_name: document.getElementById('ap-name').value.trim(),
+        contact: document.getElementById('ap-contact').value.trim(),
+        club: document.getElementById('ap-club').value.trim() || null,
+        age_group: document.getElementById('ap-age').value,
+        weight_category: wRaw ? `~${wRaw} kg` : null,
+        experience_level: document.getElementById('ap-exp').value,
+        discipline: document.getElementById('ap-disc').value,
+        has_headgear: document.getElementById('ap-headgear').checked,
+        has_shinguards: document.getElementById('ap-shinguards').checked,
+        notes: document.getElementById('ap-notes').value.trim() || null,
+      };
+
+      const headers = { 'Content-Type': 'application/json' };
+      const token = window.TBTAuth && window.TBTAuth.getAccessToken ? window.TBTAuth.getAccessToken() : null;
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      try {
+        const r = await fetch(`/api/tournaments/${encodeURIComponent(activeTournamentSlug)}/apply`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        });
+        const d = await r.json().catch(() => ({}));
+        btn.disabled = false;
+        btn.textContent = DICT[lang].submit;
+        if (!r.ok) {
+          errEl.textContent = d.error || 'Fehler beim Senden.';
+          errEl.style.display = 'block';
+          return;
+        }
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const discText = payload.discipline === 'both'
+          ? 'Grappling + MMA-Sparring'
+          : (payload.discipline === 'mma_sparring' ? 'MMA-Sparring (Jugend)' : 'Grappling');
+        document.getElementById('ok-summary').innerHTML = `
+          <div><strong>${esc(payload.full_name)}</strong>${payload.club ? ` · ${esc(payload.club)}` : ''}</div>
+          <div class="small muted">${esc(discText)} · ${esc(payload.age_group)}${payload.weight_category ? ` · ${esc(payload.weight_category)}` : ''}</div>
+        `;
+        document.getElementById('reg-form-card').style.display = 'none';
+        document.getElementById('reg-success-card').style.display = 'flex';
+      } catch {
+        btn.disabled = false;
+        btn.textContent = DICT[lang].submit;
+        errEl.textContent = 'Netzwerkfehler. Bitte erneut versuchen.';
+        errEl.style.display = 'block';
+      }
+    });
+
+    document.getElementById('ok-another-btn').addEventListener('click', () => {
+      document.getElementById('turnier-apply-form').reset();
+      updateGearVisibility();
+      document.getElementById('reg-success-card').style.display = 'none';
+      document.getElementById('reg-form-card').style.display = 'flex';
+    });
+
+    initTournament();
+  </script>
+</body>
+</html>

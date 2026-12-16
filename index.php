@@ -2354,6 +2354,136 @@ function handle_api(string $method, string $pathname): never
         send_json(200, $board);
     }
 
+    // Public: QR self-registration application (submitted as status='pending' for admin approval)
+    if (preg_match('#^/api/tournaments/([a-zA-Z0-9_-]+)/apply$#', $pathname, $m) === 1 && $method === 'POST') {
+        $tournament = tbt_find_tournament($m[1], true);
+        if ($tournament === null) {
+            send_json(404, ['error' => 'Turnier nicht gefunden.']);
+        }
+        if (in_array((string) ($tournament['status'] ?? ''), ['completed', 'cancelled'], true)) {
+            send_json(400, ['error' => 'Anmeldung für dieses Turnier ist bereits geschlossen.']);
+        }
+        $tid = (string) $tournament['id'];
+        $body = read_json_body();
+
+        $fullName = tbt_clean_short_text((string) ($body['full_name'] ?? ''), 80);
+        $contact = tbt_clean_short_text((string) ($body['contact'] ?? ''), 120);
+        if ($fullName === null || strlen($fullName) < 2) {
+            send_json(400, ['error' => 'Bitte vollständigen Namen eingeben.']);
+        }
+        if ($contact === null || strlen($contact) < 4) {
+            send_json(400, ['error' => 'Bitte Telefonnummer / WhatsApp oder Instagram angeben.']);
+        }
+
+        $rawDisc = $body['discipline'] ?? 'grappling';
+        $disciplines = [];
+        if ($rawDisc === 'both') {
+            $disciplines = ['grappling', 'mma_sparring'];
+        } elseif (is_array($rawDisc)) {
+            foreach ($rawDisc as $dItem) {
+                if (in_array((string) $dItem, ['grappling', 'mma_sparring'], true) && !in_array((string) $dItem, $disciplines, true)) {
+                    $disciplines[] = (string) $dItem;
+                }
+            }
+        } elseif (in_array((string) $rawDisc, ['grappling', 'mma_sparring'], true)) {
+            $disciplines = [(string) $rawDisc];
+        }
+        if (empty($disciplines)) {
+            send_json(400, ['error' => 'Bitte mindestens eine Disziplin wählen.']);
+        }
+
+        $exp = in_array((string) ($body['experience_level'] ?? 'beginner'), ['beginner', 'advanced'], true)
+            ? (string) $body['experience_level']
+            : 'beginner';
+        $ageGroup = tbt_clean_short_text(isset($body['age_group']) ? (string) $body['age_group'] : null, 30);
+        $weightCat = tbt_clean_short_text(isset($body['weight_category']) ? (string) $body['weight_category'] : null, 30);
+        $club = tbt_clean_short_text(isset($body['club']) ? (string) $body['club'] : null, 80);
+        $notes = tbt_clean_short_text(isset($body['notes']) ? (string) $body['notes'] : null, 300);
+        $hasHeadgear = !empty($body['has_headgear']);
+        $hasShinguards = !empty($body['has_shinguards']);
+
+        // Optionally link logged-in member profile
+        $profileId = null;
+        $bearer = get_bearer_token();
+        if ($bearer !== '') {
+            $u = SupabaseClient::getUserFromToken($bearer);
+            if ($u !== null && !empty($u['id'])) {
+                $profileId = (string) $u['id'];
+            }
+        }
+
+        // Duplicate prevention for same tournament + discipline
+        $existingRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournament_registrations?tournament_id=eq.' . rawurlencode($tid) .
+            '&status=neq.denied&select=id,profile_id,guest_name,guest_contact,discipline'
+        );
+        $existing = ($existingRes['ok'] && is_array($existingRes['data'])) ? $existingRes['data'] : [];
+        $normName = function_exists('mb_strtolower') ? mb_strtolower($fullName, 'UTF-8') : strtolower($fullName);
+        $normContact = preg_replace('/\s+/', '', strtolower($contact)) ?? strtolower($contact);
+
+        $created = [];
+        $skipped = [];
+        foreach ($disciplines as $disc) {
+            $dup = false;
+            foreach ($existing as $ex) {
+                if ((string) ($ex['discipline'] ?? '') !== $disc) {
+                    continue;
+                }
+                if ($profileId !== null && (string) ($ex['profile_id'] ?? '') === $profileId) {
+                    $dup = true;
+                    break;
+                }
+                $exName = function_exists('mb_strtolower') ? mb_strtolower(trim((string) ($ex['guest_name'] ?? '')), 'UTF-8') : strtolower(trim((string) ($ex['guest_name'] ?? '')));
+                $exCont = preg_replace('/\s+/', '', strtolower(trim((string) ($ex['guest_contact'] ?? '')))) ?? '';
+                if ($exName === $normName && $exCont === $normContact) {
+                    $dup = true;
+                    break;
+                }
+            }
+            if ($dup) {
+                $skipped[] = $disc;
+                continue;
+            }
+
+            $payload = [
+                'tournament_id' => $tid,
+                'profile_id' => $profileId,
+                'discipline' => $disc,
+                'guest_name' => $profileId === null ? $fullName : null,
+                'guest_club' => $club,
+                'guest_contact' => $contact,
+                'source' => 'app',
+                'experience_level' => $exp,
+                'age_group' => $ageGroup,
+                'weight_category' => $weightCat,
+                'weighed_in' => false,
+                'has_headgear' => $hasHeadgear,
+                'has_shinguards' => $hasShinguards,
+                'notes' => $notes,
+                'status' => 'pending',
+            ];
+            $ins = SupabaseClient::request('POST', '/rest/v1/tournament_registrations', $payload, ['Prefer' => 'return=representation']);
+            if ($ins['ok'] && is_array($ins['data']) && !empty($ins['data'][0])) {
+                $created[] = $ins['data'][0];
+            }
+        }
+
+        if (empty($created) && !empty($skipped)) {
+            send_json(409, ['error' => 'Du bist für diese Disziplin(en) bereits angemeldet.']);
+        }
+        if (empty($created)) {
+            send_json(500, ['error' => 'Anmeldung konnte nicht gespeichert werden.']);
+        }
+
+        send_json(201, [
+            'ok' => true,
+            'status' => 'pending',
+            'registrations' => $created,
+            'skipped' => $skipped,
+        ]);
+    }
+
     // Member: own tournament entries, next fight & ranking summary for /dashboard
     if ($pathname === '/api/me/tournaments' && $method === 'GET') {
         $ctx = require_auth();
@@ -2397,6 +2527,29 @@ function handle_api(string $method, string $pathname): never
             $board['matches'],
             static fn(array $mt): bool => isset($myEntryIds[$mt['red_registration_id']]) || isset($myEntryIds[$mt['blue_registration_id']])
         ));
+        // Also fetch member's own pending registrations (not yet shown on public board)
+        $pendRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournament_registrations?tournament_id=eq.' . rawurlencode((string) $chosen['id']) .
+            '&profile_id=eq.' . rawurlencode($userId) . '&status=eq.pending'
+        );
+        if ($pendRes['ok'] && is_array($pendRes['data'])) {
+            foreach ($pendRes['data'] as $pr) {
+                if (!isset($myEntryIds[$pr['id']])) {
+                    $myEntries[] = [
+                        'id' => (string) $pr['id'],
+                        'discipline' => (string) ($pr['discipline'] ?? 'grappling'),
+                        'division_name' => null,
+                        'status' => 'pending',
+                        'wins' => 0,
+                        'draws' => 0,
+                        'losses' => 0,
+                        'points' => 0,
+                        'division_rank' => null,
+                    ];
+                }
+            }
+        }
         send_json(200, [
             'tournament' => $board['tournament'],
             'summary' => $board['summary'],
@@ -2984,6 +3137,7 @@ $pageRoutes = [
     '/admin/checkin' => 'admin.html',
     '/admin/mitglieder' => 'admin.html',
     '/turnier' => 'turnier.html',
+    '/turnier/anmeldung' => 'turnier-anmeldung.html',
 ];
 
 if (isset($pageRoutes[$pathname])) {

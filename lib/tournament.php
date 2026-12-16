@@ -136,7 +136,7 @@ function tbt_build_tournament_board(string $idOrSlug, bool $includePrivate = fal
             $club = $pid !== '' ? 'TBT Fight Club' : 'Gast';
         }
         $regStatus = (string) ($r['status'] ?? 'pending');
-        if (!$includePrivate && in_array($regStatus, ['denied', 'no_show'], true)) {
+        if (!$includePrivate && in_array($regStatus, ['pending', 'denied', 'no_show'], true)) {
             continue;
         }
         $divId = isset($r['division_id']) && $r['division_id'] !== null ? (string) $r['division_id'] : null;
@@ -153,6 +153,7 @@ function tbt_build_tournament_board(string $idOrSlug, bool $includePrivate = fal
             'division_name' => $divId !== null && isset($divMap[$divId]) ? (string) $divMap[$divId]['name'] : null,
             'experience_level' => (string) ($r['experience_level'] ?? 'beginner'),
             'age_group' => $r['age_group'] ?? null,
+            'weight_category' => $r['weight_category'] ?? null,
             'actual_weight_kg' => $r['actual_weight_kg'] !== null ? (float) $r['actual_weight_kg'] : null,
             'weighed_in' => (bool) ($r['weighed_in'] ?? false),
             'has_headgear' => (bool) ($r['has_headgear'] ?? false),
@@ -166,6 +167,7 @@ function tbt_build_tournament_board(string $idOrSlug, bool $includePrivate = fal
             $entry['phone'] = $prof['phone'] ?? null;
             $entry['notes'] = $r['notes'] ?? null;
             $entry['weighed_in_at'] = $r['weighed_in_at'] ?? null;
+            $entry['created_at'] = $r['created_at'] ?? null;
         }
 
         $stats[$rid] = [
@@ -333,7 +335,7 @@ function tbt_build_tournament_board(string $idOrSlug, bool $includePrivate = fal
         $did = (string) $d['id'];
         $divRows = array_values(array_filter(
             $enrichedEntries,
-            static fn(array $e): bool => $e['division_id'] === $did && !in_array($e['status'], ['denied', 'no_show'], true)
+            static fn(array $e): bool => $e['division_id'] === $did && !in_array($e['status'], ['pending', 'denied', 'no_show'], true)
         ));
         $divisionRankings[] = [
             'division' => $d,
@@ -343,7 +345,11 @@ function tbt_build_tournament_board(string $idOrSlug, bool $includePrivate = fal
 
     $activeOverall = array_values(array_filter(
         $enrichedEntries,
-        static fn(array $e): bool => !in_array($e['status'], ['denied', 'no_show'], true)
+        static fn(array $e): bool => !in_array($e['status'], ['pending', 'denied', 'no_show'], true)
+    ));
+    $pendingEntriesCount = count(array_filter(
+        $enrichedEntries,
+        static fn(array $e): bool => $e['status'] === 'pending'
     ));
     $overallRankings = $sortRows($activeOverall, null);
 
@@ -380,6 +386,7 @@ function tbt_build_tournament_board(string $idOrSlug, bool $includePrivate = fal
         'clubRankings' => $clubRankings,
         'summary' => [
             'entriesCount' => count($activeOverall),
+            'pendingCount' => $pendingEntriesCount,
             'checkedInCount' => count(array_filter($activeOverall, static fn(array $e): bool => $e['status'] === 'checked_in' || $e['weighed_in'])),
             'matchesTotal' => count($matches),
             'matchesCompleted' => count($completedMatches),
