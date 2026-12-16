@@ -129,8 +129,11 @@ function serve_html(string $filename): never
         $activeTheme = tbt_get_active_theme();
         $themeTag = tbt_build_theme_style_tag($activeTheme);
         $mobClass = tbt_mobile_style_class($activeTheme);
+        $dockJson = $filename === 'admin.html'
+            ? ('window.__TBT_ADMIN_DOCK__=' . json_encode($activeTheme['adminDock'] ?? ['members', 'checkin', 'payments', 'turnier'], JSON_UNESCAPED_SLASHES) . ';')
+            : '';
         $mobInitScript = <<<HTML
-<script>(function(){try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;document.addEventListener('DOMContentLoaded',function(){if(!document.body)return;document.body.classList.remove('tbt-mobile-modern','tbt-mobile-oldschool');document.body.classList.add(cls);});}catch(e){}})();</script>
+<script>(function(){{$dockJson}try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;document.addEventListener('DOMContentLoaded',function(){if(!document.body)return;document.body.classList.remove('tbt-mobile-modern','tbt-mobile-oldschool');document.body.classList.add(cls);});}catch(e){}})();</script>
 HTML;
         if (str_contains($html, '</head>')) {
             $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . $mobInitScript . "\n</head>";

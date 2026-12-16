@@ -119,6 +119,30 @@ function tbt_mix_hex(string $hexA, string $hexB, float $t): string
 
 /**
  * @param mixed $raw
+ * @return array<int, string>
+ */
+function tbt_resolve_admin_dock(mixed $raw): array
+{
+    $allowed = ['members', 'checkin', 'payments', 'turnier', 'blog', 'trainers', 'settings'];
+    $defaultDock = ['members', 'checkin', 'payments', 'turnier'];
+    if (!is_array($raw) || empty($raw)) {
+        return $defaultDock;
+    }
+    $out = [];
+    foreach ($raw as $item) {
+        $key = strtolower(trim((string) $item));
+        if (in_array($key, $allowed, true) && !in_array($key, $out, true)) {
+            $out[] = $key;
+        }
+        if (count($out) >= 5) {
+            break;
+        }
+    }
+    return !empty($out) ? $out : $defaultDock;
+}
+
+/**
+ * @param mixed $raw
  * @return array<string, mixed>
  */
 function tbt_resolve_theme(mixed $raw): array
@@ -129,9 +153,11 @@ function tbt_resolve_theme(mixed $raw): array
     $mobileStyle = is_array($raw) && strtolower(trim((string) ($raw['mobileStyle'] ?? 'modern'))) === 'old-school'
         ? 'old-school'
         : 'modern';
+    $adminDock = tbt_resolve_admin_dock(is_array($raw) ? ($raw['adminDock'] ?? null) : null);
 
     if (!is_array($raw) || empty($raw['preset'])) {
         $base['mobileStyle'] = $mobileStyle;
+        $base['adminDock'] = $adminDock;
         return $base;
     }
 
@@ -140,6 +166,7 @@ function tbt_resolve_theme(mixed $raw): array
         $base = $presets[$presetId];
     } elseif ($presetId !== 'custom') {
         $base['mobileStyle'] = $mobileStyle;
+        $base['adminDock'] = $adminDock;
         return $base;
     } else {
         $base['id'] = 'custom';
@@ -170,6 +197,7 @@ function tbt_resolve_theme(mixed $raw): array
     return [
         'preset' => $isPresetUnchanged ? $presetId : ($presetId === 'vintage' ? 'custom' : $presetId),
         'mobileStyle' => $mobileStyle,
+        'adminDock' => $adminDock,
         'bg' => $bg,
         'surface' => $surface,
         'surfaceAlt' => $surfaceAlt,

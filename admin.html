@@ -942,6 +942,18 @@
           </div>
           <div id="theme-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
         </div>
+
+        <div class="card card-accent-red" id="dock-config-card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h3>Dock-Menü (Untere Leiste) &amp; Reihenfolge</h3>
+              <p class="small muted" style="margin:2px 0 0;">Bestimme selbst, welche bis zu 5 Punkte unten direkt sichtbar sind und in welcher Reihenfolge. Alles andere landet automatisch unter „Mehr“.</p>
+            </div>
+            <button type="button" class="btn btn-red btn-sm" id="dock-save-btn">Dock speichern</button>
+          </div>
+          <div id="dock-config-list" class="flat-list" style="margin-top:10px;"></div>
+          <div id="dock-config-status" class="inline-status" role="status" aria-live="polite" style="display:none;margin-top:8px;"></div>
+        </div>
         </div>
 
         <div id="settings-subpanel-angebot" role="tabpanel" aria-labelledby="settings-sub-btn-angebot" style="display:none;">
@@ -1076,12 +1088,7 @@
       document.querySelectorAll('.admin-tab-panel').forEach((panel) => {
         panel.classList.toggle('is-active', panel.id === `tab-panel-${tab}`);
       });
-      const isMoreTab = ['blog', 'trainers', 'settings'].includes(tab);
-      document.querySelectorAll('[data-dock-tab]').forEach((el) => {
-        el.classList.toggle('is-active', el.dataset.dockTab === tab);
-      });
-      const moreBtn = document.getElementById('admin-dock-more-btn');
-      if (moreBtn) moreBtn.classList.toggle('is-active', isMoreTab);
+      if (typeof renderAdminDock === 'function') renderAdminDock();
     }
 
     function setSettingsSubtab(sub) {
@@ -2669,8 +2676,7 @@
       if (!isOwner) document.getElementById('create-member-card').style.display = 'none';
       document.getElementById('payments-card').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('tab-btn-payments').style.display = isOwner ? 'inline-flex' : 'none';
-      const dockPayBtn = document.getElementById('dock-btn-payments');
-      if (dockPayBtn) dockPayBtn.style.display = isOwner ? 'flex' : 'none';
+      if (typeof renderAdminDock === 'function') renderAdminDock();
       document.getElementById('tab-btn-settings').style.display = 'inline-flex';
       const subSiteBtn = document.getElementById('settings-sub-btn-site');
       if (subSiteBtn) subSiteBtn.style.display = isOwner ? 'inline-flex' : 'none';
@@ -2698,11 +2704,9 @@
           badgeEl.textContent = String(awaitingNum);
           badgeEl.style.display = awaitingNum > 0 ? 'inline-flex' : 'none';
         }
-        const dockPayBadge = document.getElementById('dock-badge-pay');
-        if (dockPayBadge) {
-          dockPayBadge.textContent = String(awaitingNum);
-          dockPayBadge.style.display = awaitingNum > 0 ? 'inline-flex' : 'none';
-        }
+        window.__tbtDockBadges = window.__tbtDockBadges || { turnier: 0, payments: 0 };
+        window.__tbtDockBadges.payments = awaitingNum;
+        if (typeof renderAdminDock === 'function') renderAdminDock();
       }
       if (!skipAutoSelect) {
         let hasSavedTab = false;
@@ -3291,6 +3295,9 @@
     let currentThemeDraft = {
       preset: 'vintage',
       mobileStyle: 'modern',
+      adminDock: Array.isArray(window.__TBT_ADMIN_DOCK__) && window.__TBT_ADMIN_DOCK__.length
+        ? [...window.__TBT_ADMIN_DOCK__]
+        : ['members', 'checkin', 'payments', 'turnier'],
       bg: '#E8DEC8',
       surface: '#DFD3BC',
       surfaceAlt: '#F3ECE0',
@@ -3518,6 +3525,7 @@
           currentThemeDraft = {
             preset: p.id,
             mobileStyle: currentThemeDraft.mobileStyle || 'modern',
+            adminDock: Array.isArray(currentThemeDraft.adminDock) ? [...currentThemeDraft.adminDock] : ['members', 'checkin', 'payments', 'turnier'],
             bg: p.bg,
             surface: p.surface,
             surfaceAlt: p.surfaceAlt,
@@ -3552,6 +3560,9 @@
         currentThemeDraft = {
           preset: d.theme.preset || 'vintage',
           mobileStyle: d.theme.mobileStyle === 'old-school' ? 'old-school' : 'modern',
+          adminDock: Array.isArray(d.theme.adminDock) && d.theme.adminDock.length
+            ? [...d.theme.adminDock]
+            : ['members', 'checkin', 'payments', 'turnier'],
           bg: d.theme.bg || '#E8DEC8',
           surface: d.theme.surface || '#DFD3BC',
           surfaceAlt: d.theme.surfaceAlt || '#F3ECE0',
@@ -3564,6 +3575,8 @@
       }
       renderThemePresets();
       syncThemeFormInputs();
+      if (typeof renderDockConfigEditor === 'function') renderDockConfigEditor();
+      if (typeof renderAdminDock === 'function') renderAdminDock();
     }
 
     ['bg', 'surface', 'surfaceAlt', 'text', 'accent', 'border', 'chrome'].forEach((field) => {
@@ -3614,10 +3627,14 @@
         text: '#24201C', accent: '#A6261E', border: '#8C7A5B', chrome: '#1E1E1E', grayscalePhotos: false,
       };
       currentThemeDraft = {
-        preset: p.id, bg: p.bg, surface: p.surface, surfaceAlt: p.surfaceAlt,
+        preset: p.id, mobileStyle: currentThemeDraft.mobileStyle || 'modern',
+        adminDock: Array.isArray(currentThemeDraft.adminDock) ? [...currentThemeDraft.adminDock] : ['members', 'checkin', 'payments', 'turnier'],
+        bg: p.bg, surface: p.surface, surfaceAlt: p.surfaceAlt,
         text: p.text, accent: p.accent, border: p.border, chrome: p.chrome, grayscalePhotos: false,
       };
       syncThemeFormInputs();
+      if (typeof renderDockConfigEditor === 'function') renderDockConfigEditor();
+      if (typeof renderAdminDock === 'function') renderAdminDock();
       persistThemeDraft(document.getElementById('theme-reset-btn'), 'Auf Vintage Hell zurücksetzen');
     });
 
@@ -4246,8 +4263,9 @@
       const subBadge = document.getElementById('tourn-sub-badge-pending');
       const kpiPend = document.getElementById('tourn-kpi-pending');
       if (tabBadge) { tabBadge.textContent = String(pendCnt); tabBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
-      const dockTournBadge = document.getElementById('dock-badge-tourn');
-      if (dockTournBadge) { dockTournBadge.textContent = String(pendCnt); dockTournBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
+      window.__tbtDockBadges = window.__tbtDockBadges || { turnier: 0, payments: 0 };
+      window.__tbtDockBadges.turnier = pendCnt;
+      if (typeof renderAdminDock === 'function') renderAdminDock();
       if (subBadge) { subBadge.textContent = String(pendCnt); subBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
       if (kpiPend) { kpiPend.textContent = `${pendCnt} neue Anfrage${pendCnt === 1 ? '' : 'n'}`; kpiPend.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
       document.getElementById('tourn-kpi-entries').textContent = `${sum.entriesCount || 0} Starter`;
@@ -4981,67 +4999,227 @@
 <script>
 </script>
   <div class="kab-dock-backdrop" id="admin-dock-backdrop"></div>
-  <div class="kab-dock-sheet" id="admin-dock-sheet" role="menu" aria-label="Weitere Bereiche">
-    <button type="button" class="kab-dock-sheet-btn" data-dock-tab="blog">📝 Blog &amp; Artikel</button>
-    <button type="button" class="kab-dock-sheet-btn" data-dock-tab="trainers">🥋 Trainerteam</button>
-    <button type="button" class="kab-dock-sheet-btn" data-dock-tab="settings">⚙️ Einstellungen &amp; Design</button>
-    <div class="kab-dock-sheet-sep"></div>
-    <a class="kab-dock-sheet-btn" href="/dashboard">👤 Mein Kabinett</a>
-    <a class="kab-dock-sheet-btn" href="/turnier">🏆 Öffentliche Turnier-Tabelle</a>
-    <a class="kab-dock-sheet-btn" href="/">🏠 Startseite</a>
-  </div>
-  <nav class="kab-dock" id="admin-dock" aria-label="Kabinett Dock-Menü">
-    <button type="button" class="kab-dock-item is-active" id="dock-btn-members" data-dock-tab="members">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span class="kab-dock-lbl">Mitglieder</span>
-    </button>
-    <button type="button" class="kab-dock-item" id="dock-btn-checkin" data-dock-tab="checkin">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>
-      <span class="kab-dock-lbl">Check-In</span>
-    </button>
-    <button type="button" class="kab-dock-item" id="dock-btn-turnier" data-dock-tab="turnier">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-      <span class="kab-dock-lbl">Turnier</span>
-      <span class="kab-dock-badge" id="dock-badge-tourn" style="display:none;">0</span>
-    </button>
-    <button type="button" class="kab-dock-item" id="dock-btn-payments" data-dock-tab="payments" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-      <span class="kab-dock-lbl">Zahlungen</span>
-      <span class="kab-dock-badge" id="dock-badge-pay" style="display:none;">0</span>
-    </button>
-    <button type="button" class="kab-dock-item" id="admin-dock-more-btn" aria-expanded="false" aria-controls="admin-dock-sheet">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-      <span class="kab-dock-lbl">Mehr</span>
-    </button>
-  </nav>
+  <div class="kab-dock-sheet" id="admin-dock-sheet" role="menu" aria-label="Weitere Bereiche"></div>
+  <nav class="kab-dock" id="admin-dock" aria-label="Kabinett Dock-Menü"></nav>
   <script>
-    (function () {
+    const ADMIN_DOCK_CATALOG = [
+      { id: 'members', label: 'Mitglieder', sheetLabel: '👥 Mitglieder', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+      { id: 'checkin', label: 'Check-In', sheetLabel: '📷 Check-In & QR', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>' },
+      { id: 'payments', label: 'Zahlungen', sheetLabel: '💳 Zahlungen', ownerOnly: true, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>' },
+      { id: 'turnier', label: 'Turnier', sheetLabel: '🏆 Turnier', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
+      { id: 'blog', label: 'Blog', sheetLabel: '📝 Blog & Artikel', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' },
+      { id: 'trainers', label: 'Trainer', sheetLabel: '🥋 Trainerteam', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.2 2.1 6.8L12 16l-6.6 4 2.1-6.8L2 9h7z"/></svg>' },
+      { id: 'settings', label: 'Einstellungen', sheetLabel: '⚙️ Einstellungen & Design', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
+    ];
+
+    function closeAdminDockSheet() {
       const sheet = document.getElementById('admin-dock-sheet');
       const backdrop = document.getElementById('admin-dock-backdrop');
       const moreBtn = document.getElementById('admin-dock-more-btn');
-      function closeSheet() {
-        if (sheet) sheet.classList.remove('is-open');
-        if (backdrop) backdrop.classList.remove('is-open');
-        if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
-      }
+      if (sheet) sheet.classList.remove('is-open');
+      if (backdrop) backdrop.classList.remove('is-open');
+      if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function renderAdminDock() {
+      const dockEl = document.getElementById('admin-dock');
+      const sheetEl = document.getElementById('admin-dock-sheet');
+      if (!dockEl || !sheetEl) return;
+
+      const available = ADMIN_DOCK_CATALOG.filter((it) => !it.ownerOnly || isOwnerState);
+      const availIds = new Set(available.map((it) => it.id));
+      let rawList = Array.isArray(currentThemeDraft && currentThemeDraft.adminDock)
+        ? currentThemeDraft.adminDock
+        : (Array.isArray(window.__TBT_ADMIN_DOCK__) ? window.__TBT_ADMIN_DOCK__ : ['members', 'checkin', 'payments', 'turnier']);
+      const directIds = rawList.filter((id) => availIds.has(id)).slice(0, 5);
+      if (!directIds.length && availIds.has('members')) directIds.push('members');
+
+      const directSet = new Set(directIds);
+      const sheetItems = available.filter((it) => !directSet.has(it.id));
+      const badges = window.__tbtDockBadges || { turnier: 0, payments: 0 };
+      const activeId = typeof activeAdminTab === 'string' ? activeAdminTab : 'members';
+
+      dockEl.innerHTML = directIds.map((id) => {
+        const meta = available.find((x) => x.id === id);
+        if (!meta) return '';
+        const bCnt = Number(badges[id] || 0);
+        return `
+          <button type="button" class="kab-dock-item ${activeId === id ? 'is-active' : ''}" data-dock-tab="${id}">
+            ${meta.svg}
+            <span class="kab-dock-lbl">${meta.label}</span>
+            ${bCnt > 0 ? `<span class="kab-dock-badge">${bCnt}</span>` : ''}
+          </button>
+        `;
+      }).join('') + `
+        <button type="button" class="kab-dock-item ${!directSet.has(activeId) ? 'is-active' : ''}" id="admin-dock-more-btn" aria-expanded="false" aria-controls="admin-dock-sheet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+          <span class="kab-dock-lbl">Mehr</span>
+        </button>
+      `;
+
+      const sheetBtnsHtml = sheetItems.map((meta) => {
+        const bCnt = Number(badges[meta.id] || 0);
+        return `<button type="button" class="kab-dock-sheet-btn ${activeId === meta.id ? 'is-active' : ''}" data-dock-tab="${meta.id}">${meta.sheetLabel}${bCnt > 0 ? ` <span class="pill pill-red" style="margin-left:auto;">${bCnt}</span>` : ''}</button>`;
+      }).join('');
+
+      sheetEl.innerHTML = sheetBtnsHtml + `
+        ${sheetBtnsHtml ? '<div class="kab-dock-sheet-sep"></div>' : ''}
+        ${isOwnerState ? '<button type="button" class="kab-dock-sheet-btn" id="dock-shortcut-custom">🎛️ Dock-Menü anordnen</button>' : ''}
+        <a class="kab-dock-sheet-btn" href="/dashboard">👤 Mein Kabinett</a>
+        <a class="kab-dock-sheet-btn" href="/turnier">🏆 Öffentliche Turnier-Tabelle</a>
+        <a class="kab-dock-sheet-btn" href="/">🏠 Startseite</a>
+      `;
+
+      const moreBtn = document.getElementById('admin-dock-more-btn');
       if (moreBtn) {
         moreBtn.addEventListener('click', () => {
-          const open = sheet && sheet.classList.toggle('is-open');
-          if (backdrop) backdrop.classList.toggle('is-open', Boolean(open));
+          const open = sheetEl.classList.toggle('is-open');
+          const bd = document.getElementById('admin-dock-backdrop');
+          if (bd) bd.classList.toggle('is-open', Boolean(open));
           moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
       }
-      if (backdrop) backdrop.addEventListener('click', closeSheet);
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
-      document.querySelectorAll('[data-dock-tab]').forEach((btn) => {
+      dockEl.querySelectorAll('[data-dock-tab]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const t = btn.dataset.dockTab;
-          closeSheet();
-          if (typeof setAdminTab === 'function') setAdminTab(t);
+          closeAdminDockSheet();
+          if (typeof setAdminTab === 'function') setAdminTab(btn.dataset.dockTab);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
       });
-      if (typeof setAdminTab === 'function') setAdminTab(activeAdminTab);
+      sheetEl.querySelectorAll('[data-dock-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          closeAdminDockSheet();
+          if (typeof setAdminTab === 'function') setAdminTab(btn.dataset.dockTab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      const sc = document.getElementById('dock-shortcut-custom');
+      if (sc) {
+        sc.addEventListener('click', () => {
+          closeAdminDockSheet();
+          if (typeof setAdminTab === 'function') setAdminTab('settings');
+          if (typeof setSettingsSubtab === 'function') setSettingsSubtab('site');
+          setTimeout(() => {
+            document.getElementById('dock-config-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 80);
+        });
+      }
+    }
+
+    function renderDockConfigEditor() {
+      const listEl = document.getElementById('dock-config-list');
+      if (!listEl) return;
+      const direct = Array.isArray(currentThemeDraft.adminDock)
+        ? currentThemeDraft.adminDock.filter((id) => ADMIN_DOCK_CATALOG.some((x) => x.id === id))
+        : ['members', 'checkin', 'payments', 'turnier'];
+      currentThemeDraft.adminDock = direct;
+
+      const directMetas = direct.map((id) => ADMIN_DOCK_CATALOG.find((x) => x.id === id)).filter(Boolean);
+      const otherMetas = ADMIN_DOCK_CATALOG.filter((x) => !direct.includes(x.id));
+
+      listEl.innerHTML = [
+        ...directMetas.map((m, idx) => `
+          <div class="flat-list-row" style="gap:8px;">
+            <div>
+              <strong>${idx + 1}. ${m.sheetLabel}</strong>
+              <div class="small muted">Direkt im Bottom-Dock</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" data-dock-up="${m.id}" ${idx === 0 ? 'disabled' : ''} aria-label="Nach oben">↑</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-dock-down="${m.id}" ${idx === directMetas.length - 1 ? 'disabled' : ''} aria-label="Nach unten">↓</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-dock-remove="${m.id}" ${directMetas.length <= 2 ? 'disabled' : ''}>In „Mehr“</button>
+            </div>
+          </div>
+        `),
+        ...otherMetas.map((m) => `
+          <div class="flat-list-row" style="gap:8px;opacity:0.82;">
+            <div>
+              <strong>${m.sheetLabel}</strong>
+              <div class="small muted">Aktuell unter „Mehr“</div>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" data-dock-add="${m.id}" ${directMetas.length >= 5 ? 'disabled' : ''}>+ Ins Dock</button>
+          </div>
+        `),
+      ].join('');
+
+      listEl.querySelectorAll('[data-dock-up]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const i = currentThemeDraft.adminDock.indexOf(b.dataset.dockUp);
+          if (i > 0) {
+            const arr = [...currentThemeDraft.adminDock];
+            [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+            currentThemeDraft.adminDock = arr;
+            renderDockConfigEditor();
+            renderAdminDock();
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-dock-down]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const i = currentThemeDraft.adminDock.indexOf(b.dataset.dockDown);
+          if (i !== -1 && i < currentThemeDraft.adminDock.length - 1) {
+            const arr = [...currentThemeDraft.adminDock];
+            [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
+            currentThemeDraft.adminDock = arr;
+            renderDockConfigEditor();
+            renderAdminDock();
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-dock-remove]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (currentThemeDraft.adminDock.length <= 2) return;
+          currentThemeDraft.adminDock = currentThemeDraft.adminDock.filter((x) => x !== b.dataset.dockRemove);
+          renderDockConfigEditor();
+          renderAdminDock();
+        });
+      });
+      listEl.querySelectorAll('[data-dock-add]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (currentThemeDraft.adminDock.length >= 5) return;
+          if (!currentThemeDraft.adminDock.includes(b.dataset.dockAdd)) {
+            currentThemeDraft.adminDock = [...currentThemeDraft.adminDock, b.dataset.dockAdd];
+            renderDockConfigEditor();
+            renderAdminDock();
+          }
+        });
+      });
+    }
+
+    (function () {
+      const bd = document.getElementById('admin-dock-backdrop');
+      if (bd) bd.addEventListener('click', closeAdminDockSheet);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAdminDockSheet(); });
+
+      const saveDockBtn = document.getElementById('dock-save-btn');
+      if (saveDockBtn) {
+        saveDockBtn.addEventListener('click', async () => {
+          const st = document.getElementById('dock-config-status');
+          saveDockBtn.disabled = true;
+          saveDockBtn.textContent = 'Speichere...';
+          const r = await window.TBTAuth.apiFetch('/api/admin/theme', {
+            method: 'POST',
+            body: JSON.stringify(currentThemeDraft),
+          });
+          const d = await r.json().catch(() => ({}));
+          saveDockBtn.disabled = false;
+          saveDockBtn.textContent = 'Dock speichern';
+          if (st) {
+            st.style.display = 'block';
+            st.className = `inline-status ${r.ok ? 'is-ok' : 'is-error'}`;
+            st.textContent = r.ok ? 'Dock-Menü & Reihenfolge gespeichert.' : (d.error || 'Speichern fehlgeschlagen.');
+            if (r.ok) setTimeout(() => { st.style.display = 'none'; }, 3500);
+          }
+          if (r.ok && d.theme) {
+            currentThemeDraft = { ...currentThemeDraft, ...d.theme };
+            renderDockConfigEditor();
+            renderAdminDock();
+          }
+        });
+      }
+
+      renderDockConfigEditor();
+      renderAdminDock();
     })();
   </script>
   <script src="/assets/collapsible.js?v=1"></script>
