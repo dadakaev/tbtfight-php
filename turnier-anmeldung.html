@@ -12,17 +12,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
-  <link rel="stylesheet" href="/assets/vintage.css" />
 </head>
-<body class="admin-page">
-  <header class="site-header site-header--belt">
-    <div class="container header-inner header-belt-grid">
-      <div class="header-left">
-        <a class="btn btn-ghost btn-sm" href="/turnier" id="hdr-back-btn">← Live-Turnier</a>
+<body class="tourn-page">
+  <header class="tourn-header">
+    <div class="container tourn-header-inner">
+      <div class="tourn-header-left">
+        <a class="tourn-account-pill" href="/turnier" id="hdr-back-btn">← Live-Turnier</a>
       </div>
 
-      <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
-        <svg class="spartan-logo-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <a class="tourn-logo-link" href="/" aria-label="TBT Fight Club Startseite">
+        <svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
           <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
           <text x="70" y="51" text-anchor="middle" fill="#1E1E1E" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
@@ -30,27 +29,27 @@
         </svg>
       </a>
 
-      <div class="header-actions">
-        <div class="members-view-toggle" role="group" aria-label="Sprache wählen">
-          <button type="button" class="members-view-btn is-active" data-form-lang="de">DE</button>
-          <button type="button" class="members-view-btn" data-form-lang="ru">RU</button>
+      <div class="tourn-header-right">
+        <div class="tourn-seg" role="group" aria-label="Sprache wählen">
+          <button type="button" class="tourn-seg-btn is-active" data-form-lang="de">DE</button>
+          <button type="button" class="tourn-seg-btn" data-form-lang="ru">RU</button>
         </div>
       </div>
     </div>
   </header>
 
   <main class="section">
-    <div class="container" style="max-width:680px;display:grid;gap:16px;">
-      <div class="card card-accent-red" data-no-collapse="1">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <span class="pill pill-red" id="reg-free-pill">0 € · Gratis</span>
+    <div class="container" style="display:grid;gap:14px;">
+      <div class="card tourn-card" data-no-collapse="1">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <span class="tourn-status-badge is-live" id="reg-free-pill">0 € · Gratis</span>
           <span class="small muted" id="reg-meta">19.12.2026 · 13:00 Abwaage · 14:00 Start</span>
         </div>
-        <h1 class="page-title" id="reg-title" style="margin-top:6px;">Turnier-Anmeldung</h1>
-        <p class="small muted" id="reg-sub">Fülle das Formular aus. Nach Prüfung durch den Trainer wirst du in der Teilnehmerliste und im Live-Ranking freigeschaltet.</p>
+        <h1 class="tourn-hero-title" id="reg-title">Turnier-Anmeldung</h1>
+        <p class="small muted" id="reg-sub" style="margin:0;line-height:1.5;">Fülle das Formular aus. Nach Prüfung durch den Trainer wirst du in der Teilnehmerliste und im Live-Ranking freigeschaltet.</p>
       </div>
 
-      <div class="card card-accent-gold" id="reg-form-card" data-no-collapse="1">
+      <div class="card tourn-card" id="reg-form-card" data-no-collapse="1">
         <form id="turnier-apply-form" style="display:grid;gap:12px;">
           <div class="admin-form-grid">
             <div>
@@ -116,19 +115,19 @@
 
           <div id="ap-error" class="inline-status is-error" role="alert" style="display:none;"></div>
 
-          <button type="submit" class="btn btn-red" id="ap-submit-btn" style="min-height:48px;">Anmeldung absenden</button>
+          <button type="submit" class="tourn-cta-btn" id="ap-submit-btn">Anmeldung absenden</button>
           <p class="small muted" id="lbl-weigh-hint" style="margin:0;">Offizielle Abwaage vor Ort ab 13:00 Uhr · Hasnerstraße 76, 1160 Wien.</p>
         </form>
       </div>
 
-      <div class="card card-accent-gold" id="reg-success-card" style="display:none;" data-no-collapse="1">
-        <span class="pill pill-gold" id="ok-status-pill">Wartet auf Bestätigung</span>
-        <h2 id="ok-title" style="margin-top:8px;">Anmeldung eingegangen!</h2>
-        <p id="ok-desc" class="muted"></p>
+      <div class="card tourn-card" id="reg-success-card" style="display:none;" data-no-collapse="1">
+        <span class="tourn-status-badge is-done" id="ok-status-pill" style="align-self:start;">Wartet auf Bestätigung</span>
+        <h2 id="ok-title" style="margin:0;">Anmeldung eingegangen!</h2>
+        <p id="ok-desc" class="muted" style="margin:0;"></p>
         <div id="ok-summary" style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
-          <a class="btn btn-red" href="/turnier" id="ok-live-btn">Zum Live-Turnier →</a>
-          <button type="button" class="btn btn-ghost" id="ok-another-btn">Weitere Person anmelden</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+          <a class="tourn-cta-btn" href="/turnier" id="ok-live-btn" style="flex:1 1 200px;">Zum Live-Turnier →</a>
+          <button type="button" class="btn btn-ghost" id="ok-another-btn" style="border-radius:10px;min-height:48px;">Weitere Person anmelden</button>
         </div>
       </div>
     </div>

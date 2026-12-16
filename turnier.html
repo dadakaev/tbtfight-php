@@ -19,24 +19,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
-  <link rel="stylesheet" href="/assets/vintage.css" />
 </head>
-<body class="admin-page">
-  <header class="site-header site-header--belt tourn-hide-tv">
-    <div class="container header-inner header-belt-grid">
-      <div class="header-left">
+<body class="tourn-page">
+  <header class="tourn-header tourn-hide-tv">
+    <div class="container tourn-header-inner">
+      <div class="tourn-header-left">
         <button class="menu-toggle" type="button" data-menu-toggle aria-label="Menü öffnen">☰</button>
         <nav class="main-nav" id="main-nav" aria-label="Hauptnavigation">
           <a href="/">Startseite</a>
           <a href="/turnier" aria-current="page">Turnier Live</a>
+          <a href="/turnier/anmeldung">Turnier-Anmeldung</a>
           <a href="/#training">Programme</a>
           <a href="/blog">Blog</a>
           <a href="/dashboard">Mein Kabinett</a>
         </nav>
       </div>
 
-      <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
-        <svg class="spartan-logo-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <a class="tourn-logo-link" href="/" aria-label="TBT Fight Club Startseite">
+        <svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
           <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
           <text x="70" y="51" text-anchor="middle" fill="#1E1E1E" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
@@ -44,64 +44,76 @@
         </svg>
       </a>
 
-      <div class="header-actions">
-        <a class="btn btn-gold btn-sm" href="/turnier/anmeldung">Anmelden</a>
-        <button class="btn btn-ghost btn-sm hide-mobile" type="button" id="tv-mode-btn">TV-Modus</button>
-        <a class="btn btn-red btn-sm hide-mobile" href="/dashboard">Kabinett</a>
+      <div class="tourn-header-right">
+        <button class="btn btn-ghost btn-sm hide-mobile" type="button" id="tv-mode-btn" style="min-height:38px;border-radius:10px;">TV-Modus</button>
+        <a class="tourn-account-pill" id="t-account-pill" href="/login">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="t-account-label">Anmelden</span>
+        </a>
       </div>
     </div>
   </header>
 
   <main class="section">
-    <div class="container" style="display:grid;gap:18px;">
+    <div class="container" style="display:grid;gap:14px;">
       <!-- Event Header -->
-      <div class="card card-accent-red" data-no-collapse="1">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
-          <div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <span class="pill pill-red" id="t-status-pill">Turnier</span>
-              <span class="small muted" id="t-date-meta">19.12.2026 · 13:00 Abwaage · 14:00 Start</span>
-            </div>
-            <h1 class="page-title" id="t-title" style="margin-top:6px;">TBT Fight Club Turnier</h1>
-            <p class="small muted" id="t-desc" style="margin-top:4px;">Grappling (Anfänger &amp; Fortgeschrittene) &amp; MMA-Sparring für Jugendliche (nur mit Kopfschutz &amp; Schienbeinschutz).</p>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;" class="tourn-hide-tv">
-            <a class="btn btn-red btn-sm" href="/turnier/anmeldung">Jetzt anmelden / Записаться →</a>
-            <span class="small muted" id="t-refresh-meta">Lade…</span>
-            <button type="button" class="btn btn-ghost btn-sm" id="t-refresh-btn">↻ Aktualisieren</button>
-          </div>
+      <div class="card tourn-card" data-no-collapse="1">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <span class="tourn-status-badge is-planned" id="t-status-pill"><span class="tourn-status-dot" aria-hidden="true"></span><span id="t-status-text">Geplant</span></span>
+          <span class="small muted" id="t-date-short">19.12.2026</span>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <span class="pill pill-gold" id="t-kpi-fighters">0 Kämpfer</span>
-          <span class="pill pill-green" id="t-kpi-ready">0 eingewogen</span>
-          <span class="pill pill-gold" id="t-kpi-bouts">0 / 0 Kämpfe</span>
-          <span class="small muted" style="margin-left:auto;">Punkte: Sub 4 · Sieg/Ref 3 · Draw 1 · Niederlage 0</span>
+
+        <h1 class="tourn-hero-title" id="t-title">TBT Fight Club Turnier</h1>
+
+        <div class="tourn-meta-line">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="t-date-meta">13:00 Abwaage · 14:00 Start</span>
         </div>
+
+        <p class="small muted" id="t-desc" style="margin:0;line-height:1.5;">Grappling (Anfänger &amp; Fortgeschrittene) &amp; MMA-Sparring für Jugendliche (nur mit Kopfschutz und Schienbeinschutz). Teilnahme gratis – 0 € für alle!</p>
+
+        <a class="tourn-cta-btn tourn-hide-tv" href="/turnier/anmeldung">Jetzt anmelden →</a>
+
+        <div class="tourn-stat-bar">
+          <div class="tourn-stat-items">
+            <div class="tourn-stat-item"><strong id="t-kpi-fighters">0</strong><span>Kämpfer</span></div>
+            <div class="tourn-stat-item"><strong id="t-kpi-ready">0</strong><span>Eingewogen</span></div>
+            <div class="tourn-stat-item"><strong id="t-kpi-bouts">0 / 0</strong><span>Kämpfe</span></div>
+          </div>
+          <button type="button" class="tourn-refresh-chip tourn-hide-tv" id="t-refresh-btn" aria-label="Aktualisieren">
+            <span id="t-refresh-meta">vor 0s</span>
+            <span aria-hidden="true">↻</span>
+          </button>
+        </div>
+
+        <p class="small muted" style="margin:0;">Punkte: Sub 4 · Sieg/Ref 3 · Draw 1 · Niederlage 0</p>
       </div>
 
       <!-- Pinned Favorite Strip -->
-      <div class="card card-accent-gold" id="t-fav-card" style="display:none;padding:14px 18px;" data-no-collapse="1"></div>
+      <div class="card tourn-card" id="t-fav-card" style="display:none;padding:14px 18px;" data-no-collapse="1"></div>
 
       <!-- Live Mat & Up Next -->
-      <div class="card card-accent-gold" id="t-live-zone" data-no-collapse="1">
-        <p class="small muted">Lade Matten-Status…</p>
+      <div class="card tourn-card" id="t-live-zone" data-no-collapse="1">
+        <p class="small muted" style="margin:0;">Lade Matten-Status…</p>
       </div>
 
       <!-- Search, Filters & Tabs -->
-      <div class="tourn-hide-tv" style="display:grid;gap:12px;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input id="t-search" class="att-search-input" type="search" placeholder="Name oder Club suchen (z. B. dein Kind)…" aria-label="Kämpfer oder Club suchen" />
-          <div class="members-view-toggle" role="group" aria-label="Disziplin filtern">
-            <button type="button" class="members-view-btn is-active" data-disc-filter="all">Alle</button>
-            <button type="button" class="members-view-btn" data-disc-filter="grappling">Grappling</button>
-            <button type="button" class="members-view-btn" data-disc-filter="mma_sparring">MMA-Sparring</button>
-          </div>
+      <div class="tourn-hide-tv" style="display:grid;gap:10px;">
+        <div class="tourn-search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="t-search" class="tourn-search-input" type="search" placeholder="Name oder Club suchen (z. B. dein Kind)…" aria-label="Kämpfer oder Club suchen" />
         </div>
 
-        <div class="members-view-toggle" role="tablist" aria-label="Turnier Ansichten">
-          <button type="button" class="members-view-btn is-active" role="tab" id="tv-tab-ranking" aria-selected="true" data-view-tab="ranking">Ranking</button>
-          <button type="button" class="members-view-btn" role="tab" id="tv-tab-matches" aria-selected="false" data-view-tab="matches">Kämpfe</button>
-          <button type="button" class="members-view-btn" role="tab" id="tv-tab-fighters" aria-selected="false" data-view-tab="fighters">Kämpfer</button>
+        <div class="tourn-seg" role="group" aria-label="Disziplin filtern" style="justify-self:start;">
+          <button type="button" class="tourn-seg-btn is-active" data-disc-filter="all">Alle</button>
+          <button type="button" class="tourn-seg-btn" data-disc-filter="grappling">Grappling</button>
+          <button type="button" class="tourn-seg-btn" data-disc-filter="mma_sparring">MMA-Sparring</button>
+        </div>
+
+        <div class="tourn-seg" role="tablist" aria-label="Turnier Ansichten" style="justify-self:start;">
+          <button type="button" class="tourn-seg-btn is-active" role="tab" id="tv-tab-ranking" aria-selected="true" data-view-tab="ranking">Ranking</button>
+          <button type="button" class="tourn-seg-btn" role="tab" id="tv-tab-matches" aria-selected="false" data-view-tab="matches">Kämpfe</button>
+          <button type="button" class="tourn-seg-btn" role="tab" id="tv-tab-fighters" aria-selected="false" data-view-tab="fighters">Kämpfer</button>
         </div>
       </div>
 
@@ -110,6 +122,7 @@
     </div>
   </main>
 
+  <script src="/assets/auth.js"></script>
   <script>
     (function () {
       const toggle = document.querySelector('[data-menu-toggle]');
@@ -127,6 +140,12 @@
           document.body.classList.toggle('tourn-tv-mode');
           tvBtn.textContent = document.body.classList.contains('tourn-tv-mode') ? 'Normal-Ansicht' : 'TV-Modus';
         });
+      }
+      if (window.TBTAuth && window.TBTAuth.getAccessToken && window.TBTAuth.getAccessToken()) {
+        const pill = document.getElementById('t-account-pill');
+        const lbl = document.getElementById('t-account-label');
+        if (pill) pill.href = '/dashboard';
+        if (lbl) lbl.textContent = 'Kabinett';
       }
     })();
 
@@ -231,11 +250,10 @@
         }, 0);
       } else {
         html += `
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div>
-              <span class="pill pill-gold">Matte 1</span>
-              <h3 style="margin-top:4px;">${board.tournament.status === 'completed' ? 'Turnier abgeschlossen' : 'Nächster Kampf startet gleich'}</h3>
-            </div>
+          <div>
+            <span class="tourn-mat-pill">Matte 1</span>
+            <h3 style="margin-top:10px;font-size:1.15rem;font-weight:700;">${board.tournament.status === 'completed' ? 'Turnier abgeschlossen' : 'Nächster Kampf startet gleich'}</h3>
+            <span class="tourn-mat-dot" aria-hidden="true"></span>
           </div>
         `;
       }
@@ -290,18 +308,18 @@
       const q = searchQ.trim().toLowerCase();
 
       const buildTable = (rows) => `
-        <div style="overflow-x:auto;margin-top:8px;">
+        <div style="overflow-x:auto;margin-top:10px;">
           <table class="tourn-rank-table">
             <thead>
-              <tr><th>#</th><th>Kämpfer</th><th class="num">K</th><th class="num">S-U-N</th><th class="num">Sub</th><th class="num">Pkt</th><th></th></tr>
+              <tr><th class="rank-col">#</th><th>Kämpfer</th><th class="num">K</th><th class="num">S-U-N</th><th class="num">Sub</th><th class="num">Pkt</th><th></th></tr>
             </thead>
             <tbody>
               ${rows.map((r) => {
                 const medal = r.final_placement === 1 ? '🥇 ' : (r.final_placement === 2 ? '🥈 ' : (r.final_placement === 3 ? '🥉 ' : ''));
                 return `
                   <tr>
-                    <td><strong>${medal}${r.rank}.</strong></td>
-                    <td>
+                    <td class="rank-col"><strong>${medal}${r.rank}.</strong></td>
+                    <td class="name-col">
                       <strong>${esc(r.name)}</strong>
                       <div class="small muted">${esc(r.club)}${r.actual_weight_kg ? ` · ${r.actual_weight_kg} kg` : ''}</div>
                     </td>
@@ -320,14 +338,19 @@
 
       let html = '';
       if (!divRankings.length) {
-        html += '<div class="card"><p class="small muted">Klassen &amp; Pools werden nach der Abwaage um 13:00 Uhr eingeteilt.</p></div>';
+        html += `
+          <div class="tourn-info-banner">
+            <span aria-hidden="true" style="font-size:1.05rem;line-height:1.2;">ⓘ</span>
+            <span>Klassen &amp; Pools werden nach der Abwaage um 13:00 Uhr eingeteilt.</span>
+          </div>
+        `;
       } else {
         divRankings.forEach((dr) => {
           const rows = q ? filterEntries(dr.rows) : dr.rows;
           if (q && !rows.length) return;
           const podiumRows = dr.rows.filter((r) => r.final_placement).sort((a, b) => a.final_placement - b.final_placement);
           html += `
-            <div class="card" data-no-collapse="1">
+            <div class="card tourn-card" data-no-collapse="1">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                 <div>
                   <h3>${esc(dr.division.name)}</h3>
@@ -353,9 +376,11 @@
 
       const overall = filterEntries(board.overallRankings || []);
       html += `
-        <div class="card" data-no-collapse="1">
-          <h3>Tages-Leaderboard (alle Klassen)</h3>
-          <p class="small muted">Gesamtwertung nach Punkten, Submissions &amp; Siegen.</p>
+        <div class="card tourn-card" data-no-collapse="1">
+          <div>
+            <h3>Tages-Leaderboard (alle Klassen)</h3>
+            <p class="small muted" style="margin:4px 0 0;">Gesamtwertung nach Punkten, Submissions &amp; Siegen.</p>
+          </div>
           ${overall.length ? buildTable(overall) : '<p class="small muted" style="margin-top:8px;">Noch keine Starter eingetragen.</p>'}
         </div>
       `;
@@ -363,16 +388,16 @@
       const clubs = board.clubRankings || [];
       if (clubs.length > 1) {
         html += `
-          <div class="card" data-no-collapse="1">
+          <div class="card tourn-card" data-no-collapse="1">
             <h3>Team- &amp; Club-Wertung</h3>
             <div style="overflow-x:auto;margin-top:8px;">
               <table class="tourn-rank-table">
-                <thead><tr><th>#</th><th>Team / Club</th><th class="num">Starter</th><th class="num">Siege</th><th class="num">Sub</th><th class="num">Pkt</th></tr></thead>
+                <thead><tr><th class="rank-col">#</th><th>Team / Club</th><th class="num">Starter</th><th class="num">Siege</th><th class="num">Sub</th><th class="num">Pkt</th></tr></thead>
                 <tbody>
                   ${clubs.map((c, idx) => `
                     <tr>
-                      <td><strong>${idx + 1}.</strong></td>
-                      <td><strong>${esc(c.club)}</strong></td>
+                      <td class="rank-col"><strong>${idx + 1}.</strong></td>
+                      <td class="name-col"><strong>${esc(c.club)}</strong></td>
                       <td class="num">${c.fighters}</td>
                       <td class="num">${c.wins}</td>
                       <td class="num">${c.subs}</td>
@@ -394,7 +419,7 @@
       const scheduled = filterMatches((board.matches || []).filter((m) => m.status === 'scheduled'));
       const done = filterMatches(board.completedMatches || []);
       el.innerHTML = `
-        <div class="card" data-no-collapse="1">
+        <div class="card tourn-card" data-no-collapse="1">
           <h3>Anstehende Kämpfe (${scheduled.length})</h3>
           ${scheduled.length ? `
             <div class="flat-list" style="margin-top:8px;">
@@ -410,7 +435,7 @@
             </div>
           ` : '<p class="small muted" style="margin-top:8px;">Keine wartenden Kämpfe.</p>'}
         </div>
-        <div class="card" data-no-collapse="1">
+        <div class="card tourn-card" data-no-collapse="1">
           <h3>Ergebnisse (${done.length})</h3>
           ${done.length ? `
             <div class="flat-list" style="margin-top:8px;">
@@ -431,11 +456,11 @@
     function renderFightersView(el) {
       const entries = filterEntries(board.entries || []);
       if (!entries.length) {
-        el.innerHTML = '<div class="card"><p class="small muted">Keine Kämpfer gefunden.</p></div>';
+        el.innerHTML = '<div class="card tourn-card"><p class="small muted" style="margin:0;">Keine Kämpfer gefunden.</p></div>';
         return;
       }
       el.innerHTML = `
-        <div class="card" data-no-collapse="1">
+        <div class="card tourn-card" data-no-collapse="1">
           <h3>Teilnehmer &amp; Kampf-Historie (${entries.length})</h3>
           <p class="small muted">Tippe auf einen Namen, um alle Kämpfe zu sehen, oder auf ★ zum Anpinnen.</p>
           <div class="flat-list" style="margin-top:8px;">
@@ -491,20 +516,26 @@
       const sum = board.summary || {};
       document.getElementById('t-title').textContent = t.name || 'TBT Fight Club Turnier';
       document.getElementById('t-desc').textContent = t.description || '';
-      const stPill = document.getElementById('t-status-pill');
-      if (t.status === 'live') {
-        stPill.className = 'pill pill-red';
-        stPill.textContent = '● LIVE';
-      } else if (t.status === 'completed') {
-        stPill.className = 'pill pill-green';
-        stPill.textContent = 'Beendet';
-      } else {
-        stPill.className = 'pill pill-gold';
-        stPill.textContent = 'Geplant';
+      if (t.event_date && /^\d{4}-\d{2}-\d{2}/.test(String(t.event_date))) {
+        const [yy, mm, dd] = String(t.event_date).slice(0, 10).split('-');
+        const ds = document.getElementById('t-date-short');
+        if (ds) ds.textContent = `${dd}.${mm}.${yy}`;
       }
-      document.getElementById('t-kpi-fighters').textContent = `${sum.entriesCount || 0} Kämpfer`;
-      document.getElementById('t-kpi-ready').textContent = `${sum.checkedInCount || 0} eingewogen`;
-      document.getElementById('t-kpi-bouts').textContent = `${sum.matchesCompleted || 0} / ${sum.matchesTotal || 0} Kämpfe`;
+      const stPill = document.getElementById('t-status-pill');
+      const stText = document.getElementById('t-status-text');
+      if (t.status === 'live') {
+        stPill.className = 'tourn-status-badge is-live';
+        if (stText) stText.textContent = 'LIVE';
+      } else if (t.status === 'completed') {
+        stPill.className = 'tourn-status-badge is-done';
+        if (stText) stText.textContent = 'Beendet';
+      } else {
+        stPill.className = 'tourn-status-badge is-planned';
+        if (stText) stText.textContent = 'Geplant';
+      }
+      document.getElementById('t-kpi-fighters').textContent = String(sum.entriesCount || 0);
+      document.getElementById('t-kpi-ready').textContent = String(sum.checkedInCount || 0);
+      document.getElementById('t-kpi-bouts').textContent = `${sum.matchesCompleted || 0} / ${sum.matchesTotal || 0}`;
 
       renderFavStrip();
       renderLiveZone();
@@ -551,7 +582,7 @@
 
     setInterval(() => {
       const el = document.getElementById('t-refresh-meta');
-      if (el) el.textContent = `Aktualisiert vor ${Math.max(0, Math.floor((Date.now() - lastUpdatedMs) / 1000))}s`;
+      if (el) el.textContent = `vor ${Math.max(0, Math.floor((Date.now() - lastUpdatedMs) / 1000))}s`;
     }, 1000);
 
     setInterval(() => {

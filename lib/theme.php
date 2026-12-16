@@ -752,6 +752,71 @@ html, body {
 .inline-status.is-ok {
   color: {$greenSignal} !important;
   border-color: {$greenSignal} !important;
+}
+.tourn-page .tourn-header {
+  background: {$chrome} !important;
+  border-bottom-color: {$borderStrong} !important;
+}
+.tourn-page .tourn-logo-link,
+.tourn-page .tourn-header .menu-toggle {
+  color: {$chromeText} !important;
+  background: transparent !important;
+  border-color: {$borderStrong} !important;
+}
+.tourn-page .tourn-account-pill {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.tourn-page .tourn-card {
+  background: {$surface} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.tourn-page .tourn-status-badge.is-planned {
+  background: {$surfaceAlt} !important;
+  color: {$greenSignal} !important;
+  border-color: {$greenSignal} !important;
+}
+.tourn-page .tourn-status-badge.is-live {
+  background: {$surfaceAlt} !important;
+  color: {$redTextSignal} !important;
+  border-color: {$redTextSignal} !important;
+}
+.tourn-page .tourn-status-badge.is-done {
+  background: {$surfaceAlt} !important;
+  color: {$goldSignal} !important;
+  border-color: {$goldSignal} !important;
+}
+.tourn-page .tourn-stat-bar,
+.tourn-page .tourn-mat-pill,
+.tourn-page .tourn-info-banner,
+.tourn-page .tourn-search-input,
+.tourn-page .tourn-seg {
+  border-color: {$borderStrong} !important;
+}
+.tourn-page .tourn-search-input,
+.tourn-page .tourn-seg,
+.tourn-page .tourn-info-banner {
+  background: {$surfaceAlt} !important;
+  color: {$text} !important;
+}
+.tourn-page .tourn-info-banner,
+.tourn-page .tourn-seg-btn {
+  color: {$muted} !important;
+}
+.tourn-page .tourn-seg-btn.is-active {
+  background: {$surfaceHover} !important;
+  color: {$text} !important;
+}
+.tourn-page .tourn-search-input::placeholder {
+  color: {$muted} !important;
+  opacity: 1 !important;
+}
+.tourn-page .tourn-cta-btn {
+  background: #B91C2B !important;
+  color: #FFFFFF !important;
+  border-color: #991623 !important;
 }{$monoNoirCss}{$grayscaleCss}
 </style>";
 }
