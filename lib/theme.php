@@ -952,8 +952,9 @@ html, body {
   color: {$muted} !important;
 }
 .kab-dock-item.is-active {
-  background: {$accent} !important;
-  color: {$accentText} !important;
+  background: {$surfaceHover} !important;
+  color: {$text} !important;
+  box-shadow: inset 0 -2px 0 {$goldSignal};
 }
 .kab-dock-sheet-btn {
   color: {$text} !important;
@@ -964,6 +965,221 @@ html, body {
 }
 .kab-dock-sheet-sep {
   background: {$borderStrong} !important;
+}
+@media (max-width: 768px) {
+  body.admin-page.tbt-mobile-modern main::before {
+    display: none !important;
+  }
+  body.admin-page.tbt-mobile-modern .site-header--belt {
+    background: {$chrome} !important;
+    border-top: none !important;
+    border-bottom: 2px solid #B91C2B !important;
+    box-shadow: none !important;
+  }
+  body.admin-page.tbt-mobile-modern .header-belt-grid {
+    height: 54px !important;
+  }
+  body.admin-page.tbt-mobile-modern .header-belt-buckle {
+    margin-bottom: -8px !important;
+    padding: 4px 12px 6px !important;
+    border-radius: 0 0 18px 18px !important;
+  }
+  body.admin-page.tbt-mobile-modern .spartan-logo-svg {
+    width: 44px !important;
+    height: 38px !important;
+  }
+  body.admin-page.tbt-mobile-modern .login-list-btn {
+    border-radius: 10px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+  }
+  body.admin-page.tbt-mobile-modern .login-back-ticket {
+    border-radius: 10px !important;
+    background: rgba(185, 28, 43, 0.22) !important;
+    border: 1px solid rgba(248, 113, 113, 0.45) !important;
+    color: {$text} !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.78rem !important;
+    padding: 6px 12px !important;
+  }
+  body.admin-page.tbt-mobile-modern .container {
+    width: calc(100% - 20px) !important;
+  }
+  body.admin-page.tbt-mobile-modern .card {
+    border-radius: 16px !important;
+    border: 1px solid {$borderStrong} !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 16px 14px !important;
+  }
+  body.admin-page.tbt-mobile-modern .card h3 {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 800 !important;
+    text-transform: none !important;
+    letter-spacing: -0.01em !important;
+  }
+  body.admin-page.tbt-mobile-modern .admin-kpi-tile {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    border-radius: 14px !important;
+    padding: 12px 13px !important;
+    min-height: 66px !important;
+  }
+  body.admin-page.tbt-mobile-modern .kpi-mob-icon {
+    display: block !important;
+    width: 22px;
+    height: 22px;
+    color: {$muted};
+    flex-shrink: 0;
+  }
+  body.admin-page.tbt-mobile-modern .kpi-mob-icon.is-green {
+    color: {$greenSignal};
+  }
+  body.admin-page.tbt-mobile-modern .kpi-mob-icon.is-red {
+    color: {$redTextSignal};
+  }
+  body.admin-page.tbt-mobile-modern .admin-kpi-label {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.7rem !important;
+  }
+  body.admin-page.tbt-mobile-modern .admin-kpi-val {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 1.3rem !important;
+    font-weight: 800 !important;
+  }
+  body.admin-page.tbt-mobile-modern .pill {
+    border-radius: 999px !important;
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    padding: 4px 10px !important;
+    border-width: 1px !important;
+  }
+  body.admin-page.tbt-mobile-modern #pay-kpi-collected {
+    color: {$greenSignal} !important;
+    border-color: {$greenSignal} !important;
+  }
+  body.admin-page.tbt-mobile-modern .pay-bento-form {
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid {$borderStrong};
+    background: {$surfaceAlt};
+  }
+  body.admin-page.tbt-mobile-modern .pay-bento-title {
+    display: block !important;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin: 0;
+    color: {$text};
+  }
+  body.admin-page.tbt-mobile-modern label {
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-size: 0.76rem !important;
+    color: {$muted} !important;
+  }
+  body.admin-page.tbt-mobile-modern input:not([type='checkbox']):not([type='color']),
+  body.admin-page.tbt-mobile-modern select,
+  body.admin-page.tbt-mobile-modern textarea {
+    border-radius: 10px !important;
+    border: 1px solid {$borderStrong} !important;
+    font-size: 16px !important;
+  }
+  body.admin-page.tbt-mobile-modern .btn {
+    border-radius: 10px !important;
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    outline: none !important;
+  }
+  body.admin-page.tbt-mobile-modern .btn-red {
+    background: #B91C2B !important;
+    color: #FFFFFF !important;
+    border-color: #991623 !important;
+    box-shadow: none !important;
+  }
+  body.admin-page.tbt-mobile-modern .members-view-toggle {
+    border-radius: 10px !important;
+    padding: 3px !important;
+  }
+  body.admin-page.tbt-mobile-modern .members-view-btn {
+    border-radius: 8px !important;
+    border-right: none !important;
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+  }
+  body.admin-page.tbt-mobile-modern .checklist-session-bar {
+    border-radius: 14px !important;
+    border: 1px solid {$borderStrong} !important;
+    border-left: 3px solid #B91C2B !important;
+    padding: 12px 14px !important;
+  }
+  body.admin-page.tbt-mobile-modern .checklist-session-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #B91C2B;
+    color: {$redTextSignal} !important;
+    text-decoration: none !important;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  body.admin-page.tbt-mobile-modern .mcl-list {
+    background: transparent !important;
+    border: none !important;
+    display: grid;
+    gap: 10px;
+  }
+  body.admin-page.tbt-mobile-modern .mcl-row {
+    border-radius: 14px !important;
+    border: 1px solid {$borderStrong} !important;
+    margin: 0 !important;
+  }
+  body.admin-page.tbt-mobile-modern .mcl-check-btn {
+    position: relative !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    border-radius: 50% !important;
+    border: 1px solid {$borderStrong} !important;
+    background: {$surface} !important;
+  }
+  body.admin-page.tbt-mobile-modern .mcl-legacy-mark {
+    display: none !important;
+  }
+  body.admin-page.tbt-mobile-modern .mcl-initials {
+    display: inline-flex !important;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: {$text};
+  }
+  body.admin-page.tbt-mobile-modern .mcl-mob-dot {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    font-size: 0.6rem;
+    font-weight: 900;
+    background: {$borderStrong};
+    color: {$bg};
+    border: 1.5px solid {$surfaceAlt};
+  }
+  body.admin-page.tbt-mobile-modern .mcl-mob-dot.is-on {
+    background: {$greenSignal};
+    color: #111111;
+  }
 }
 </style>";
 }

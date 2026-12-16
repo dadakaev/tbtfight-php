@@ -1861,8 +1861,9 @@ body.admin-page {
   transform: scale(0.95);
 }
 .kab-dock-item.is-active {
-  background: var(--red, #B91C2B);
-  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--gold-light, var(--red, #B91C2B));
 }
 .kab-dock-badge {
   position: absolute;
@@ -1935,4 +1936,34 @@ body.admin-page {
   height: 1px;
   background: var(--border, rgba(255, 255, 255, 0.12));
   margin: 4px 8px;
+}
+
+/* KPI icons, Checklist initials & Bento Pay Grid */
+.kpi-mob-icon,
+.mcl-initials,
+.mcl-mob-dot,
+.pay-bento-title {
+  display: none;
+}
+.pay-bento-form {
+  display: grid;
+  gap: 12px;
+}
+.pay-bento-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pay-bento-row-3 {
+  display: grid;
+  grid-template-columns: minmax(76px, 0.75fr) minmax(0, 1.1fr) minmax(0, 1.15fr);
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .pay-bento-row-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pay-bento-row-3 > :last-child {
+    grid-column: 1 / -1;
+  }
 }

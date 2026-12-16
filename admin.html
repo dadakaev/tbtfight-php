@@ -56,20 +56,32 @@
 
       <div class="admin-kpi-grid" aria-label="Schnellübersicht">
         <button type="button" class="admin-kpi-tile" id="kpi-tile-members" data-jump-tab="members">
-          <span class="admin-kpi-label">Mitglieder</span>
-          <span class="admin-kpi-val" id="kpi-val-members">–</span>
+          <div class="kpi-tile-copy">
+            <span class="admin-kpi-label">Mitglieder</span>
+            <span class="admin-kpi-val" id="kpi-val-members">–</span>
+          </div>
+          <svg class="kpi-mob-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
         <button type="button" class="admin-kpi-tile" id="kpi-tile-checkins" data-jump-tab="checkin">
-          <span class="admin-kpi-label">Check-Ins (7 Tage)</span>
-          <span class="admin-kpi-val" id="kpi-val-checkins">–</span>
+          <div class="kpi-tile-copy">
+            <span class="admin-kpi-label">Check-Ins (7 Tage)</span>
+            <span class="admin-kpi-val" id="kpi-val-checkins">–</span>
+          </div>
+          <svg class="kpi-mob-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
         </button>
         <button type="button" class="admin-kpi-tile" id="kpi-tile-open" style="display:none;">
-          <span class="admin-kpi-label">Offene Beiträge</span>
-          <span class="admin-kpi-val" id="kpi-val-open">–</span>
+          <div class="kpi-tile-copy">
+            <span class="admin-kpi-label">Offene Beiträge</span>
+            <span class="admin-kpi-val" id="kpi-val-open">–</span>
+          </div>
+          <svg class="kpi-mob-icon is-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
         </button>
         <button type="button" class="admin-kpi-tile" id="kpi-tile-awaiting" data-jump-tab="payments" style="display:none;">
-          <span class="admin-kpi-label">Zur Prüfung</span>
-          <span class="admin-kpi-val" id="kpi-val-awaiting">–</span>
+          <div class="kpi-tile-copy">
+            <span class="admin-kpi-label">Zur Prüfung</span>
+            <span class="admin-kpi-val" id="kpi-val-awaiting">–</span>
+          </div>
+          <svg class="kpi-mob-icon is-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         </button>
       </div>
 
@@ -649,39 +661,44 @@
             <p class="small" style="font-weight:700;color:var(--gold);margin:0 0 6px;">Wartet auf Bestätigung (Überweisung oder Bar vom Trainer)</p>
             <div id="pay-awaiting-list" class="flat-list"></div>
           </div>
-          <form id="new-payment-form" class="admin-form-grid" style="margin-top:14px;">
-            <div>
-              <label class="small muted" for="np-member">Mitglied</label>
-              <select id="np-member" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+          <form id="new-payment-form" class="pay-bento-form" style="margin-top:14px;">
+            <p class="pay-bento-title">Zahlung erfassen / Status</p>
+            <div class="pay-bento-row-2">
+              <div>
+                <label class="small muted" for="np-member">Mitglied</label>
+                <select id="np-member" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+              </div>
+              <div>
+                <label class="small muted" for="np-method">Zahlungsart</label>
+                <select id="np-method" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                  <option value="bar">Bar</option>
+                  <option value="ueberweisung">Überweisung / Karte</option>
+                  <option value="karte">Karte (vor Ort)</option>
+                  <option value="sepa">SEPA</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label class="small muted" for="np-method">Zahlungsart</label>
-              <select id="np-method" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-                <option value="bar">Bar</option>
-                <option value="ueberweisung">Überweisung / Karte</option>
-                <option value="karte">Karte (vor Ort)</option>
-                <option value="sepa">SEPA</option>
-              </select>
+            <div class="pay-bento-row-3">
+              <div>
+                <label class="small muted" for="np-amount">Betrag (€)</label>
+                <input id="np-amount" type="number" step="0.01" min="0" required placeholder="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              </div>
+              <div>
+                <label class="small muted" for="np-status">Status</label>
+                <select id="np-status" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                  <option value="paid">Bezahlt (jetzt)</option>
+                  <option value="overdue">Offen / Überfällig</option>
+                  <option value="pending">Offen (fällig)</option>
+                  <option value="partial">Teilzahlung</option>
+                  <option value="waived">Erlassen</option>
+                </select>
+              </div>
+              <div>
+                <label class="small muted" for="np-month">Monat</label>
+                <input id="np-month" type="month" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              </div>
             </div>
-            <div>
-              <label class="small muted" for="np-amount">Betrag (€)</label>
-              <input id="np-amount" type="number" step="0.01" min="0" required placeholder="80" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-            </div>
-            <div>
-              <label class="small muted" for="np-status">Status</label>
-              <select id="np-status" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-                <option value="paid">Bezahlt (jetzt)</option>
-                <option value="overdue">Offen / Überfällig</option>
-                <option value="pending">Offen (fällig)</option>
-                <option value="partial">Teilzahlung</option>
-                <option value="waived">Erlassen</option>
-              </select>
-            </div>
-            <div>
-              <label class="small muted" for="np-month">Monat</label>
-              <input id="np-month" type="month" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-            </div>
-            <button class="btn btn-red" type="submit" id="np-submit">Zahlung speichern</button>
+            <button class="btn btn-red" type="submit" id="np-submit" style="width:100%;">Zahlung speichern</button>
           </form>
         </div>
       </section>
@@ -2225,13 +2242,14 @@
         const openAmt = Number(m.open_total || 0);
         const canEditRole = m.role !== 'developer';
 
+        const initials = String(m.full_name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
         let checkControl = '';
         if (selectedSessionId) {
           checkControl = isCheckedIn
-            ? `<button type="button" class="mcl-check-btn is-checked" disabled aria-pressed="true" aria-label="${esc(m.full_name)} bereits eingecheckt" title="Eingecheckt">✓</button>`
-            : `<button type="button" class="mcl-check-btn" data-quick-checkin="${esc(m.id)}" data-quick-name="${esc(m.full_name)}" aria-pressed="false" aria-label="${esc(m.full_name)} einchecken" title="Einchecken"></button>`;
+            ? `<button type="button" class="mcl-check-btn is-checked" disabled aria-pressed="true" aria-label="${esc(m.full_name)} bereits eingecheckt" title="Eingecheckt"><span class="mcl-legacy-mark">✓</span><span class="mcl-initials" aria-hidden="true">${esc(initials)}</span><span class="mcl-mob-dot is-on" aria-hidden="true">✓</span></button>`
+            : `<button type="button" class="mcl-check-btn" data-quick-checkin="${esc(m.id)}" data-quick-name="${esc(m.full_name)}" aria-pressed="false" aria-label="${esc(m.full_name)} einchecken" title="Einchecken"><span class="mcl-legacy-mark"></span><span class="mcl-initials" aria-hidden="true">${esc(initials)}</span><span class="mcl-mob-dot" aria-hidden="true">✓</span></button>`;
         } else {
-          checkControl = `<span class="mcl-check-btn is-static" aria-hidden="true">${idx + 1}</span>`;
+          checkControl = `<span class="mcl-check-btn is-static" aria-hidden="true"><span class="mcl-legacy-mark">${idx + 1}</span><span class="mcl-initials">${esc(initials)}</span></span>`;
         }
 
         const roleBadge = (m.role && m.role !== 'member')
@@ -3438,7 +3456,7 @@
         .tourn-pick-btn.is-selected-gold, .tourn-pin-btn.is-pinned { border-color: ${goldSignal} !important; color: ${goldSignal} !important; }
         .kab-dock, .kab-dock-sheet { background: ${t.surface} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
         .kab-dock-item { color: ${muted} !important; }
-        .kab-dock-item.is-active { background: ${t.accent} !important; color: ${accentText} !important; }
+        .kab-dock-item.is-active { background: ${surfaceHover} !important; color: ${t.text} !important; box-shadow: inset 0 -2px 0 ${goldSignal}; }
         .kab-dock-sheet-btn { color: ${t.text} !important; }
         .kab-dock-sheet-btn:hover, .kab-dock-sheet-btn.is-active { background: ${surfaceHover} !important; }
         .kab-dock-sheet-sep { background: ${borderStrong} !important; }
