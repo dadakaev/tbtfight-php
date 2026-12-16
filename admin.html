@@ -1059,6 +1059,12 @@
       document.querySelectorAll('.admin-tab-panel').forEach((panel) => {
         panel.classList.toggle('is-active', panel.id === `tab-panel-${tab}`);
       });
+      const isMoreTab = ['blog', 'trainers', 'settings'].includes(tab);
+      document.querySelectorAll('[data-dock-tab]').forEach((el) => {
+        el.classList.toggle('is-active', el.dataset.dockTab === tab);
+      });
+      const moreBtn = document.getElementById('admin-dock-more-btn');
+      if (moreBtn) moreBtn.classList.toggle('is-active', isMoreTab);
     }
 
     function setSettingsSubtab(sub) {
@@ -2645,6 +2651,8 @@
       if (!isOwner) document.getElementById('create-member-card').style.display = 'none';
       document.getElementById('payments-card').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('tab-btn-payments').style.display = isOwner ? 'inline-flex' : 'none';
+      const dockPayBtn = document.getElementById('dock-btn-payments');
+      if (dockPayBtn) dockPayBtn.style.display = isOwner ? 'flex' : 'none';
       document.getElementById('tab-btn-settings').style.display = 'inline-flex';
       const subSiteBtn = document.getElementById('settings-sub-btn-site');
       if (subSiteBtn) subSiteBtn.style.display = isOwner ? 'inline-flex' : 'none';
@@ -2671,6 +2679,11 @@
         if (badgeEl) {
           badgeEl.textContent = String(awaitingNum);
           badgeEl.style.display = awaitingNum > 0 ? 'inline-flex' : 'none';
+        }
+        const dockPayBadge = document.getElementById('dock-badge-pay');
+        if (dockPayBadge) {
+          dockPayBadge.textContent = String(awaitingNum);
+          dockPayBadge.style.display = awaitingNum > 0 ? 'inline-flex' : 'none';
         }
       }
       if (!skipAutoSelect) {
@@ -3423,6 +3436,12 @@
         .tourn-pick-btn.is-selected { border-color: ${redTextSignal} !important; color: ${redTextSignal} !important; }
         .tourn-pick-btn.is-selected-blue { border-color: ${blueSignal} !important; color: ${blueSignal} !important; }
         .tourn-pick-btn.is-selected-gold, .tourn-pin-btn.is-pinned { border-color: ${goldSignal} !important; color: ${goldSignal} !important; }
+        .kab-dock, .kab-dock-sheet { background: ${t.surface} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
+        .kab-dock-item { color: ${muted} !important; }
+        .kab-dock-item.is-active { background: ${t.accent} !important; color: ${accentText} !important; }
+        .kab-dock-sheet-btn { color: ${t.text} !important; }
+        .kab-dock-sheet-btn:hover, .kab-dock-sheet-btn.is-active { background: ${surfaceHover} !important; }
+        .kab-dock-sheet-sep { background: ${borderStrong} !important; }
         .flat-list-row.att-row-pending { border-left-color: ${redTextSignal} !important; background: ${surfaceHover} !important; }
         .inline-status { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
         .inline-status.is-error { color: ${redTextSignal} !important; border-color: ${redTextSignal} !important; }
@@ -4209,6 +4228,8 @@
       const subBadge = document.getElementById('tourn-sub-badge-pending');
       const kpiPend = document.getElementById('tourn-kpi-pending');
       if (tabBadge) { tabBadge.textContent = String(pendCnt); tabBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
+      const dockTournBadge = document.getElementById('dock-badge-tourn');
+      if (dockTournBadge) { dockTournBadge.textContent = String(pendCnt); dockTournBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
       if (subBadge) { subBadge.textContent = String(pendCnt); subBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
       if (kpiPend) { kpiPend.textContent = `${pendCnt} neue Anfrage${pendCnt === 1 ? '' : 'n'}`; kpiPend.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
       document.getElementById('tourn-kpi-entries').textContent = `${sum.entriesCount || 0} Starter`;
@@ -4941,6 +4962,70 @@
   </script>
 <script>
 </script>
+  <div class="kab-dock-backdrop" id="admin-dock-backdrop"></div>
+  <div class="kab-dock-sheet" id="admin-dock-sheet" role="menu" aria-label="Weitere Bereiche">
+    <button type="button" class="kab-dock-sheet-btn" data-dock-tab="blog">📝 Blog &amp; Artikel</button>
+    <button type="button" class="kab-dock-sheet-btn" data-dock-tab="trainers">🥋 Trainerteam</button>
+    <button type="button" class="kab-dock-sheet-btn" data-dock-tab="settings">⚙️ Einstellungen &amp; Design</button>
+    <div class="kab-dock-sheet-sep"></div>
+    <a class="kab-dock-sheet-btn" href="/dashboard">👤 Mein Kabinett</a>
+    <a class="kab-dock-sheet-btn" href="/turnier">🏆 Öffentliche Turnier-Tabelle</a>
+    <a class="kab-dock-sheet-btn" href="/">🏠 Startseite</a>
+  </div>
+  <nav class="kab-dock" id="admin-dock" aria-label="Kabinett Dock-Menü">
+    <button type="button" class="kab-dock-item is-active" id="dock-btn-members" data-dock-tab="members">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="kab-dock-lbl">Mitglieder</span>
+    </button>
+    <button type="button" class="kab-dock-item" id="dock-btn-checkin" data-dock-tab="checkin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>
+      <span class="kab-dock-lbl">Check-In</span>
+    </button>
+    <button type="button" class="kab-dock-item" id="dock-btn-turnier" data-dock-tab="turnier">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      <span class="kab-dock-lbl">Turnier</span>
+      <span class="kab-dock-badge" id="dock-badge-tourn" style="display:none;">0</span>
+    </button>
+    <button type="button" class="kab-dock-item" id="dock-btn-payments" data-dock-tab="payments" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span class="kab-dock-lbl">Zahlungen</span>
+      <span class="kab-dock-badge" id="dock-badge-pay" style="display:none;">0</span>
+    </button>
+    <button type="button" class="kab-dock-item" id="admin-dock-more-btn" aria-expanded="false" aria-controls="admin-dock-sheet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+      <span class="kab-dock-lbl">Mehr</span>
+    </button>
+  </nav>
+  <script>
+    (function () {
+      const sheet = document.getElementById('admin-dock-sheet');
+      const backdrop = document.getElementById('admin-dock-backdrop');
+      const moreBtn = document.getElementById('admin-dock-more-btn');
+      function closeSheet() {
+        if (sheet) sheet.classList.remove('is-open');
+        if (backdrop) backdrop.classList.remove('is-open');
+        if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (moreBtn) {
+        moreBtn.addEventListener('click', () => {
+          const open = sheet && sheet.classList.toggle('is-open');
+          if (backdrop) backdrop.classList.toggle('is-open', Boolean(open));
+          moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+      if (backdrop) backdrop.addEventListener('click', closeSheet);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+      document.querySelectorAll('[data-dock-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.dockTab;
+          closeSheet();
+          if (typeof setAdminTab === 'function') setAdminTab(t);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      if (typeof setAdminTab === 'function') setAdminTab(activeAdminTab);
+    })();
+  </script>
   <script src="/assets/collapsible.js?v=1"></script>
 </body>
 </html>

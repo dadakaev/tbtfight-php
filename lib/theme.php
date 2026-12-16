@@ -942,5 +942,28 @@ html, body {
     border-color: #991623 !important;
   }
 }
+.kab-dock,
+.kab-dock-sheet {
+  background: {$surface} !important;
+  color: {$text} !important;
+  border-color: {$borderStrong} !important;
+}
+.kab-dock-item {
+  color: {$muted} !important;
+}
+.kab-dock-item.is-active {
+  background: {$accent} !important;
+  color: {$accentText} !important;
+}
+.kab-dock-sheet-btn {
+  color: {$text} !important;
+}
+.kab-dock-sheet-btn:hover,
+.kab-dock-sheet-btn.is-active {
+  background: {$surfaceHover} !important;
+}
+.kab-dock-sheet-sep {
+  background: {$borderStrong} !important;
+}
 </style>";
 }

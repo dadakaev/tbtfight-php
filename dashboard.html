@@ -136,6 +136,10 @@
 
       if (['owner', 'coach', 'trainer', 'developer'].includes(p.role)) {
         document.getElementById('admin-link').style.display = 'inline-flex';
+        const dAdm = document.getElementById('dock-dash-admin');
+        const dHome = document.getElementById('dock-dash-home');
+        if (dAdm) dAdm.style.display = 'flex';
+        if (dHome) dHome.style.display = 'none';
       }
 
       // Membership & Payments
@@ -275,6 +279,50 @@
     }
     if (window.TBTI18n) window.TBTI18n.onChange(() => load());
     load();
+  </script>
+  <nav class="kab-dock" id="dash-dock" aria-label="Kabinett Dock-Menü">
+    <button type="button" class="kab-dock-item is-active" id="dock-dash-top">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="kab-dock-lbl">Übersicht</span>
+    </button>
+    <a class="kab-dock-item" href="/scan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>
+      <span class="kab-dock-lbl">Check-In</span>
+    </a>
+    <a class="kab-dock-item" href="/turnier">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      <span class="kab-dock-lbl">Turnier</span>
+    </a>
+    <button type="button" class="kab-dock-item" id="dock-dash-pay">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span class="kab-dock-lbl">Beiträge</span>
+    </button>
+    <a class="kab-dock-item" id="dock-dash-home" href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span class="kab-dock-lbl">Website</span>
+    </a>
+    <a class="kab-dock-item" id="dock-dash-admin" href="/admin" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span class="kab-dock-lbl">Trainer</span>
+    </a>
+  </nav>
+  <script>
+    (function () {
+      const topBtn = document.getElementById('dock-dash-top');
+      const payBtn = document.getElementById('dock-dash-pay');
+      function setActive(el) {
+        document.querySelectorAll('#dash-dock .kab-dock-item').forEach((b) => b.classList.toggle('is-active', b === el));
+      }
+      if (topBtn) topBtn.addEventListener('click', () => {
+        setActive(topBtn);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      if (payBtn) payBtn.addEventListener('click', () => {
+        setActive(payBtn);
+        const card = document.getElementById('membership-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    })();
   </script>
   <script src="/assets/collapsible.js?v=1"></script>
 </body>
