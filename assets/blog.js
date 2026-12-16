@@ -75,6 +75,21 @@ window.TBTBlog = (function () {
         continue;
       }
 
+      const imgMatch = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      if (imgMatch) {
+        flushPara();
+        flushList();
+        flushQuote();
+        const imgUrl = safeUrl(imgMatch[2]);
+        if (imgUrl) {
+          const alt = esc(imgMatch[1]);
+          html.push(
+            `<figure class="article-inline-figure"><img src="${esc(imgUrl)}" alt="${alt}" loading="lazy" />${alt ? `<figcaption>${alt}</figcaption>` : ''}</figure>`
+          );
+        }
+        continue;
+      }
+
       const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
       if (hMatch) {
         flushPara();

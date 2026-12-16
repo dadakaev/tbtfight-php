@@ -23,7 +23,7 @@ function tbt_default_trainers(): array
                 'Über 7 Jahre Trainererfahrung (Kinder, Jugend & Erwachsene)',
                 'Über 430 betreute Schüler & Athleten',
             ],
-            'photo_url' => '',
+            'photo_url' => '/assets/images/bekhan-mentor-corner.jpg',
             'phone' => '+436765712825',
             'instagram' => 'tbt_fight_club',
             'tiktok' => 'tbt.fight.club',
@@ -416,6 +416,42 @@ HTML;
           </div>
           <p class="mob-trainer-intro">Dein Ansprechpartner für Einstieg, Training &amp; Ausrüstung:</p>
           <p class="spotlight-bio">{$leadBio}</p>{$leadAchHtml}{$leadCtaHtml}
+        </div>
+      </div>
+      <div class="container trainer-moments-wrap" aria-label="Eindrücke: Trainer, Wettkampf &amp; Nachwuchs">
+        <div class="trainer-moments-head">
+          <span class="trainer-moments-kicker">Praxis statt Theorie</span>
+          <h3>Trainer · Kämpfer · Vorbild auf der Matte</h3>
+        </div>
+        <div class="trainer-moments-grid">
+          <figure class="trainer-moment-card">
+            <img src="/assets/images/bekhan-mentor-corner.jpg" alt="Bekhan Bachaev im Gespräch mit einem jungen Kämpfer in der Ringecke" width="512" height="512" loading="lazy" />
+            <figcaption>
+              <strong>Mentor in der Ecke</strong>
+              <span>Fokus &amp; Vertrauen vor dem Kampf</span>
+            </figcaption>
+          </figure>
+          <figure class="trainer-moment-card">
+            <img src="/assets/images/bekhan-kids-champion.jpg" alt="Bekhan Bachaev mit Nachwuchsathlet und Turnierpokal" width="640" height="403" loading="lazy" />
+            <figcaption>
+              <strong>Nachwuchs-Förderung</strong>
+              <span>Kinder &amp; Jugend zum Sieg begleitet</span>
+            </figcaption>
+          </figure>
+          <figure class="trainer-moment-card">
+            <img src="/assets/images/bekhan-gcp-cage.jpg" alt="Bekhan Bachaev im Profi-MMA-Kampf bei German Cage Pioneer" width="455" height="512" loading="lazy" />
+            <figcaption>
+              <strong>Profi-MMA (GCP)</strong>
+              <span>Echte Kampferfahrung im Käfig</span>
+            </figcaption>
+          </figure>
+          <figure class="trainer-moment-card">
+            <img src="/assets/images/bekhan-grappling-diplom.jpg" alt="Bekhan Bachaev – 1. Platz Absolute bei Kings of Jungle Submission Only" width="403" height="512" loading="lazy" />
+            <figcaption>
+              <strong>1. Platz Grappling</strong>
+              <span>Kings of Jungle · Submission Only</span>
+            </figcaption>
+          </figure>
         </div>
       </div>{$teamHtml}
 HTML;

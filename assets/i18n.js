@@ -409,12 +409,18 @@ window.TBTI18n = (function () {
   };
 
   function getLang() {
-  try {
-    const saved = localStorage.getItem(LANG_KEY);
-    if (saved === 'ru' || saved === 'de') return saved;
-  } catch {}
-  return 'de';
-}
+    try {
+      const q = new URLSearchParams(window.location.search).get('lang');
+      const norm = q ? q.trim().toLowerCase() : '';
+      if (norm === 'ru' || norm === 'de') {
+        localStorage.setItem(LANG_KEY, norm);
+        return norm;
+      }
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'ru' || saved === 'de') return saved;
+    } catch {}
+    return 'de';
+  }
 
   let current = getLang();
 
