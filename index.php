@@ -8,6 +8,7 @@ require_once __DIR__ . '/lib/sheets.php';
 require_once __DIR__ . '/lib/theme.php';
 require_once __DIR__ . '/lib/programs.php';
 require_once __DIR__ . '/lib/trainers.php';
+require_once __DIR__ . '/lib/tournament.php';
 
 function send_json(int $status, array $payload): never
 {
@@ -2296,6 +2297,669 @@ function handle_api(string $method, string $pathname): never
         send_json(200, ['ok' => true, 'trainers' => $resolved]);
     }
 
+    // ── Tournament Module (Public, Member & Admin) ──────────────────────────
+
+    // Public: list visible TBT tournaments
+    if ($pathname === '/api/tournaments' && $method === 'GET') {
+        $gymId = tbt_resolve_gym_id();
+        $res = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
+            '&is_public=eq.true&status=in.(approved,live,completed)&select=id,slug,name,date,weigh_in_at,starts_at,location,description,status&order=date.desc,created_at.desc&limit=20'
+        );
+        send_json(200, ['tournaments' => ($res['ok'] && is_array($res['data'])) ? $res['data'] : []]);
+    }
+
+    // Public: fetch the active/upcoming tournament live board in 1 request
+    if ($pathname === '/api/tournaments/live' && $method === 'GET') {
+        $gymId = tbt_resolve_gym_id();
+        $res = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
+            '&is_public=eq.true&status=in.(approved,live,completed)&select=id,slug,status,date&order=date.desc,created_at.desc&limit=20'
+        );
+        $list = ($res['ok'] && is_array($res['data'])) ? $res['data'] : [];
+        if (empty($list)) {
+            send_json(200, ['tournament' => null]);
+        }
+        $chosen = $list[0];
+        foreach ($list as $t) {
+            if (($t['status'] ?? '') === 'live') {
+                $chosen = $t;
+                break;
+            }
+        }
+        if (($chosen['status'] ?? '') !== 'live') {
+            foreach ($list as $t) {
+                if (($t['status'] ?? '') === 'approved') {
+                    $chosen = $t;
+                    break;
+                }
+            }
+        }
+        $board = tbt_build_tournament_board((string) $chosen['id'], false);
+        if ($board === null) {
+            send_json(200, ['tournament' => null]);
+        }
+        $board['allTournaments'] = $list;
+        send_json(200, $board);
+    }
+
+    // Public: fetch a specific tournament live board by UUID or slug
+    if (preg_match('#^/api/tournaments/([a-zA-Z0-9_-]+)$#', $pathname, $m) === 1 && $method === 'GET') {
+        $board = tbt_build_tournament_board($m[1], false);
+        if ($board === null) {
+            send_json(404, ['error' => 'Turnier nicht gefunden.']);
+        }
+        send_json(200, $board);
+    }
+
+    // Member: own tournament entries, next fight & ranking summary for /dashboard
+    if ($pathname === '/api/me/tournaments' && $method === 'GET') {
+        $ctx = require_auth();
+        $userId = (string) $ctx['user']['id'];
+        $gymId = tbt_resolve_gym_id();
+        $tRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
+            '&is_public=eq.true&status=in.(approved,live,completed)&select=id,slug,name,date,weigh_in_at,starts_at,status&order=date.desc,created_at.desc&limit=5'
+        );
+        $tList = ($tRes['ok'] && is_array($tRes['data'])) ? $tRes['data'] : [];
+        if (empty($tList)) {
+            send_json(200, ['tournament' => null, 'myEntries' => [], 'myMatches' => []]);
+        }
+        $chosen = $tList[0];
+        foreach ($tList as $t) {
+            if (($t['status'] ?? '') === 'live') { $chosen = $t; break; }
+        }
+        $board = tbt_build_tournament_board((string) $chosen['id'], false);
+        if ($board === null) {
+            send_json(200, ['tournament' => null, 'myEntries' => [], 'myMatches' => []]);
+        }
+        $myEntryIds = [];
+        $myEntries = [];
+        foreach ($board['entries'] as $e) {
+            if (($e['profile_id'] ?? null) === $userId) {
+                $myEntryIds[$e['id']] = true;
+                $rankInDiv = null;
+                foreach ($board['divisionRankings'] as $dr) {
+                    foreach ($dr['rows'] as $row) {
+                        if ($row['id'] === $e['id']) {
+                            $rankInDiv = $row['rank'];
+                        }
+                    }
+                }
+                $e['division_rank'] = $rankInDiv;
+                $myEntries[] = $e;
+            }
+        }
+        $myMatches = array_values(array_filter(
+            $board['matches'],
+            static fn(array $mt): bool => isset($myEntryIds[$mt['red_registration_id']]) || isset($myEntryIds[$mt['blue_registration_id']])
+        ));
+        send_json(200, [
+            'tournament' => $board['tournament'],
+            'summary' => $board['summary'],
+            'liveMatch' => $board['liveMatch'],
+            'myEntries' => $myEntries,
+            'myMatches' => $myMatches,
+        ]);
+    }
+
+    // Staff: list all tournaments for TBT gym
+    if ($pathname === '/api/admin/tournaments' && $method === 'GET') {
+        require_staff();
+        $gymId = tbt_resolve_gym_id();
+        $res = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
+            '&select=id,slug,name,date,weigh_in_at,starts_at,location,description,status,is_public,created_at&order=date.desc,created_at.desc&limit=30'
+        );
+        send_json(200, ['tournaments' => ($res['ok'] && is_array($res['data'])) ? $res['data'] : []]);
+    }
+
+    // Staff: create or update a tournament
+    if ($pathname === '/api/admin/tournaments' && $method === 'POST') {
+        $ctx = require_staff();
+        $gymId = tbt_resolve_gym_id();
+        $body = read_json_body();
+        $tid = trim((string) ($body['id'] ?? ''));
+
+        if ($tid !== '') {
+            $patch = [];
+            if (isset($body['status']) && in_array((string) $body['status'], ['pending_approval', 'approved', 'live', 'completed', 'cancelled'], true)) {
+                $patch['status'] = (string) $body['status'];
+            }
+            if (isset($body['name'])) {
+                $n = tbt_clean_short_text((string) $body['name'], 120);
+                if ($n !== null) $patch['name'] = $n;
+            }
+            if (isset($body['description'])) {
+                $patch['description'] = tbt_clean_short_text((string) $body['description'], 1000);
+            }
+            if (isset($body['location'])) {
+                $loc = tbt_clean_short_text((string) $body['location'], 160);
+                if ($loc !== null) $patch['location'] = $loc;
+            }
+            if (empty($patch)) {
+                send_json(400, ['error' => 'Keine Änderungen übergeben.']);
+            }
+            $res = SupabaseClient::request(
+                'PATCH',
+                '/rest/v1/tournaments?id=eq.' . rawurlencode($tid) . '&gym_id=eq.' . rawurlencode($gymId),
+                $patch,
+                ['Prefer' => 'return=representation']
+            );
+            if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+                send_json(500, ['error' => 'Turnier konnte nicht aktualisiert werden.']);
+            }
+            send_json(200, ['ok' => true, 'tournament' => $res['data'][0]]);
+        }
+
+        $name = tbt_clean_short_text((string) ($body['name'] ?? ''), 120);
+        $date = trim((string) ($body['date'] ?? ''));
+        if ($name === null || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            send_json(400, ['error' => 'Turniername und Datum (YYYY-MM-DD) sind erforderlich.']);
+        }
+        $slug = tbt_slugify($name . '-' . $date);
+        $payload = [
+            'gym_id' => $gymId,
+            'slug' => $slug,
+            'name' => $name,
+            'date' => $date,
+            'weigh_in_at' => !empty($body['weigh_in_at']) ? (string) $body['weigh_in_at'] : ($date . 'T12:00:00Z'),
+            'starts_at' => !empty($body['starts_at']) ? (string) $body['starts_at'] : ($date . 'T13:00:00Z'),
+            'location' => tbt_clean_short_text((string) ($body['location'] ?? ''), 160) ?: 'TBT Fight Club · Hasnerstraße 76, 1160 Wien',
+            'type' => 'internal',
+            'description' => tbt_clean_short_text((string) ($body['description'] ?? ''), 1000),
+            'coach_id' => $ctx['user']['id'],
+            'status' => 'approved',
+            'is_public' => true,
+        ];
+        $res = SupabaseClient::request('POST', '/rest/v1/tournaments', $payload, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            $msg = is_array($res['data']) ? (string) ($res['data']['message'] ?? 'Turnier konnte nicht erstellt werden.') : 'Turnier konnte nicht erstellt werden.';
+            send_json(500, ['error' => $msg]);
+        }
+        send_json(201, ['ok' => true, 'tournament' => $res['data'][0]]);
+    }
+
+    // Staff: full admin tournament board
+    if (preg_match('#^/api/admin/tournaments/([a-zA-Z0-9_-]+)/board$#', $pathname, $m) === 1 && $method === 'GET') {
+        require_staff();
+        $board = tbt_build_tournament_board($m[1], true);
+        if ($board === null) {
+            send_json(404, ['error' => 'Turnier nicht gefunden.']);
+        }
+        send_json(200, $board);
+    }
+
+    // Staff: register participant (club member or guest without account)
+    if (preg_match('#^/api/admin/tournaments/([0-9a-fA-F-]+)/registrations$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $tid = $m[1];
+        $body = read_json_body();
+        $profileId = trim((string) ($body['profile_id'] ?? ''));
+        $guestName = tbt_clean_short_text(isset($body['guest_name']) ? (string) $body['guest_name'] : null, 80);
+        if ($profileId === '' && $guestName === null) {
+            send_json(400, ['error' => 'Bitte Mitglied wählen oder Gast-Name eingeben.']);
+        }
+        $discipline = in_array((string) ($body['discipline'] ?? 'grappling'), ['grappling', 'mma_sparring'], true)
+            ? (string) $body['discipline']
+            : 'grappling';
+        $expLevel = in_array((string) ($body['experience_level'] ?? 'beginner'), ['beginner', 'advanced'], true)
+            ? (string) $body['experience_level']
+            : 'beginner';
+        $source = in_array((string) ($body['source'] ?? 'admin'), ['app', 'instagram', 'tiktok', 'whatsapp', 'walk_in', 'admin'], true)
+            ? (string) $body['source']
+            : 'admin';
+
+        $weightRaw = $body['actual_weight_kg'] ?? null;
+        $weightKg = ($weightRaw !== null && $weightRaw !== '' && is_numeric($weightRaw)) ? round((float) $weightRaw, 2) : null;
+        $weighedIn = !empty($body['weighed_in']) || $weightKg !== null;
+        $status = $weighedIn ? 'checked_in' : 'approved';
+        if (isset($body['status']) && in_array((string) $body['status'], ['pending', 'approved', 'checked_in', 'denied', 'no_show'], true)) {
+            $status = (string) $body['status'];
+        }
+
+        $payload = [
+            'tournament_id' => $tid,
+            'profile_id' => $profileId !== '' ? $profileId : null,
+            'discipline' => $discipline,
+            'division_id' => !empty($body['division_id']) ? (string) $body['division_id'] : null,
+            'guest_name' => $profileId === '' ? $guestName : null,
+            'guest_club' => tbt_clean_short_text(isset($body['guest_club']) ? (string) $body['guest_club'] : null, 80),
+            'guest_contact' => tbt_clean_short_text(isset($body['guest_contact']) ? (string) $body['guest_contact'] : null, 120),
+            'source' => $source,
+            'experience_level' => $expLevel,
+            'age_group' => tbt_clean_short_text(isset($body['age_group']) ? (string) $body['age_group'] : null, 30),
+            'actual_weight_kg' => $weightKg,
+            'weighed_in' => $weighedIn,
+            'weighed_in_at' => $weighedIn ? gmdate('Y-m-d\TH:i:s\Z') : null,
+            'weighed_in_by' => $weighedIn ? $ctx['user']['id'] : null,
+            'has_headgear' => !empty($body['has_headgear']),
+            'has_shinguards' => !empty($body['has_shinguards']),
+            'notes' => tbt_clean_short_text(isset($body['notes']) ? (string) $body['notes'] : null, 300),
+            'status' => $status,
+        ];
+
+        $res = SupabaseClient::request('POST', '/rest/v1/tournament_registrations', $payload, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            $code = is_array($res['data']) ? (string) ($res['data']['code'] ?? '') : '';
+            if ($code === '23505') {
+                send_json(409, ['error' => 'Dieses Mitglied ist in dieser Disziplin bereits eingetragen.']);
+            }
+            $msg = is_array($res['data']) ? (string) ($res['data']['message'] ?? 'Teilnehmer konnte nicht eingetragen werden.') : 'Teilnehmer konnte nicht eingetragen werden.';
+            send_json(500, ['error' => $msg]);
+        }
+        send_json(201, ['ok' => true, 'registration' => $res['data'][0]]);
+    }
+
+    // Staff: update weigh-in, gear check, division or status for a registration
+    if (preg_match('#^/api/admin/tournament-registrations/([0-9a-fA-F-]+)/weigh-in$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $regId = $m[1];
+        $body = read_json_body();
+        $patch = [];
+
+        if (array_key_exists('actual_weight_kg', $body)) {
+            $w = $body['actual_weight_kg'];
+            $patch['actual_weight_kg'] = ($w !== null && $w !== '' && is_numeric($w)) ? round((float) $w, 2) : null;
+            if ($patch['actual_weight_kg'] !== null) {
+                $patch['weighed_in'] = true;
+                $patch['weighed_in_at'] = gmdate('Y-m-d\TH:i:s\Z');
+                $patch['weighed_in_by'] = $ctx['user']['id'];
+            }
+        }
+        if (array_key_exists('weighed_in', $body)) {
+            $patch['weighed_in'] = (bool) $body['weighed_in'];
+            $patch['weighed_in_at'] = $patch['weighed_in'] ? gmdate('Y-m-d\TH:i:s\Z') : null;
+            $patch['weighed_in_by'] = $patch['weighed_in'] ? $ctx['user']['id'] : null;
+        }
+        if (array_key_exists('has_headgear', $body)) {
+            $patch['has_headgear'] = (bool) $body['has_headgear'];
+        }
+        if (array_key_exists('has_shinguards', $body)) {
+            $patch['has_shinguards'] = (bool) $body['has_shinguards'];
+        }
+        if (array_key_exists('division_id', $body)) {
+            $patch['division_id'] = !empty($body['division_id']) ? (string) $body['division_id'] : null;
+        }
+        if (isset($body['experience_level']) && in_array((string) $body['experience_level'], ['beginner', 'advanced'], true)) {
+            $patch['experience_level'] = (string) $body['experience_level'];
+        }
+        if (array_key_exists('age_group', $body)) {
+            $patch['age_group'] = tbt_clean_short_text($body['age_group'] === null ? '' : (string) $body['age_group'], 30);
+        }
+        if (array_key_exists('final_placement', $body)) {
+            $fp = $body['final_placement'];
+            $patch['final_placement'] = ($fp !== null && $fp !== '' && (int) $fp >= 1 && (int) $fp <= 3) ? (int) $fp : null;
+        }
+        if (isset($body['status']) && in_array((string) $body['status'], ['pending', 'approved', 'checked_in', 'denied', 'no_show'], true)) {
+            $patch['status'] = (string) $body['status'];
+        } elseif (!empty($patch['weighed_in']) && !isset($body['status'])) {
+            $patch['status'] = 'checked_in';
+        }
+
+        if (empty($patch)) {
+            send_json(400, ['error' => 'Keine Änderungen übergeben.']);
+        }
+        $res = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/tournament_registrations?id=eq.' . rawurlencode($regId),
+            $patch,
+            ['Prefer' => 'return=representation']
+        );
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Abwaage konnte nicht gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'registration' => $res['data'][0]]);
+    }
+
+    // Staff: delete a tournament registration
+    if (preg_match('#^/api/admin/tournament-registrations/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $res = SupabaseClient::request('DELETE', '/rest/v1/tournament_registrations?id=eq.' . rawurlencode($m[1]));
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Teilnehmer konnte nicht entfernt werden.']);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
+    // Staff: create or update division / pool
+    if (preg_match('#^/api/admin/tournaments/([0-9a-fA-F-]+)/divisions$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $tid = $m[1];
+        $body = read_json_body();
+        $name = tbt_clean_short_text((string) ($body['name'] ?? ''), 80);
+        if ($name === null) {
+            send_json(400, ['error' => 'Klassenname fehlt (z. B. Grappling Anfänger -73 kg).']);
+        }
+        $discipline = in_array((string) ($body['discipline'] ?? 'grappling'), ['grappling', 'mma_sparring'], true)
+            ? (string) $body['discipline']
+            : 'grappling';
+        $exp = in_array((string) ($body['experience_level'] ?? 'all'), ['beginner', 'advanced', 'all'], true)
+            ? (string) $body['experience_level']
+            : 'all';
+        $format = in_array((string) ($body['format'] ?? 'round_robin'), ['round_robin', 'bracket', 'sparring_pool'], true)
+            ? (string) $body['format']
+            : 'round_robin';
+
+        $divId = trim((string) ($body['id'] ?? ''));
+        $payload = [
+            'tournament_id' => $tid,
+            'name' => $name,
+            'discipline' => $discipline,
+            'experience_level' => $exp,
+            'age_group' => tbt_clean_short_text(isset($body['age_group']) ? (string) $body['age_group'] : null, 30),
+            'weight_label' => tbt_clean_short_text(isset($body['weight_label']) ? (string) $body['weight_label'] : null, 30),
+            'format' => $format,
+            'sort_order' => isset($body['sort_order']) ? (int) $body['sort_order'] : 0,
+        ];
+        if ($divId !== '') {
+            unset($payload['tournament_id']);
+            $res = SupabaseClient::request(
+                'PATCH',
+                '/rest/v1/tournament_divisions?id=eq.' . rawurlencode($divId) . '&tournament_id=eq.' . rawurlencode($tid),
+                $payload,
+                ['Prefer' => 'return=representation']
+            );
+        } else {
+            $res = SupabaseClient::request('POST', '/rest/v1/tournament_divisions', $payload, ['Prefer' => 'return=representation']);
+        }
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Klasse konnte nicht gespeichert werden.']);
+        }
+        send_json($divId !== '' ? 200 : 201, ['ok' => true, 'division' => $res['data'][0]]);
+    }
+
+    // Staff: delete division
+    if (preg_match('#^/api/admin/tournament-divisions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $res = SupabaseClient::request('DELETE', '/rest/v1/tournament_divisions?id=eq.' . rawurlencode($m[1]));
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Klasse konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
+    // Staff: create match manually OR generate round-robin pool(s)
+    if (preg_match('#^/api/admin/tournaments/([0-9a-fA-F-]+)/matches$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $tid = $m[1];
+        $body = read_json_body();
+        $action = (string) ($body['action'] ?? 'create');
+
+        $existingRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournament_matches?tournament_id=eq.' . rawurlencode($tid) .
+            '&select=id,division_id,match_order,red_registration_id,blue_registration_id,status&order=match_order.asc'
+        );
+        $existingMatches = ($existingRes['ok'] && is_array($existingRes['data'])) ? $existingRes['data'] : [];
+        $maxOrder = 0;
+        $existingPairSet = [];
+        foreach ($existingMatches as $em) {
+            $mo = (int) ($em['match_order'] ?? 0);
+            if ($mo > $maxOrder) $maxOrder = $mo;
+            if (($em['status'] ?? '') !== 'cancelled') {
+                $r1 = (string) ($em['red_registration_id'] ?? '');
+                $r2 = (string) ($em['blue_registration_id'] ?? '');
+                $key = ($r1 < $r2 ? "{$r1}:{$r2}" : "{$r2}:{$r1}") . ':' . ($em['division_id'] ?? '');
+                $existingPairSet[$key] = true;
+            }
+        }
+
+        if ($action === 'generate_pool' || $action === 'generate_all') {
+            $targetDivId = trim((string) ($body['division_id'] ?? ''));
+            $divQuery = '/rest/v1/tournament_divisions?tournament_id=eq.' . rawurlencode($tid) . '&order=sort_order.asc,created_at.asc';
+            if ($action === 'generate_pool' && $targetDivId !== '') {
+                $divQuery .= '&id=eq.' . rawurlencode($targetDivId);
+            }
+            $dRes = SupabaseClient::request('GET', $divQuery);
+            $divs = ($dRes['ok'] && is_array($dRes['data'])) ? $dRes['data'] : [];
+            if (empty($divs)) {
+                send_json(400, ['error' => 'Keine Klasse gefunden.']);
+            }
+
+            $rRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/tournament_registrations?tournament_id=eq.' . rawurlencode($tid) .
+                '&status=in.(checked_in,approved)&select=id,division_id,status,actual_weight_kg&order=actual_weight_kg.asc.nullslast,created_at.asc'
+            );
+            $regs = ($rRes['ok'] && is_array($rRes['data'])) ? $rRes['data'] : [];
+
+            $roundsByDiv = [];
+            $maxRounds = 0;
+            foreach ($divs as $d) {
+                $did = (string) $d['id'];
+                $divRegs = array_values(array_filter(
+                    $regs,
+                    static fn(array $r): bool => (string) ($r['division_id'] ?? '') === $did
+                ));
+                $checkedInOnly = array_values(array_filter(
+                    $divRegs,
+                    static fn(array $r): bool => ($r['status'] ?? '') === 'checked_in'
+                ));
+                $poolRegs = !empty($checkedInOnly) && count($checkedInOnly) >= 2 ? $checkedInOnly : $divRegs;
+                $regIds = array_map(static fn(array $r): string => (string) $r['id'], $poolRegs);
+                $pairs = tbt_generate_round_robin_rounds($regIds);
+                foreach ($pairs as $p) {
+                    $k = ($p['red'] < $p['blue'] ? "{$p['red']}:{$p['blue']}" : "{$p['blue']}:{$p['red']}") . ':' . $did;
+                    if (isset($existingPairSet[$k])) {
+                        continue;
+                    }
+                    $roundsByDiv[$did][$p['round']][] = $p;
+                    if ($p['round'] > $maxRounds) $maxRounds = $p['round'];
+                }
+            }
+
+            // Interleave round-by-round across divisions so fighters rest between bouts on 1 mat
+            $toInsert = [];
+            $order = $maxOrder;
+            for ($round = 1; $round <= $maxRounds; $round++) {
+                foreach ($divs as $d) {
+                    $did = (string) $d['id'];
+                    $roundPairs = $roundsByDiv[$did][$round] ?? [];
+                    foreach ($roundPairs as $p) {
+                        $order++;
+                        $toInsert[] = [
+                            'tournament_id' => $tid,
+                            'division_id' => $did,
+                            'match_order' => $order,
+                            'round_label' => 'Runde ' . $round,
+                            'red_registration_id' => $p['red'],
+                            'blue_registration_id' => $p['blue'],
+                            'status' => 'scheduled',
+                        ];
+                    }
+                }
+            }
+
+            if (empty($toInsert)) {
+                send_json(200, ['ok' => true, 'createdCount' => 0, 'message' => 'Alle Paarungen existieren bereits (oder weniger als 2 Starter pro Klasse).']);
+            }
+            $insRes = SupabaseClient::request('POST', '/rest/v1/tournament_matches', $toInsert, ['Prefer' => 'return=representation']);
+            if (!$insRes['ok']) {
+                $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Paarungen konnten nicht erstellt werden.') : 'Paarungen konnten nicht erstellt werden.';
+                send_json(500, ['error' => $msg]);
+            }
+            $created = is_array($insRes['data']) ? $insRes['data'] : [];
+            send_json(201, ['ok' => true, 'createdCount' => count($created)]);
+        }
+
+        // Manual single match creation
+        $divId = trim((string) ($body['division_id'] ?? ''));
+        $redId = trim((string) ($body['red_registration_id'] ?? ''));
+        $blueId = trim((string) ($body['blue_registration_id'] ?? ''));
+        if ($divId === '' || $redId === '' || $blueId === '' || $redId === $blueId) {
+            send_json(400, ['error' => 'Klasse sowie zwei unterschiedliche Kämpfer (Rot & Blau) erforderlich.']);
+        }
+        $insRes = SupabaseClient::request('POST', '/rest/v1/tournament_matches', [
+            'tournament_id' => $tid,
+            'division_id' => $divId,
+            'match_order' => $maxOrder + 1,
+            'round_label' => tbt_clean_short_text(isset($body['round_label']) ? (string) $body['round_label'] : null, 40) ?: 'Kampf',
+            'red_registration_id' => $redId,
+            'blue_registration_id' => $blueId,
+            'status' => 'scheduled',
+        ], ['Prefer' => 'return=representation']);
+        if (!$insRes['ok'] || !is_array($insRes['data']) || empty($insRes['data'][0])) {
+            send_json(500, ['error' => 'Kampf konnte nicht angelegt werden.']);
+        }
+        send_json(201, ['ok' => true, 'match' => $insRes['data'][0]]);
+    }
+
+    // Staff: move scheduled match up or down in Mat-1 queue
+    if (preg_match('#^/api/admin/tournament-matches/([0-9a-fA-F-]+)/move$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $matchId = $m[1];
+        $body = read_json_body();
+        $dir = (string) ($body['direction'] ?? 'up');
+        $curRes = SupabaseClient::request('GET', '/rest/v1/tournament_matches?id=eq.' . rawurlencode($matchId) . '&limit=1');
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Kampf nicht gefunden.']);
+        }
+        $tid = (string) $cur['tournament_id'];
+        $listRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournament_matches?tournament_id=eq.' . rawurlencode($tid) .
+            '&status=eq.scheduled&select=id,match_order&order=match_order.asc,created_at.asc'
+        );
+        $list = ($listRes['ok'] && is_array($listRes['data'])) ? $listRes['data'] : [];
+        $idx = null;
+        foreach ($list as $i => $row) {
+            if ((string) $row['id'] === $matchId) {
+                $idx = $i;
+                break;
+            }
+        }
+        if ($idx === null) {
+            send_json(400, ['error' => 'Nur geplante Kämpfe können verschoben werden.']);
+        }
+        $swapIdx = $dir === 'down' ? $idx + 1 : $idx - 1;
+        if (!isset($list[$swapIdx])) {
+            send_json(200, ['ok' => true]);
+        }
+        $other = $list[$swapIdx];
+        $curOrder = (int) $cur['match_order'];
+        $otherOrder = (int) $other['match_order'];
+        if ($curOrder === $otherOrder) {
+            $otherOrder = $dir === 'down' ? $curOrder + 1 : max(1, $curOrder - 1);
+        }
+        SupabaseClient::request('PATCH', '/rest/v1/tournament_matches?id=eq.' . rawurlencode($matchId), ['match_order' => $otherOrder]);
+        SupabaseClient::request('PATCH', '/rest/v1/tournament_matches?id=eq.' . rawurlencode((string) $other['id']), ['match_order' => $curOrder]);
+        send_json(200, ['ok' => true]);
+    }
+
+    // Staff: start match (live), record result (completed), or undo (scheduled)
+    if (preg_match('#^/api/admin/tournament-matches/([0-9a-fA-F-]+)/result$#', $pathname, $m) === 1 && $method === 'POST') {
+        $ctx = require_staff();
+        $matchId = $m[1];
+        $body = read_json_body();
+        $curRes = SupabaseClient::request('GET', '/rest/v1/tournament_matches?id=eq.' . rawurlencode($matchId) . '&limit=1');
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Kampf nicht gefunden.']);
+        }
+        $tid = (string) $cur['tournament_id'];
+        $action = (string) ($body['action'] ?? ($body['status'] ?? 'completed'));
+
+        if ($action === 'start' || $action === 'live') {
+            // Ensure only 1 match is live on the single mat at a time
+            SupabaseClient::request(
+                'PATCH',
+                '/rest/v1/tournament_matches?tournament_id=eq.' . rawurlencode($tid) . '&status=eq.live',
+                ['status' => 'scheduled']
+            );
+            $patchRes = SupabaseClient::request(
+                'PATCH',
+                '/rest/v1/tournament_matches?id=eq.' . rawurlencode($matchId),
+                ['status' => 'live', 'started_at' => gmdate('Y-m-d\TH:i:s\Z')],
+                ['Prefer' => 'return=representation']
+            );
+            // Automatically mark tournament as live when first fight starts
+            SupabaseClient::request(
+                'PATCH',
+                '/rest/v1/tournaments?id=eq.' . rawurlencode($tid) . '&status=eq.approved',
+                ['status' => 'live']
+            );
+            send_json(200, ['ok' => true, 'match' => ($patchRes['ok'] && is_array($patchRes['data'])) ? ($patchRes['data'][0] ?? null) : null]);
+        }
+
+        if ($action === 'undo' || $action === 'scheduled') {
+            $patchRes = SupabaseClient::request(
+                'PATCH',
+                '/rest/v1/tournament_matches?id=eq.' . rawurlencode($matchId),
+                [
+                    'status' => 'scheduled',
+                    'winner_registration_id' => null,
+                    'result_type' => null,
+                    'red_score' => 0,
+                    'blue_score' => 0,
+                    'duration_sec' => null,
+                    'completed_at' => null,
+                ],
+                ['Prefer' => 'return=representation']
+            );
+            send_json(200, ['ok' => true, 'match' => ($patchRes['ok'] && is_array($patchRes['data'])) ? ($patchRes['data'][0] ?? null) : null]);
+        }
+
+        // Complete match with result
+        $resultType = trim((string) ($body['result_type'] ?? 'points'));
+        if (!in_array($resultType, ['points', 'submission', 'tko', 'decision', 'draw', 'walkover', 'dq'], true)) {
+            send_json(400, ['error' => 'Ungültige Ergebnisart.']);
+        }
+        $winnerId = trim((string) ($body['winner_registration_id'] ?? ''));
+        if ($resultType === 'draw') {
+            $winnerId = '';
+        } elseif ($winnerId === '' || ($winnerId !== $cur['red_registration_id'] && $winnerId !== $cur['blue_registration_id'])) {
+            send_json(400, ['error' => 'Bitte Sieger (Rot oder Blau) oder Unentschieden wählen.']);
+        }
+
+        $durSec = null;
+        if (isset($body['duration_sec']) && $body['duration_sec'] !== '' && is_numeric($body['duration_sec'])) {
+            $durSec = max(0, (int) $body['duration_sec']);
+        } elseif (!empty($cur['started_at'])) {
+            $stTs = strtotime((string) $cur['started_at']);
+            if ($stTs !== false) {
+                $durSec = max(1, min(3600, time() - $stTs));
+            }
+        }
+
+        $patch = [
+            'status' => 'completed',
+            'winner_registration_id' => $winnerId !== '' ? $winnerId : null,
+            'result_type' => $resultType,
+            'red_score' => max(0, (int) ($body['red_score'] ?? 0)),
+            'blue_score' => max(0, (int) ($body['blue_score'] ?? 0)),
+            'duration_sec' => $durSec,
+            'notes' => tbt_clean_short_text(isset($body['notes']) ? (string) $body['notes'] : null, 300),
+            'scored_by' => $ctx['user']['id'],
+            'completed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/tournament_matches?id=eq.' . rawurlencode($matchId),
+            $patch,
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
+            send_json(500, ['error' => 'Ergebnis konnte nicht gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'match' => $patchRes['data'][0]]);
+    }
+
+    // Staff: delete match
+    if (preg_match('#^/api/admin/tournament-matches/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $res = SupabaseClient::request('DELETE', '/rest/v1/tournament_matches?id=eq.' . rawurlencode($m[1]));
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Kampf konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
     send_json(404, ['error' => 'API route not found']);
 }
 
@@ -2319,6 +2983,7 @@ $pageRoutes = [
     '/admin' => 'admin.html',
     '/admin/checkin' => 'admin.html',
     '/admin/mitglieder' => 'admin.html',
+    '/turnier' => 'turnier.html',
 ];
 
 if (isset($pageRoutes[$pathname])) {

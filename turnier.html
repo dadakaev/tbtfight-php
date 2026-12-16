@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="de" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live-Turnier &amp; Ranking | TBT Fight Club Wien</title>
+  <meta name="description" content="Live-Kämpfe, Ergebnisse, Punkte und Rankings des TBT Fight Club Turniers in 1160 Wien." />
+  <meta name="theme-color" content="#1E1E1E" />
+  <link rel="icon" type="image/png" href="/assets/images/tbt-logo.png" />
+  <link rel="apple-touch-icon" href="/assets/images/tbt-logo.png" />
+  <link rel="image_src" href="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.jpg?v=2" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TBT Fight Club Wien" />
+  <meta property="og:title" content="Live-Turnier &amp; Ranking | TBT Fight Club Wien" />
+  <meta property="og:description" content="Grappling &amp; MMA-Sparring (Jugend) · Live-Ergebnisse, Punkte und Ranglisten." />
+  <meta property="og:url" content="{{TBT_CURRENT_URL}}" />
+  <meta property="og:image" content="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.jpg?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/vintage.css" />
+</head>
+<body class="admin-page">
+  <header class="site-header site-header--belt tourn-hide-tv">
+    <div class="container header-inner header-belt-grid">
+      <div class="header-left">
+        <button class="menu-toggle" type="button" data-menu-toggle aria-label="Menü öffnen">☰</button>
+        <nav class="main-nav" id="main-nav" aria-label="Hauptnavigation">
+          <a href="/">Startseite</a>
+          <a href="/turnier" aria-current="page">Turnier Live</a>
+          <a href="/#training">Programme</a>
+          <a href="/blog">Blog</a>
+          <a href="/dashboard">Mein Kabinett</a>
+        </nav>
+      </div>
+
+      <a class="header-belt-buckle" href="/" aria-label="TBT Fight Club Startseite">
+        <svg class="spartan-logo-svg" viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>
+          <path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>
+          <text x="70" y="51" text-anchor="middle" fill="#1E1E1E" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>
+          <text x="70" y="116" text-anchor="middle" fill="currentColor" font-family="Oswald, sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">FIGHT CLUB</text>
+        </svg>
+      </a>
+
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm hide-mobile" type="button" id="tv-mode-btn">TV-Modus</button>
+        <a class="btn btn-red btn-sm" href="/dashboard">Kabinett</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="display:grid;gap:18px;">
+      <!-- Event Header -->
+      <div class="card card-accent-red" data-no-collapse="1">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="pill pill-red" id="t-status-pill">Turnier</span>
+              <span class="small muted" id="t-date-meta">19.12.2026 · 13:00 Abwaage · 14:00 Start</span>
+            </div>
+            <h1 class="page-title" id="t-title" style="margin-top:6px;">TBT Fight Club Turnier</h1>
+            <p class="small muted" id="t-desc" style="margin-top:4px;">Grappling (Anfänger &amp; Fortgeschrittene) &amp; MMA-Sparring für Jugendliche (nur mit Kopfschutz &amp; Schienbeinschutz).</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;" class="tourn-hide-tv">
+            <span class="small muted" id="t-refresh-meta">Lade…</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="t-refresh-btn">↻ Aktualisieren</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="pill pill-gold" id="t-kpi-fighters">0 Kämpfer</span>
+          <span class="pill pill-green" id="t-kpi-ready">0 eingewogen</span>
+          <span class="pill pill-gold" id="t-kpi-bouts">0 / 0 Kämpfe</span>
+          <span class="small muted" style="margin-left:auto;">Punkte: Sub 4 · Sieg/Ref 3 · Draw 1 · Niederlage 0</span>
+        </div>
+      </div>
+
+      <!-- Pinned Favorite Strip -->
+      <div class="card card-accent-gold" id="t-fav-card" style="display:none;padding:14px 18px;" data-no-collapse="1"></div>
+
+      <!-- Live Mat & Up Next -->
+      <div class="card card-accent-gold" id="t-live-zone" data-no-collapse="1">
+        <p class="small muted">Lade Matten-Status…</p>
+      </div>
+
+      <!-- Search, Filters & Tabs -->
+      <div class="tourn-hide-tv" style="display:grid;gap:12px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="t-search" class="att-search-input" type="search" placeholder="Name oder Club suchen (z. B. dein Kind)…" aria-label="Kämpfer oder Club suchen" />
+          <div class="members-view-toggle" role="group" aria-label="Disziplin filtern">
+            <button type="button" class="members-view-btn is-active" data-disc-filter="all">Alle</button>
+            <button type="button" class="members-view-btn" data-disc-filter="grappling">Grappling</button>
+            <button type="button" class="members-view-btn" data-disc-filter="mma_sparring">MMA-Sparring</button>
+          </div>
+        </div>
+
+        <div class="members-view-toggle" role="tablist" aria-label="Turnier Ansichten">
+          <button type="button" class="members-view-btn is-active" role="tab" id="tv-tab-ranking" aria-selected="true" data-view-tab="ranking">Ranking</button>
+          <button type="button" class="members-view-btn" role="tab" id="tv-tab-matches" aria-selected="false" data-view-tab="matches">Kämpfe</button>
+          <button type="button" class="members-view-btn" role="tab" id="tv-tab-fighters" aria-selected="false" data-view-tab="fighters">Kämpfer</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Content Panels -->
+      <div id="t-view-content" style="display:grid;gap:14px;"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const toggle = document.querySelector('[data-menu-toggle]');
+      const nav = document.getElementById('main-nav');
+      if (toggle && nav) {
+        toggle.addEventListener('click', () => nav.classList.toggle('open'));
+      }
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tv') === '1') {
+        document.body.classList.add('tourn-tv-mode');
+      }
+      const tvBtn = document.getElementById('tv-mode-btn');
+      if (tvBtn) {
+        tvBtn.addEventListener('click', () => {
+          document.body.classList.toggle('tourn-tv-mode');
+          tvBtn.textContent = document.body.classList.contains('tourn-tv-mode') ? 'Normal-Ansicht' : 'TV-Modus';
+        });
+      }
+    })();
+
+    let board = null;
+    let activeTab = 'ranking';
+    let discFilter = 'all';
+    let searchQ = '';
+    let expandedEntryId = null;
+    let lastUpdatedMs = Date.now();
+    let clockInterval = null;
+    let favEntryId = null;
+    try { favEntryId = localStorage.getItem('tbt_turnier_fav') || null; } catch {}
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fmtDisc(d) { return d === 'mma_sparring' ? 'MMA-Sparring (Jugend)' : 'Grappling'; }
+    function fmtDur(sec) {
+      const s = Math.max(0, Number(sec || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function fmtRes(m) {
+      if (m.status !== 'completed') return '';
+      if (m.result_type === 'draw' || !m.winner_registration_id) return `Unentschieden (${m.red_score}:${m.blue_score}) · je 1 Pkt`;
+      const winner = m.winner_registration_id === m.red_registration_id ? m.red_name : m.blue_name;
+      const pts = m.winner_registration_id === m.red_registration_id ? m.red_points_awarded : m.blue_points_awarded;
+      const map = { submission: 'Submission', points: 'Punkte', tko: 'Safety-TKO', decision: 'Decision', walkover: 'Walkover', dq: 'DQ' };
+      const dur = m.duration_sec ? ` · ${fmtDur(m.duration_sec)}` : '';
+      return `🏆 ${winner} (${map[m.result_type] || m.result_type}${dur}) · +${pts} Pkt`;
+    }
+
+    function setFav(entryId) {
+      favEntryId = favEntryId === entryId ? null : entryId;
+      try {
+        if (favEntryId) localStorage.setItem('tbt_turnier_fav', favEntryId);
+        else localStorage.removeItem('tbt_turnier_fav');
+      } catch {}
+      renderAll();
+    }
+
+    function renderFavStrip() {
+      const card = document.getElementById('t-fav-card');
+      if (!card || !board || !favEntryId) { if (card) card.style.display = 'none'; return; }
+      const entry = (board.entries || []).find((e) => e.id === favEntryId);
+      if (!entry) { card.style.display = 'none'; return; }
+      const nextBout = (board.matches || []).find((m) => m.status === 'scheduled' && (m.red_registration_id === favEntryId || m.blue_registration_id === favEntryId));
+      const liveBout = board.liveMatch && (board.liveMatch.red_registration_id === favEntryId || board.liveMatch.blue_registration_id === favEntryId);
+      card.style.display = 'flex';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>★ ${esc(entry.name)}</strong>
+            <span class="small muted"> · ${esc(entry.division_name || fmtDisc(entry.discipline))} · ${entry.wins}S-${entry.draws}U-${entry.losses}N · <strong>${entry.points} Pkt</strong></span>
+            ${liveBout ? ' <span class="pill pill-red">JETZT AUF DER MATTE!</span>' : (nextBout ? `<div class="small muted">Nächster Kampf: <strong>#${nextBout.match_order}</strong> vs. ${esc(nextBout.red_registration_id === favEntryId ? nextBout.blue_name : nextBout.red_name)}</div>` : '')}
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="t-fav-clear">Pin lösen</button>
+        </div>
+      `;
+      document.getElementById('t-fav-clear').addEventListener('click', () => setFav(favEntryId));
+    }
+
+    function renderLiveZone() {
+      const box = document.getElementById('t-live-zone');
+      if (!box || !board) return;
+      if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
+
+      const live = board.liveMatch;
+      const next = (board.nextMatches || []).slice(0, 3);
+
+      let html = '';
+      if (live) {
+        const startedMs = live.started_at ? new Date(live.started_at).getTime() : Date.now();
+        html += `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <span class="pill pill-red">● JETZT AUF DER MATTE · Kampf #${live.match_order}</span>
+              <h2 style="margin-top:6px;">${esc(live.division_name)} · ${esc(fmtDisc(live.discipline))}</h2>
+            </div>
+            <strong id="public-live-clock" style="font-variant-numeric:tabular-nums;font-size:1.3rem;">00:00</strong>
+          </div>
+          <div class="tourn-versus">
+            <div class="tourn-corner-box is-red">
+              <span class="tourn-corner-tag is-red">Rot</span>
+              <strong>${esc(live.red_name)}</strong>
+              <span class="small muted">${esc(live.red_club)}${live.red_weight_kg ? ` · ${live.red_weight_kg} kg` : ''}</span>
+            </div>
+            <span class="tourn-vs-badge">VS</span>
+            <div class="tourn-corner-box is-blue">
+              <span class="tourn-corner-tag is-blue">Blau</span>
+              <strong>${esc(live.blue_name)}</strong>
+              <span class="small muted">${esc(live.blue_club)}${live.blue_weight_kg ? ` · ${live.blue_weight_kg} kg` : ''}</span>
+            </div>
+          </div>
+        `;
+        setTimeout(() => {
+          const tick = () => {
+            const el = document.getElementById('public-live-clock');
+            if (el) el.textContent = fmtDur(Math.floor((Date.now() - startedMs) / 1000));
+          };
+          tick();
+          clockInterval = setInterval(tick, 1000);
+        }, 0);
+      } else {
+        html += `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <span class="pill pill-gold">Matte 1</span>
+              <h3 style="margin-top:4px;">${board.tournament.status === 'completed' ? 'Turnier abgeschlossen' : 'Nächster Kampf startet gleich'}</h3>
+            </div>
+          </div>
+        `;
+      }
+
+      if (next.length) {
+        html += `
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+            <span class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Als Nächstes in der Queue</span>
+            <div class="flat-list" style="margin-top:6px;">
+              ${next.map((m) => `
+                <div class="flat-list-row" style="padding:8px 0;">
+                  <div>
+                    <span class="pill pill-gold">#${m.match_order}</span>
+                    <strong style="margin-left:6px;">${esc(m.red_name)} vs. ${esc(m.blue_name)}</strong>
+                  </div>
+                  <span class="small muted">${esc(m.division_name)}${m.discipline === 'mma_sparring' ? ' · Schutz anlegen!' : ''}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      box.innerHTML = html;
+    }
+
+    function filterMatches(list) {
+      const q = searchQ.trim().toLowerCase();
+      return (list || []).filter((m) => {
+        if (discFilter !== 'all' && m.discipline !== discFilter) return false;
+        if (q) {
+          const hay = `${m.red_name} ${m.blue_name} ${m.red_club} ${m.blue_club} ${m.division_name}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function filterEntries(list) {
+      const q = searchQ.trim().toLowerCase();
+      return (list || []).filter((e) => {
+        if (discFilter !== 'all' && e.discipline !== discFilter) return false;
+        if (q) {
+          const hay = `${e.name} ${e.club} ${e.division_name || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderRankingView(el) {
+      const divRankings = (board.divisionRankings || []).filter((dr) => discFilter === 'all' || dr.division.discipline === discFilter);
+      const q = searchQ.trim().toLowerCase();
+
+      const buildTable = (rows) => `
+        <div style="overflow-x:auto;margin-top:8px;">
+          <table class="tourn-rank-table">
+            <thead>
+              <tr><th>#</th><th>Kämpfer</th><th class="num">K</th><th class="num">S-U-N</th><th class="num">Sub</th><th class="num">Pkt</th><th></th></tr>
+            </thead>
+            <tbody>
+              ${rows.map((r) => {
+                const medal = r.final_placement === 1 ? '🥇 ' : (r.final_placement === 2 ? '🥈 ' : (r.final_placement === 3 ? '🥉 ' : ''));
+                return `
+                  <tr>
+                    <td><strong>${medal}${r.rank}.</strong></td>
+                    <td>
+                      <strong>${esc(r.name)}</strong>
+                      <div class="small muted">${esc(r.club)}${r.actual_weight_kg ? ` · ${r.actual_weight_kg} kg` : ''}</div>
+                    </td>
+                    <td class="num">${r.fights}</td>
+                    <td class="num">${r.wins}-${r.draws}-${r.losses}</td>
+                    <td class="num">${r.subs}</td>
+                    <td class="num"><strong>${r.points}</strong></td>
+                    <td class="num"><button type="button" class="tourn-pin-btn ${favEntryId === r.id ? 'is-pinned' : ''}" data-pin-id="${esc(r.id)}" aria-label="${esc(r.name)} anpinnen">★</button></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      let html = '';
+      if (!divRankings.length) {
+        html += '<div class="card"><p class="small muted">Klassen &amp; Pools werden nach der Abwaage um 13:00 Uhr eingeteilt.</p></div>';
+      } else {
+        divRankings.forEach((dr) => {
+          const rows = q ? filterEntries(dr.rows) : dr.rows;
+          if (q && !rows.length) return;
+          const podiumRows = dr.rows.filter((r) => r.final_placement).sort((a, b) => a.final_placement - b.final_placement);
+          html += `
+            <div class="card" data-no-collapse="1">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <h3>${esc(dr.division.name)}</h3>
+                  <p class="small muted">${esc(fmtDisc(dr.division.discipline))}${dr.division.weight_label ? ` · ${esc(dr.division.weight_label)}` : ''} · ${dr.rows.length} Starter</p>
+                </div>
+              </div>
+              ${podiumRows.length ? `
+                <div class="tourn-podium">
+                  ${podiumRows.map((p) => `
+                    <div class="tourn-podium-card ${p.final_placement === 1 ? 'is-1st' : ''}">
+                      <div class="small muted">${p.final_placement === 1 ? '🥇 1. Platz' : (p.final_placement === 2 ? '🥈 2. Platz' : '🥉 3. Platz')}</div>
+                      <strong>${esc(p.name)}</strong>
+                      <div class="small muted">${esc(p.club)} · ${p.points} Pkt</div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              ${rows.length ? buildTable(rows) : '<p class="small muted" style="margin-top:8px;">Noch keine Starter zugewiesen.</p>'}
+            </div>
+          `;
+        });
+      }
+
+      const overall = filterEntries(board.overallRankings || []);
+      html += `
+        <div class="card" data-no-collapse="1">
+          <h3>Tages-Leaderboard (alle Klassen)</h3>
+          <p class="small muted">Gesamtwertung nach Punkten, Submissions &amp; Siegen.</p>
+          ${overall.length ? buildTable(overall) : '<p class="small muted" style="margin-top:8px;">Noch keine Starter eingetragen.</p>'}
+        </div>
+      `;
+
+      const clubs = board.clubRankings || [];
+      if (clubs.length > 1) {
+        html += `
+          <div class="card" data-no-collapse="1">
+            <h3>Team- &amp; Club-Wertung</h3>
+            <div style="overflow-x:auto;margin-top:8px;">
+              <table class="tourn-rank-table">
+                <thead><tr><th>#</th><th>Team / Club</th><th class="num">Starter</th><th class="num">Siege</th><th class="num">Sub</th><th class="num">Pkt</th></tr></thead>
+                <tbody>
+                  ${clubs.map((c, idx) => `
+                    <tr>
+                      <td><strong>${idx + 1}.</strong></td>
+                      <td><strong>${esc(c.club)}</strong></td>
+                      <td class="num">${c.fighters}</td>
+                      <td class="num">${c.wins}</td>
+                      <td class="num">${c.subs}</td>
+                      <td class="num"><strong>${c.points}</strong></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      el.innerHTML = html;
+      el.querySelectorAll('[data-pin-id]').forEach((b) => b.addEventListener('click', () => setFav(b.dataset.pinId)));
+    }
+
+    function renderMatchesView(el) {
+      const scheduled = filterMatches((board.matches || []).filter((m) => m.status === 'scheduled'));
+      const done = filterMatches(board.completedMatches || []);
+      el.innerHTML = `
+        <div class="card" data-no-collapse="1">
+          <h3>Anstehende Kämpfe (${scheduled.length})</h3>
+          ${scheduled.length ? `
+            <div class="flat-list" style="margin-top:8px;">
+              ${scheduled.map((m) => `
+                <div class="flat-list-row">
+                  <div>
+                    <span class="pill pill-gold">#${m.match_order}</span>
+                    <strong style="margin-left:6px;">${esc(m.red_name)} vs. ${esc(m.blue_name)}</strong>
+                    <div class="small muted">${esc(m.division_name)} · ${esc(m.round_label || '')} · ${esc(fmtDisc(m.discipline))}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<p class="small muted" style="margin-top:8px;">Keine wartenden Kämpfe.</p>'}
+        </div>
+        <div class="card" data-no-collapse="1">
+          <h3>Ergebnisse (${done.length})</h3>
+          ${done.length ? `
+            <div class="flat-list" style="margin-top:8px;">
+              ${done.map((m) => `
+                <div class="flat-list-row">
+                  <div>
+                    <strong>#${m.match_order} · ${esc(m.red_name)} vs. ${esc(m.blue_name)}</strong>
+                    <div class="small muted">${esc(m.division_name)} · ${esc(fmtRes(m))}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<p class="small muted" style="margin-top:8px;">Noch keine Ergebnisse eingetragen.</p>'}
+        </div>
+      `;
+    }
+
+    function renderFightersView(el) {
+      const entries = filterEntries(board.entries || []);
+      if (!entries.length) {
+        el.innerHTML = '<div class="card"><p class="small muted">Keine Kämpfer gefunden.</p></div>';
+        return;
+      }
+      el.innerHTML = `
+        <div class="card" data-no-collapse="1">
+          <h3>Teilnehmer &amp; Kampf-Historie (${entries.length})</h3>
+          <p class="small muted">Tippe auf einen Namen, um alle Kämpfe zu sehen, oder auf ★ zum Anpinnen.</p>
+          <div class="flat-list" style="margin-top:8px;">
+            ${entries.map((e) => {
+              const isOpen = expandedEntryId === e.id;
+              const myBouts = (board.matches || []).filter((m) => m.red_registration_id === e.id || m.blue_registration_id === e.id);
+              return `
+                <div class="flat-list-row" style="align-items:flex-start;">
+                  <div style="flex:1 1 220px;min-width:0;">
+                    <button type="button" data-expand-entry="${esc(e.id)}" style="background:none;border:none;padding:0;text-align:left;color:var(--text);font:inherit;cursor:pointer;width:100%;">
+                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <strong>${esc(e.name)}</strong>
+                        ${e.status === 'checked_in' || e.weighed_in ? '<span class="pill pill-green">✓ Bereit</span>' : '<span class="pill pill-gold">Gemeldet</span>'}
+                        <span class="pill pill-gold">${e.points} Pkt</span>
+                      </div>
+                      <div class="small muted" style="margin-top:2px;">
+                        ${esc(e.club)} · ${esc(e.division_name || fmtDisc(e.discipline))}${e.actual_weight_kg ? ` · ${e.actual_weight_kg} kg` : ''} · ${e.wins}S-${e.draws}U-${e.losses}N
+                      </div>
+                    </button>
+                    ${isOpen ? `
+                      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:grid;gap:6px;">
+                        ${myBouts.length ? myBouts.map((m) => {
+                          const opp = m.red_registration_id === e.id ? m.blue_name : m.red_name;
+                          const info = m.status === 'completed' ? fmtRes(m) : (m.status === 'live' ? '● JETZT LIVE' : `Geplant · Kampf #${m.match_order}`);
+                          return `<div class="small"><strong>vs. ${esc(opp)}</strong> · <span class="muted">${esc(info)}</span></div>`;
+                        }).join('') : '<span class="small muted">Noch keine Kämpfe zugewiesen.</span>'}
+                      </div>
+                    ` : ''}
+                  </div>
+                  <button type="button" class="tourn-pin-btn ${favEntryId === e.id ? 'is-pinned' : ''}" data-pin-id="${esc(e.id)}" aria-label="${esc(e.name)} anpinnen">★</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      el.querySelectorAll('[data-expand-entry]').forEach((b) => {
+        b.addEventListener('click', () => {
+          expandedEntryId = expandedEntryId === b.dataset.expandEntry ? null : b.dataset.expandEntry;
+          renderFightersView(el);
+        });
+      });
+      el.querySelectorAll('[data-pin-id]').forEach((b) => b.addEventListener('click', () => setFav(b.dataset.pinId)));
+    }
+
+    function renderAll() {
+      if (!board || !board.tournament) {
+        document.getElementById('t-live-zone').innerHTML = '<p class="small muted">Aktuell ist kein Turnier veröffentlicht.</p>';
+        document.getElementById('t-view-content').innerHTML = '';
+        return;
+      }
+      const t = board.tournament;
+      const sum = board.summary || {};
+      document.getElementById('t-title').textContent = t.name || 'TBT Fight Club Turnier';
+      document.getElementById('t-desc').textContent = t.description || '';
+      const stPill = document.getElementById('t-status-pill');
+      if (t.status === 'live') {
+        stPill.className = 'pill pill-red';
+        stPill.textContent = '● LIVE';
+      } else if (t.status === 'completed') {
+        stPill.className = 'pill pill-green';
+        stPill.textContent = 'Beendet';
+      } else {
+        stPill.className = 'pill pill-gold';
+        stPill.textContent = 'Geplant';
+      }
+      document.getElementById('t-kpi-fighters').textContent = `${sum.entriesCount || 0} Kämpfer`;
+      document.getElementById('t-kpi-ready').textContent = `${sum.checkedInCount || 0} eingewogen`;
+      document.getElementById('t-kpi-bouts').textContent = `${sum.matchesCompleted || 0} / ${sum.matchesTotal || 0} Kämpfe`;
+
+      renderFavStrip();
+      renderLiveZone();
+
+      const contentEl = document.getElementById('t-view-content');
+      if (activeTab === 'ranking') renderRankingView(contentEl);
+      else if (activeTab === 'matches') renderMatchesView(contentEl);
+      else renderFightersView(contentEl);
+    }
+
+    async function loadLiveBoard() {
+      try {
+        const r = await fetch('/api/tournaments/live', { cache: 'no-store' });
+        if (!r.ok) return;
+        board = await r.json();
+        lastUpdatedMs = Date.now();
+        renderAll();
+      } catch {}
+    }
+
+    document.querySelectorAll('[data-view-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.viewTab;
+        document.querySelectorAll('[data-view-tab]').forEach((b) => {
+          const on = b.dataset.viewTab === activeTab;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        renderAll();
+      });
+    });
+    document.querySelectorAll('[data-disc-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        discFilter = btn.dataset.discFilter;
+        document.querySelectorAll('[data-disc-filter]').forEach((b) => b.classList.toggle('is-active', b.dataset.discFilter === discFilter));
+        renderAll();
+      });
+    });
+    document.getElementById('t-search').addEventListener('input', (e) => {
+      searchQ = e.target.value || '';
+      renderAll();
+    });
+    document.getElementById('t-refresh-btn').addEventListener('click', () => loadLiveBoard());
+
+    setInterval(() => {
+      const el = document.getElementById('t-refresh-meta');
+      if (el) el.textContent = `Aktualisiert vor ${Math.max(0, Math.floor((Date.now() - lastUpdatedMs) / 1000))}s`;
+    }, 1000);
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible') loadLiveBoard();
+    }, 12000);
+
+    loadLiveBoard();
+  </script>
+</body>
+</html>

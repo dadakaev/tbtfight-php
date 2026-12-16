@@ -52,6 +52,18 @@
       </div>
       <div id="dash-status" class="inline-status" role="status" aria-live="polite" style="display:none;margin-top:0;"></div>
 
+      <div class="card card-accent-gold" id="dash-turnier-card" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <span class="pill pill-red" id="dash-turnier-badge">TBT Turnier · 19.12.26</span>
+            <h3 id="dash-turnier-title" style="margin-top:6px;">TBT Fight Club Turnier</h3>
+            <p class="small muted" id="dash-turnier-sub">Grappling &amp; MMA-Sparring · Abwaage 13:00 · Start 14:00</p>
+          </div>
+          <a class="btn btn-red btn-sm" href="/turnier">Live-Ranking &amp; Kämpfe →</a>
+        </div>
+        <div id="dash-turnier-personal" class="flat-list" style="margin-top:8px;"></div>
+      </div>
+
       <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
         <div class="card card-accent-red">
           <span class="small muted" data-i18n="dash.totalLabel">Trainings gesamt</span>
@@ -211,21 +223,55 @@
 
       const tbody = document.getElementById('history-body');
       const rows = data.attendances || [];
+      const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="3" class="muted">${window.TBTI18n.t('dash.empty')}</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = rows.map((row) => `
+          <tr>
+            <td><span class="time-badge gold">${window.TBTAuth.fmtDateTime(row.checked_in_at)}</span></td>
+            <td>
+              <strong>${escHtml(row.session_name)}</strong>
+              ${row.status === 'pending' ? ' <span class="pill pill-red">Prüfung</span>' : ''}
+            </td>
+            <td class="muted">${escHtml(row.location)}${row.mat ? ` · ${escHtml(row.mat)}` : ''}</td>
+          </tr>
+        `).join('');
       }
-      const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      tbody.innerHTML = rows.map((row) => `
-        <tr>
-          <td><span class="time-badge gold">${window.TBTAuth.fmtDateTime(row.checked_in_at)}</span></td>
-          <td>
-            <strong>${escHtml(row.session_name)}</strong>
-            ${row.status === 'pending' ? ' <span class="pill pill-red">Prüfung</span>' : ''}
-          </td>
-          <td class="muted">${escHtml(row.location)}${row.mat ? ` · ${escHtml(row.mat)}` : ''}</td>
-        </tr>
-      `).join('');
+
+      try {
+        const tr = await window.TBTAuth.apiFetch('/api/me/tournaments');
+        if (tr.ok) {
+          const td = await tr.json();
+          const tCard = document.getElementById('dash-turnier-card');
+          if (td.tournament && tCard) {
+            tCard.style.display = 'flex';
+            document.getElementById('dash-turnier-title').textContent = td.tournament.name || 'TBT Fight Club Turnier';
+            const badgeEl = document.getElementById('dash-turnier-badge');
+            badgeEl.textContent = td.tournament.status === 'live' ? '● TURNIER LIVE' : (td.tournament.status === 'completed' ? 'Turnier · Ergebnisse' : `Turnier · ${td.tournament.date || '19.12.26'}`);
+            const myEntries = td.myEntries || [];
+            const myMatches = td.myMatches || [];
+            const persEl = document.getElementById('dash-turnier-personal');
+            if (myEntries.length) {
+              persEl.innerHTML = myEntries.map((e) => {
+                const nextB = myMatches.find((m) => m.status === 'scheduled' && (m.red_registration_id === e.id || m.blue_registration_id === e.id));
+                const disc = e.discipline === 'mma_sparring' ? 'MMA-Sparring' : 'Grappling';
+                return `
+                  <div class="flat-list-row" style="font-size:0.9rem;">
+                    <div>
+                      <strong>${escHtml(disc)}${e.division_name ? ` · ${escHtml(e.division_name)}` : ''}</strong>
+                      <div class="small muted">Bilanz: ${e.wins}S-${e.draws}U-${e.losses}N · <strong>${e.points} Punkte</strong>${e.division_rank ? ` · Platz ${e.division_rank}.` : ''}${nextB ? ` · Nächster Kampf: #${nextB.match_order}` : ''}</div>
+                    </div>
+                    <span class="pill ${e.status === 'checked_in' ? 'pill-green' : 'pill-gold'}">${e.status === 'checked_in' ? '✓ Bereit' : 'Gemeldet'}</span>
+                  </div>
+                `;
+              }).join('');
+            } else {
+              persEl.innerHTML = '<p class="small muted">Verfolge alle Kämpfe, Punkte und Rankings live auf der Turnier-Seite.</p>';
+            }
+          }
+        }
+      } catch {}
     }
     if (window.TBTI18n) window.TBTI18n.onChange(() => load());
     load();
