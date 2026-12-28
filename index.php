@@ -133,7 +133,7 @@ function serve_html(string $filename): never
             ? ('window.__TBT_ADMIN_DOCK__=' . json_encode($activeTheme['adminDock'] ?? ['members', 'checkin', 'payments', 'turnier'], JSON_UNESCAPED_SLASHES) . ';')
             : '';
         $mobInitScript = <<<HTML
-<script>(function(){{$dockJson}try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;document.addEventListener('DOMContentLoaded',function(){if(!document.body)return;document.body.classList.remove('tbt-mobile-modern','tbt-mobile-oldschool');document.body.classList.add(cls);});}catch(e){}})();</script>
+<script>(function(){{$dockJson}try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;}catch(e){}})();</script>
 HTML;
         if (str_contains($html, '</head>')) {
             $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . $mobInitScript . "\n</head>";
@@ -145,10 +145,13 @@ HTML;
         } else {
             $html = preg_replace('/<body\b/i', '<body class="' . $mobClass . '"', $html, 1) ?? $html;
         }
+        $mobBodyScript = '<script>(function(){var c=document.documentElement.dataset.tbtMobStyle;if(c&&document.body){document.body.classList.remove(\'tbt-mobile-modern\',\'tbt-mobile-oldschool\');document.body.classList.add(c);}})();</script>';
+        $html = preg_replace('/(<body\b[^>]*>)/i', '$1' . $mobBodyScript, $html, 1) ?? $html;
     } catch (\Throwable) {
         // Keep serving page even if theme lookup fails
     }
 
+    $html = tbt_inject_pwa_tags($html);
     $html = tbt_bust_asset_versions($html);
 
     if ($filename === 'index.html') {
@@ -354,10 +357,29 @@ function serve_blog_post_html(string $slug): never
         // Keep serving blog page even if theme lookup fails
     }
 
+    $html = tbt_inject_pwa_tags($html);
     $html = tbt_bust_asset_versions($html);
 
     echo $html;
     exit;
+}
+
+function tbt_inject_pwa_tags(string $html): string
+{
+    if (!str_contains($html, 'rel="manifest"') && str_contains($html, '</head>')) {
+        $pwaHead = implode("\n  ", [
+            '<link rel="manifest" href="/manifest.json" />',
+            '<meta name="mobile-web-app-capable" content="yes" />',
+            '<meta name="apple-mobile-web-app-capable" content="yes" />',
+            '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+            '<meta name="apple-mobile-web-app-title" content="TBT Fight Club" />',
+        ]);
+        $html = str_replace('</head>', '  ' . $pwaHead . "\n</head>", $html);
+    }
+    if (!str_contains($html, 'assets/pwa-install.js') && str_contains($html, '</body>')) {
+        $html = str_replace('</body>', "  <script src=\"/assets/pwa-install.js\" defer></script>\n</body>", $html);
+    }
+    return $html;
 }
 
 function tbt_bust_asset_versions(string $html): string
@@ -370,6 +392,7 @@ function tbt_bust_asset_versions(string $html): string
         'assets/shop.js',
         'assets/auth.js',
         'assets/collapsible.js',
+        'assets/pwa-install.js',
     ];
     foreach ($assets as $rel) {
         $full = __DIR__ . '/' . $rel;
