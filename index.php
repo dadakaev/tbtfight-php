@@ -387,6 +387,7 @@ function tbt_bust_asset_versions(string $html): string
     $assets = [
         'assets/styles.css',
         'assets/vintage.css',
+        'assets/mobile-modern.css',
         'assets/blog.js',
         'assets/i18n.js',
         'assets/shop.js',
