@@ -3618,6 +3618,7 @@
           --bg: ${t.bg}; --surface: ${t.surfaceAlt}; --surface-2: ${t.surface};
           --text: ${t.text}; --muted: ${muted}; --border: ${t.border}; --border-strong: ${borderStrong};
           --red: ${t.accent}; --red-hover: ${accentHover}; --red-text: ${redTextSignal};
+          --accent-text: ${accentText};
           --gold: ${goldSignal}; --gold-light: ${goldSignal};
         }
         html, body { background-color: ${t.bg} !important; background-image: ${isDarkBg ? 'none' : 'radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.28), transparent 60%)'} !important; color: ${t.text} !important; }
@@ -3638,10 +3639,12 @@
         .admin-page .prog-admin-card,
         .admin-page input:not([type="checkbox"]):not([type="color"]), .admin-page select, .admin-page textarea {
           background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important;
+          color-scheme: ${isDarkBg ? 'dark' : 'light'};
         }
         .admin-page input::placeholder, .admin-page textarea::placeholder { color: ${muted} !important; opacity: 1 !important; }
         .admin-page .admin-tab-btn { background: ${t.surface} !important; color: ${t.text} !important; border-color: ${t.border} !important; }
-        .admin-page .admin-tab-btn.is-active, .admin-page .members-view-btn.is-active { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
+        .admin-page .admin-tab-btn.is-active, .admin-page .members-view-btn.is-active, .admin-page .weekday-pill.is-active { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
+        .admin-page .weekday-pill:not(.is-active), .admin-page .cal-exc-btn { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
         .admin-page .admin-tab-badge { background: ${darkBtnBg} !important; color: ${darkBtnText} !important; }
         .admin-page .admin-tab-btn.is-active .admin-tab-badge { background: ${badgeActiveBg} !important; color: ${badgeActiveColor} !important; }
         .admin-page .members-view-btn { color: ${t.text} !important; border-right-color: ${t.border} !important; }

@@ -2008,5 +2008,5 @@ body.admin-page {
 .weekday-pill.is-active {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--accent-text, #fff);
 }
