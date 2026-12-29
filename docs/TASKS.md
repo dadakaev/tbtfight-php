@@ -10,13 +10,13 @@ Statuswerte: `TODO` | `IN_PROGRESS` | `IMPLEMENTED` | `TESTED` | `BLOCKED` | `DO
 - `AUDIT-005` [DONE] `admin.html` Modularisierung (`6.385 → 1.402 Zeilen`, 7 Module unter `/assets/`) — Commits `cb7ef5a`, `8073a1e`, `118970a`, `f57f5f0`
 
 ## Phase 1 — Informationsarchitektur, Navigation & Dashboard
-- `NAV-001` [TODO] Server-Routen für `/admin/dashboard`, `/admin/members`, `/admin/training`, `/admin/team`, `/admin/finance`, `/admin/shop`, `/admin/tournaments`, `/admin/communication`, `/admin/analytics`, `/admin/settings` (kompatibel zu `/admin`, `/admin/checkin`, `/admin/mitglieder`) · Abhängig von: `AUDIT-002`
-- `NAV-002` [TODO] Einklappbare Desktop-Sidebar (5 Gruppen, `localStorage`-Persistenz) + URL-Sync (`pushState`/`popstate`) + Mobile-Dock-Integration unter Erhalt gespeicherter `adminDock`-Settings · Abhängig von: `NAV-001`
-- `DASH-001` [TODO] Echtes Club-Dashboard als Standard-Startbereich (`/admin/dashboard`) mit klickbaren KPI-Karten, heutigem Trainingsplan, offenen Prüfungen/Bestellungen/Anmeldungen & Schnellaktionen (0 Demo-Werte!) · Abhängig von: `NAV-001`, `NAV-002`
-- `NAV-003` [TODO] Berechtigungsabhängige globale Suche im Club-Panel (Mitglieder, Trainings, Turniere, Bestellungen, Blog-Artikel) · Abhängig von: `NAV-002`
+- `NAV-001` [TESTED] Server-Routen für `/admin/dashboard`, `/admin/members`, `/admin/training`, `/admin/team`, `/admin/finance`, `/admin/shop`, `/admin/tournaments`, `/admin/communication`, `/admin/analytics`, `/admin/settings` (kompatibel zu `/admin`, `/admin/checkin`, `/admin/mitglieder`) · Abhängig von: `AUDIT-002`
+- `NAV-002` [IMPLEMENTED] Einklappbare Desktop-Sidebar (`assets/admin-shell.js`, 5 Gruppen, `localStorage`-Persistenz) + URL-Sync (`pushState`/`popstate`) + Mobile-Dock-Integration unter Erhalt gespeicherter `adminDock`-Settings · Abhängig von: `NAV-001`
+- `DASH-001` [IMPLEMENTED] Echtes Club-Dashboard als Startbereich (`/admin/dashboard`, `#tab-panel-dashboard`) mit klickbaren KPI-/Status-Kacheln, heutigem Trainingsplan & offenen Aufgaben/Prüfungen (0 Demo-Werte!) · Abhängig von: `NAV-001`, `NAV-002`
+- `NAV-003` [IMPLEMENTED] Berechtigungsabhängige globale Suche im Club-Panel (`/` Shortcut, Mitglieder/Trainings/Artikel aus Live-Caches) · Abhängig von: `NAV-002`
 
 ## Phase 2 — Entkopplung & Sicherheit
-- `SEC-001` [TODO] Rate-Limit auf `POST /api/shop/orders` und `POST /api/shop/coupon/check` ergänzen
+- `SEC-001` [TESTED] Rate-Limit auf `POST /api/shop/orders` (10/10 Min.) und `POST /api/shop/coupon/check` (20/5 Min.) ergänzt
 - `PERM-001` [TODO] Granulares Permission-Mapping (`lib/permissions.php`) mit 100%-Kompatibilität zu bestehenden Rollen
 - `MEM-001` [TODO] Digitale Mitgliederakte (Modal/Drawer mit Tabs: Übersicht, Mitgliedschaft, Training, Finanzen [owner-only], Wettkämpfe)
 

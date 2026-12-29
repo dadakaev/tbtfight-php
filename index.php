@@ -4034,6 +4034,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/shop/coupon/check' && $method === 'POST') {
+        tbt_rate_limit('shop_coupon', 20, 300);
         $body = read_json_body();
         $code = (string) ($body['code'] ?? '');
         $subtotal = max(0, (int) ($body['subtotalCents'] ?? 0));
@@ -4049,6 +4050,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/shop/orders' && $method === 'POST') {
+        tbt_rate_limit('shop_order', 10, 600);
         $gymId = tbt_resolve_gym_id();
         $body = read_json_body();
         $rawItems = is_array($body['items'] ?? null) ? $body['items'] : [];
@@ -4727,8 +4729,18 @@ $pageRoutes = [
     '/dashboard' => 'dashboard.html',
     '/scan' => 'scan.html',
     '/admin' => 'admin.html',
-    '/admin/checkin' => 'admin.html',
+    '/admin/dashboard' => 'admin.html',
+    '/admin/members' => 'admin.html',
     '/admin/mitglieder' => 'admin.html',
+    '/admin/training' => 'admin.html',
+    '/admin/checkin' => 'admin.html',
+    '/admin/team' => 'admin.html',
+    '/admin/finance' => 'admin.html',
+    '/admin/shop' => 'admin.html',
+    '/admin/tournaments' => 'admin.html',
+    '/admin/communication' => 'admin.html',
+    '/admin/analytics' => 'admin.html',
+    '/admin/settings' => 'admin.html',
     '/turnier' => 'turnier.html',
     '/events' => 'turnier.html',
     '/turnier/anmeldung' => 'turnier-anmeldung.html',

@@ -49,9 +49,23 @@
   </header>
 
   <main class="section">
-    <div class="container" style="display:grid; grid-template-columns:minmax(0, 1fr); gap:14px;">
+    <div class="container admin-shell" id="admin-shell">
+      <aside class="admin-sidebar hide-mobile" id="admin-sidebar" aria-label="Club-Navigation">
+        <div class="sb-head">
+          <span class="sb-title">Club-Panel</span>
+          <button type="button" class="sb-collapse-btn" id="admin-sidebar-toggle" aria-label="Sidebar ein-/ausklappen" title="Sidebar ein-/ausklappen">⇄</button>
+        </div>
+        <nav id="admin-sidebar-nav" class="sb-nav"></nav>
+      </aside>
+
+      <div class="admin-shell-main" style="display:grid; grid-template-columns:minmax(0, 1fr); gap:14px;">
       <div class="admin-topbar">
         <h1 class="page-title">Club-Panel</h1>
+        <div class="gsearch-wrap">
+          <label class="sr-only" for="admin-global-search">Globale Suche</label>
+          <input id="admin-global-search" type="search" class="gsearch-input" placeholder="Suchen: Mitglied, Training, Artikel… (/)" autocomplete="off" />
+          <div id="admin-global-search-results" class="gsearch-results" style="display:none;"></div>
+        </div>
       </div>
 
       <div class="admin-kpi-grid" aria-label="Schnellübersicht">
@@ -96,6 +110,7 @@
       <div id="admin-status" class="inline-status" role="status" aria-live="polite" style="display:none;margin-top:0;"></div>
 
       <div class="admin-tabs" role="tablist" aria-label="Arbeitsbereiche">
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-dashboard" aria-selected="false" aria-controls="tab-panel-dashboard" data-tab="dashboard">Übersicht</button>
         <button type="button" class="admin-tab-btn is-active" role="tab" id="tab-btn-members" aria-selected="true" aria-controls="tab-panel-members" data-tab="members">Mitglieder</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-checkin" aria-selected="false" aria-controls="tab-panel-checkin" data-tab="checkin">Check-In &amp; QR</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-turnier" aria-selected="false" aria-controls="tab-panel-turnier" data-tab="turnier">Turnier <span class="admin-tab-badge" id="tab-badge-tourn-pending" style="display:none;">0</span></button>
@@ -105,6 +120,45 @@
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-trainers" aria-selected="false" aria-controls="tab-panel-trainers" data-tab="trainers">Trainer</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-settings" aria-selected="false" aria-controls="tab-panel-settings" data-tab="settings">Einstellungen</button>
       </div>
+
+      <!-- TAB 0: DASHBOARD (Übersicht, reale Live-Daten) -->
+      <section class="admin-tab-panel" id="tab-panel-dashboard" role="tabpanel" aria-labelledby="tab-btn-dashboard">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card card-accent-gold" data-no-collapse="1">
+            <h3>Heute im Club</h3>
+            <div id="dash-today-sessions" style="display:grid;gap:8px;margin-top:8px;">
+              <p class="small muted">Trainingsdaten werden geladen…</p>
+            </div>
+          </div>
+          <div class="card card-accent-red" data-no-collapse="1">
+            <h3>Offene Aufgaben &amp; Prüfungen</h3>
+            <div id="dash-open-tasks" style="display:grid;gap:8px;margin-top:8px;">
+              <p class="small muted">Prüfe offene Aufgaben…</p>
+            </div>
+          </div>
+        </div>
+        <div class="card" data-no-collapse="1">
+          <h3>Mitglieder-Status (Echtdaten)</h3>
+          <div class="dash-mini-grid">
+            <button type="button" class="dash-mini-tile" onclick="setAdminTab('members')">
+              <span class="small muted">Gesamt</span>
+              <strong id="dash-stat-total">–</strong>
+            </button>
+            <button type="button" class="dash-mini-tile" onclick="setAdminTab('members')">
+              <span class="small muted">Aktiver Tarif</span>
+              <strong id="dash-stat-active">–</strong>
+            </button>
+            <button type="button" class="dash-mini-tile" onclick="setAdminTab('members')">
+              <span class="small muted">Pausiert</span>
+              <strong id="dash-stat-paused">–</strong>
+            </button>
+            <button type="button" class="dash-mini-tile" onclick="setAdminTab('members')">
+              <span class="small muted">Ohne Tarif</span>
+              <strong id="dash-stat-notariff">–</strong>
+            </button>
+          </div>
+        </div>
+      </section>
 
       <!-- TAB 1: MITGLIEDER -->
       <section class="admin-tab-panel is-active" id="tab-panel-members" role="tabpanel" aria-labelledby="tab-btn-members">
@@ -1139,6 +1193,7 @@
         </div>
         </div>
       </section>
+      </div>
     </div>
   </main>
 
@@ -1396,6 +1451,7 @@
   <script src="/assets/admin-members.js?v=20261229"></script>
   <script src="/assets/admin-checkin.js?v=20261229"></script>
   <script src="/assets/admin-dock.js?v=20261229"></script>
+  <script src="/assets/admin-shell.js?v=20261229"></script>
   <script src="/assets/shop-admin.js?v=20261229b"></script>
   <script src="/assets/collapsible.js?v=1"></script>
 </body>
