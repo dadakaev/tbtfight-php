@@ -3130,3 +3130,16 @@ body.admin-page input[type="month"]::-webkit-calendar-picker-indicator {
     filter: none;
   }
 }
+
+/* ── Mobile Praxiskorrekturen (fix/mobile-training-tournament) ── */
+/* Keep session time ranges unbroken */
+body.admin-page .time-badge,
+body.admin-page .session-time-range {
+  white-space: nowrap;
+}
+/* Ensure bottom-most controls ('Wieder einchecken', tournament submit) always scroll above fixed dock */
+@media (max-width: 960px) {
+  body.admin-page main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

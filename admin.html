@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/styles.css?v=20261229e" />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261229g" />
   <link rel="stylesheet" href="/assets/vintage.css?v=20261229b" />
 </head>
 <body class="admin-page">
@@ -548,7 +548,7 @@
           </div>
 
           <div id="att-toolbar" class="att-toolbar" style="display:none;">
-            <input id="att-search" class="att-search-input" type="search" placeholder="Schnellsuche (Name oder Telefon)…" aria-label="Teilnehmer suchen" />
+            <input id="att-search" class="att-search-input" type="search" placeholder="Teilnehmer suchen" aria-label="Teilnehmer suchen (Name oder Telefon)" />
             <button type="button" class="btn btn-ghost btn-sm" id="att-walkin-toggle" aria-expanded="false">+ Walk-in</button>
           </div>
           <div id="att-quick-add" class="att-quick-add" style="display:none;"></div>
@@ -572,7 +572,7 @@
         <div class="card card-accent-red" id="tourn-header-card" data-no-collapse="1">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
             <div style="flex:1 1 260px;min-width:0;">
-              <label class="small muted" for="tourn-select">Aktives Turnier</label>
+              <label class="small muted" for="tourn-select">Ausgewähltes Turnier</label>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;">
                 <select id="tourn-select" style="flex:1 1 220px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;"></select>
                 <select id="tourn-status-select" aria-label="Turnierstatus" style="min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;">
@@ -656,10 +656,10 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
               <div>
                 <h3>Kampf-Queue (Matte 1)</h3>
-                <p class="small muted">Reihenfolge mit ↑ / ↓ anpassen oder Round-Robin für alle Klassen generieren.</p>
+                <p class="small muted">Reihenfolge mit ↑ / ↓ anpassen oder Jeder-gegen-jeden-Paarungen für alle Klassen generieren.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-gold btn-sm" id="tourn-gen-all-btn">⚡ Round-Robin generieren</button>
+                <button type="button" class="btn btn-gold btn-sm" id="tourn-gen-all-btn">Jeder gegen jeden generieren</button>
                 <button type="button" class="btn btn-ghost btn-sm" id="tourn-add-match-toggle">+ Einzelkampf</button>
               </div>
             </div>
