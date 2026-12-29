@@ -183,6 +183,31 @@ HTML;
         } catch (\Throwable) {
             // Fall back to static fallback HTML if lookup fails
         }
+        try {
+            $activeTournament = tbt_get_active_home_tournament();
+            $pStart = '<!-- TBT_TOURNAMENT_PILLS_START -->';
+            $pEnd = '<!-- TBT_TOURNAMENT_PILLS_END -->';
+            $pStartPos = strpos($html, $pStart);
+            $pEndPos = strpos($html, $pEnd);
+            if ($pStartPos !== false && $pEndPos !== false && $pEndPos > $pStartPos) {
+                $renderedPills = tbt_render_home_hero_pills_html($activeTournament);
+                $html = substr($html, 0, $pStartPos + strlen($pStart))
+                    . ($renderedPills !== '' ? "\n          " . $renderedPills . "\n          " : "\n          ")
+                    . substr($html, $pEndPos);
+            }
+            $nStart = '<!-- TBT_TOURNAMENT_NEWS_START -->';
+            $nEnd = '<!-- TBT_TOURNAMENT_NEWS_END -->';
+            $nStartPos = strpos($html, $nStart);
+            $nEndPos = strpos($html, $nEnd);
+            if ($nStartPos !== false && $nEndPos !== false && $nEndPos > $nStartPos) {
+                $renderedNews = tbt_render_home_news_card_html($activeTournament);
+                $html = substr($html, 0, $nStartPos + strlen($nStart))
+                    . ($renderedNews !== '' ? "\n        " . $renderedNews . "\n        " : "\n        ")
+                    . substr($html, $nEndPos);
+            }
+        } catch (\Throwable) {
+            // Leave empty if lookup fails so expired tournaments are never shown on the homepage
+        }
     }
 
     echo $html;
@@ -2722,45 +2747,20 @@ function handle_api(string $method, string $pathname): never
 
     // Public: list visible TBT tournaments
     if ($pathname === '/api/tournaments' && $method === 'GET') {
-        $gymId = tbt_resolve_gym_id();
-        $res = SupabaseClient::request(
-            'GET',
-            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
-            '&is_public=eq.true&status=in.(approved,live,completed)&select=id,slug,name,date,weigh_in_at,starts_at,location,description,status&order=date.desc,created_at.desc&limit=20'
-        );
-        send_json(200, ['tournaments' => ($res['ok'] && is_array($res['data'])) ? $res['data'] : []]);
+        $list = tbt_get_public_tournaments(30);
+        send_json(200, ['tournaments' => $list]);
     }
 
     // Public: fetch the active/upcoming tournament live board in 1 request
     if ($pathname === '/api/tournaments/live' && $method === 'GET') {
-        $gymId = tbt_resolve_gym_id();
-        $res = SupabaseClient::request(
-            'GET',
-            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
-            '&is_public=eq.true&status=in.(approved,live,completed)&select=id,slug,status,date&order=date.desc,created_at.desc&limit=20'
-        );
-        $list = ($res['ok'] && is_array($res['data'])) ? $res['data'] : [];
+        $list = tbt_get_public_tournaments(30);
         if (empty($list)) {
-            send_json(200, ['tournament' => null]);
+            send_json(200, ['tournament' => null, 'allTournaments' => []]);
         }
-        $chosen = $list[0];
-        foreach ($list as $t) {
-            if (($t['status'] ?? '') === 'live') {
-                $chosen = $t;
-                break;
-            }
-        }
-        if (($chosen['status'] ?? '') !== 'live') {
-            foreach ($list as $t) {
-                if (($t['status'] ?? '') === 'approved') {
-                    $chosen = $t;
-                    break;
-                }
-            }
-        }
+        $chosen = tbt_get_active_home_tournament($list) ?? $list[0];
         $board = tbt_build_tournament_board((string) $chosen['id'], false);
         if ($board === null) {
-            send_json(200, ['tournament' => null]);
+            send_json(200, ['tournament' => null, 'allTournaments' => $list]);
         }
         $board['allTournaments'] = $list;
         send_json(200, $board);
@@ -3558,6 +3558,7 @@ $pageRoutes = [
     '/admin/checkin' => 'admin.html',
     '/admin/mitglieder' => 'admin.html',
     '/turnier' => 'turnier.html',
+    '/events' => 'turnier.html',
     '/turnier/anmeldung' => 'turnier-anmeldung.html',
 ];
 
