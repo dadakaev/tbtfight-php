@@ -2201,7 +2201,7 @@ function handle_api(string $method, string $pathname): never
 
     // Create a single training session OR a recurring weekday series (staff only)
     if ($pathname === '/api/admin/sessions' && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('training.create');
         $body = read_json_body();
         $classTypeId = trim((string) ($body['class_type_id'] ?? ''));
         if ($classTypeId === '') {
@@ -2449,7 +2449,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: edit a training session or series (time, date, duration, group, mat)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
-        require_staff();
+        require_permission('training.update');
         $sessionId = $m[1];
         $body = read_json_body();
         $scope = trim((string) ($body['scope'] ?? 'single'));
@@ -2768,7 +2768,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: save session training focus / reflection note
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/note$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('training.update');
         $sessionId = $m[1];
         $body = read_json_body();
         $plan = array_key_exists('plan', $body)
@@ -2821,7 +2821,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: save customizable mat / training area list in gym_settings.mats
     if ($pathname === '/api/admin/mats' && $method === 'POST') {
-        require_staff();
+        require_permission('training.update');
         $body = read_json_body();
         if (!isset($body['mats']) || !is_array($body['mats'])) {
             send_json(400, ['error' => 'mats-Liste fehlt.']);
@@ -2843,7 +2843,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: update mat assignment on an existing session
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/mat$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('training.update');
         $sessionId = $m[1];
         $body = read_json_body();
         $mat = tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60);
@@ -2861,7 +2861,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: manually check in a member to a session (or restore a rejected/checked-out check-in)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/checkin$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('attendance.create');
         $sessionId = $m[1];
         $body = read_json_body();
         $profileId = trim((string) ($body['profile_id'] ?? ''));
@@ -2935,7 +2935,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: manually check out a single attendance record
     if (preg_match('#^/api/admin/attendances/([0-9a-fA-F-]+)/checkout$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('attendance.correct');
         $attendanceId = $m[1];
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
         $patchRes = SupabaseClient::request(
@@ -2981,7 +2981,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: confirm or reject an attendance check-in (✓ / ✕)
     if (preg_match('#^/api/admin/attendances/([0-9a-fA-F-]+)/status$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('attendance.correct');
         $attendanceId = $m[1];
         $body = read_json_body();
         $status = trim((string) ($body['status'] ?? ''));
@@ -3017,7 +3017,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: adjust performance points (+1 / -1) and optional note on an attendance record
     if (preg_match('#^/api/admin/attendances/([0-9a-fA-F-]+)/points$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('attendance.correct');
         $attendanceId = $m[1];
         $body = read_json_body();
         $delta = isset($body['delta']) ? (int) $body['delta'] : 0;
