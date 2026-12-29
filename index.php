@@ -3700,7 +3700,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: full admin tournament board
     if (preg_match('#^/api/admin/tournaments/([a-zA-Z0-9_-]+)/board$#', $pathname, $m) === 1 && $method === 'GET') {
-        require_staff();
+        require_permission('tournaments.manage');
         $board = tbt_build_tournament_board($m[1], true);
         if ($board === null) {
             send_json(404, ['error' => 'Turnier nicht gefunden.']);
@@ -4415,7 +4415,7 @@ function handle_api(string $method, string $pathname): never
 
     // ── Admin Shop API ───────────────────────────────────────────────────────
     if ($pathname === '/api/admin/shop/overview' && $method === 'GET') {
-        require_staff();
+        require_permission('shop.orders');
         $gymId = tbt_resolve_gym_id();
         $catalog = tbt_shop_load_catalog(false);
         $productsOut = [];
