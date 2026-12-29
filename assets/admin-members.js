@@ -559,7 +559,7 @@
         }
 
         const roleBadge = (m.role && m.role !== 'member')
-          ? `<span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span>`
+          ? `<span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(window.TBTAdminCore && window.TBTAdminCore.t ? window.TBTAdminCore.t('role.' + m.role, m.role) : m.role)}</span>`
           : '';
         const openBadge = (isOwnerState && openAmt > 0)
           ? `<span class="mcl-open-tag">${fmtEur(openAmt)} offen</span>`
@@ -710,7 +710,7 @@
 
         const nameCell = isEditing
           ? `<input type="text" class="member-inline-input" id="edit-name-${esc(m.id)}" aria-label="Name" value="${esc(m.full_name || '')}" required />`
-          : `<strong>${esc(m.full_name)}</strong><span class="pill mobile-only-pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span>`;
+          : `<strong>${esc(m.full_name)}</strong><span class="pill mobile-only-pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(window.TBTAdminCore && window.TBTAdminCore.t ? window.TBTAdminCore.t('role.' + m.role, m.role) : m.role)}</span>`;
 
         const contactCell = isEditing
           ? `<div class="member-inline-stack">
@@ -726,7 +726,7 @@
                <option value="trainer" ${m.role === 'trainer' ? 'selected' : ''}>trainer</option>
                <option value="owner" ${m.role === 'owner' ? 'selected' : ''}>owner</option>
              </select>`
-          : `<span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span>`;
+          : `<span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(window.TBTAdminCore && window.TBTAdminCore.t ? window.TBTAdminCore.t('role.' + m.role, m.role) : m.role)}</span>`;
 
         const checkinBtnHtml = sessionIsActive
           ? (isCheckedIn
