@@ -2013,6 +2013,8 @@ body.admin-page {
 
 /* Session list cards with edit/cancel/delete actions */
 .session-row-card {
+  flex: 0 0 auto;
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--bg);
