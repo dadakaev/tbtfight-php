@@ -1346,7 +1346,7 @@
       const start = window.TBTAuth.fmtDateTime(startsAt);
       if (!endsAt) return start;
       try {
-        const endTime = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' }).format(new Date(endsAt));
+        const endTime = new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' }).format(new Date(endsAt));
         return `${start}–${endTime}`;
       } catch {
         return start;
