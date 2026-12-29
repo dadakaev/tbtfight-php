@@ -19,6 +19,9 @@ function tbt_current_window(): int
 
 function tbt_sign_token(string $sessionId, int $window): string
 {
+    if (TBT_CHECKIN_SECRET === '') {
+        throw new RuntimeException('CHECKIN_SECRET ist nicht konfiguriert.');
+    }
     $mac = hash_hmac('sha256', "{$sessionId}:{$window}", TBT_CHECKIN_SECRET, true);
     return tbt_base64url_encode($mac);
 }

@@ -10,6 +10,71 @@ require_once __DIR__ . '/lib/programs.php';
 require_once __DIR__ . '/lib/trainers.php';
 require_once __DIR__ . '/lib/tournament.php';
 
+function tbt_send_security_headers(): void
+{
+    if (headers_sent()) {
+        return;
+    }
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=()');
+}
+
+function tbt_client_ip(): string
+{
+    $xff = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+    if ($xff !== '') {
+        $first = trim(explode(',', $xff)[0]);
+        if (filter_var($first, FILTER_VALIDATE_IP) !== false) {
+            return $first;
+        }
+    }
+    $remote = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    return $remote !== '' ? $remote : 'unknown';
+}
+
+function tbt_rate_limit(string $bucket, int $maxHits, int $windowSeconds): void
+{
+    $ip = tbt_client_ip();
+    $file = sys_get_temp_dir() . '/tbt_rl_' . hash('sha256', $bucket . '|' . $ip) . '.json';
+    $now = time();
+    $cutoff = $now - $windowSeconds;
+
+    $fh = @fopen($file, 'c+');
+    if ($fh === false) {
+        return;
+    }
+    if (!@flock($fh, LOCK_EX)) {
+        @fclose($fh);
+        return;
+    }
+    $raw = stream_get_contents($fh);
+    $hits = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+    if (!is_array($hits)) {
+        $hits = [];
+    }
+    $hits = array_values(array_filter($hits, static fn ($t): bool => is_int($t) && $t >= $cutoff));
+    if (count($hits) >= $maxHits) {
+        $retryAfter = max(1, ($hits[0] + $windowSeconds) - $now);
+        @flock($fh, LOCK_UN);
+        @fclose($fh);
+        if (!headers_sent()) {
+            header('Retry-After: ' . $retryAfter);
+        }
+        send_json(429, ['error' => 'Zu viele Versuche. Bitte kurz warten und erneut versuchen.']);
+    }
+    $hits[] = $now;
+    @ftruncate($fh, 0);
+    @rewind($fh);
+    @fwrite($fh, json_encode($hits));
+    @fflush($fh);
+    @flock($fh, LOCK_UN);
+    @fclose($fh);
+}
+
+tbt_send_security_headers();
+
 function send_json(int $status, array $payload): never
 {
     http_response_code($status);
@@ -570,6 +635,7 @@ function handle_api(string $method, string $pathname): never
 
     // Public self-signup (email + password)
     if ($pathname === '/api/signup' && $method === 'POST') {
+        tbt_rate_limit('signup', 10, 600);
         $body = read_json_body();
         $email = strtolower(trim((string) ($body['email'] ?? '')));
         $password = (string) ($body['password'] ?? '');
@@ -644,6 +710,7 @@ function handle_api(string $method, string $pathname): never
 
     // Redeem single-use invite code (atomically clears invite_code to NULL)
     if ($pathname === '/api/invite/claim' && $method === 'POST') {
+        tbt_rate_limit('invite_claim', 10, 300);
         $body = read_json_body();
         $code = strtoupper(trim((string) ($body['code'] ?? '')));
         if ($code === '') {
@@ -2777,6 +2844,7 @@ function handle_api(string $method, string $pathname): never
 
     // Public: QR self-registration application (submitted as status='pending' for admin approval)
     if (preg_match('#^/api/tournaments/([a-zA-Z0-9_-]+)/apply$#', $pathname, $m) === 1 && $method === 'POST') {
+        tbt_rate_limit('tournament_apply', 15, 600);
         $tournament = tbt_find_tournament($m[1], true);
         if ($tournament === null) {
             send_json(404, ['error' => 'Turnier nicht gefunden.']);

@@ -53,7 +53,7 @@ define('TBT_SUPABASE_URL', rtrim(tbt_env('NEXT_PUBLIC_SUPABASE_URL', tbt_env('SU
 define('TBT_INTERNAL_SUPABASE_URL', rtrim(tbt_env('INTERNAL_SUPABASE_URL', TBT_SUPABASE_URL), '/'));
 define('TBT_ANON_KEY', tbt_env('NEXT_PUBLIC_SUPABASE_ANON_KEY', tbt_env('ANON_KEY')));
 define('TBT_SERVICE_KEY', tbt_env('SUPABASE_SERVICE_ROLE_KEY', tbt_env('SERVICE_ROLE_KEY')));
-define('TBT_CHECKIN_SECRET', tbt_env('CHECKIN_SECRET', 'tbt-dev-secret-change-in-prod'));
+define('TBT_CHECKIN_SECRET', tbt_env('CHECKIN_SECRET', ''));
 define('TBT_SITE_URL', rtrim(tbt_env('NEXT_PUBLIC_SITE_URL', 'https://tbtfight.apps.dadakaev.tech'), '/'));
 define('TBT_INVITE_PREFIX', tbt_env('INVITE_CODE_PREFIX', 'TBT'));
 define('TBT_INTERNAL_EMAIL_DOMAIN', tbt_env('INTERNAL_EMAIL_DOMAIN', 'tbt.internal'));
