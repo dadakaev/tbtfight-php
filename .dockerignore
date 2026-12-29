@@ -1,5 +1,13 @@
 .env
 .env.*
+.git
+.gitignore
 README.md
 nginx.conf
 docker-compose.yml
+docker-compose.*.yml
+scripts/
+tests/
+docs/
+*.bak-apple
+*.bak
