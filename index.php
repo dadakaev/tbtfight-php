@@ -1268,7 +1268,7 @@ function handle_api(string $method, string $pathname): never
 
     // Live rotating QR code token for staff
     if ($pathname === '/api/qr' && $method === 'GET') {
-        require_staff();
+        require_permission('training.read');
         $sessionId = trim((string) ($_GET['sessionId'] ?? ''));
         if ($sessionId === '') {
             send_json(400, ['error' => 'sessionId fehlt']);
@@ -2617,7 +2617,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: list all checked-in participants for a specific session (with confirmation status, checkout, notes & points)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/attendees$#', $pathname, $m) === 1 && $method === 'GET') {
-        require_staff();
+        require_permission('attendance.read');
         tbt_run_auto_checkout();
         $nowTs = time();
         $sessionId = $m[1];
@@ -3093,7 +3093,7 @@ function handle_api(string $method, string $pathname): never
 
     // ── Staff Blog Admin Endpoints ──────────────────────────────────────────
     if ($pathname === '/api/admin/blog' && $method === 'GET') {
-        require_staff();
+        require_permission('communication.create');
         $res = SupabaseClient::request(
             'GET',
             '/rest/v1/blog_posts?select=id,slug,title,excerpt,body,category,tags,cover_image_url,reading_time_min,featured,published,published_at,created_at'
@@ -3106,7 +3106,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/blog' && $method === 'POST') {
-        require_staff();
+        require_permission('communication.create');
         $body = read_json_body();
         $title = trim((string) ($body['title'] ?? ''));
         $content = trim((string) ($body['body'] ?? ''));
@@ -3159,7 +3159,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/blog/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
-        require_staff();
+        require_permission('communication.publish');
         $postId = $m[1];
         $existingRes = SupabaseClient::request('GET', '/rest/v1/blog_posts?id=eq.' . rawurlencode($postId) . '&limit=1');
         $existing = ($existingRes['ok'] && is_array($existingRes['data']) && !empty($existingRes['data'][0])) ? $existingRes['data'][0] : null;
@@ -3247,7 +3247,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/blog/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
-        require_staff();
+        require_permission('communication.publish');
         $postId = $m[1];
         $delRes = SupabaseClient::request('DELETE', '/rest/v1/blog_posts?id=eq.' . rawurlencode($postId));
         if (!$delRes['ok']) {
