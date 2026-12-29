@@ -11,6 +11,71 @@ require_once __DIR__ . '/lib/trainers.php';
 require_once __DIR__ . '/lib/tournament.php';
 require_once __DIR__ . '/lib/shop.php';
 
+function tbt_send_security_headers(): void
+{
+    if (headers_sent()) {
+        return;
+    }
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=()');
+}
+
+function tbt_client_ip(): string
+{
+    $xff = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+    if ($xff !== '') {
+        $first = trim(explode(',', $xff)[0]);
+        if (filter_var($first, FILTER_VALIDATE_IP) !== false) {
+            return $first;
+        }
+    }
+    $remote = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    return $remote !== '' ? $remote : 'unknown';
+}
+
+function tbt_rate_limit(string $bucket, int $maxHits, int $windowSeconds): void
+{
+    $ip = tbt_client_ip();
+    $file = sys_get_temp_dir() . '/tbt_rl_' . hash('sha256', $bucket . '|' . $ip) . '.json';
+    $now = time();
+    $cutoff = $now - $windowSeconds;
+
+    $fh = @fopen($file, 'c+');
+    if ($fh === false) {
+        return;
+    }
+    if (!@flock($fh, LOCK_EX)) {
+        @fclose($fh);
+        return;
+    }
+    $raw = stream_get_contents($fh);
+    $hits = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+    if (!is_array($hits)) {
+        $hits = [];
+    }
+    $hits = array_values(array_filter($hits, static fn ($t): bool => is_int($t) && $t >= $cutoff));
+    if (count($hits) >= $maxHits) {
+        $retryAfter = max(1, ($hits[0] + $windowSeconds) - $now);
+        @flock($fh, LOCK_UN);
+        @fclose($fh);
+        if (!headers_sent()) {
+            header('Retry-After: ' . $retryAfter);
+        }
+        send_json(429, ['error' => 'Zu viele Versuche. Bitte kurz warten und erneut versuchen.']);
+    }
+    $hits[] = $now;
+    @ftruncate($fh, 0);
+    @rewind($fh);
+    @fwrite($fh, json_encode($hits));
+    @fflush($fh);
+    @flock($fh, LOCK_UN);
+    @fclose($fh);
+}
+
+tbt_send_security_headers();
+
 function send_json(int $status, array $payload): never
 {
     http_response_code($status);
@@ -133,6 +198,9 @@ function serve_html(string $filename): never
         $dockScript = $filename === 'admin.html'
             ? ('<script>window.__TBT_ADMIN_DOCK__=' . json_encode($activeTheme['adminDock'] ?? ['members', 'checkin', 'payments', 'turnier'], JSON_UNESCAPED_SLASHES) . ';</script>')
             : '';
+        $mobInitScript = <<<HTML
+<script>(function(){{$dockJson}try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;}catch(e){}})();</script>
+HTML;
         if (str_contains($html, '</head>')) {
             $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . ($dockScript !== '' ? ($dockScript . "\n") : '') . '</head>';
             $html = str_replace('</head>', $inject, $html);
@@ -142,6 +210,8 @@ function serve_html(string $filename): never
         } else {
             $html = preg_replace('/<body\b/i', '<body class="' . $mobClass . '"', $html, 1) ?? $html;
         }
+        $mobBodyScript = '<script>(function(){var c=document.documentElement.dataset.tbtMobStyle;if(c&&document.body){document.body.classList.remove(\'tbt-mobile-modern\',\'tbt-mobile-oldschool\');document.body.classList.add(c);}})();</script>';
+        $html = preg_replace('/(<body\b[^>]*>)/i', '$1' . $mobBodyScript, $html, 1) ?? $html;
     } catch (\Throwable) {
         // Keep serving page even if theme lookup fails
     }
@@ -407,6 +477,7 @@ function tbt_bust_asset_versions(string $html): string
     $assets = [
         'assets/styles.css',
         'assets/vintage.css',
+        'assets/mobile-modern.css',
         'assets/blog.js',
         'assets/i18n.js',
         'assets/shop.js',
@@ -619,6 +690,7 @@ function handle_api(string $method, string $pathname): never
 
     // Public self-signup (email + password)
     if ($pathname === '/api/signup' && $method === 'POST') {
+        tbt_rate_limit('signup', 10, 600);
         $body = read_json_body();
         $email = strtolower(trim((string) ($body['email'] ?? '')));
         $password = (string) ($body['password'] ?? '');
@@ -693,6 +765,7 @@ function handle_api(string $method, string $pathname): never
 
     // Redeem single-use invite code (atomically clears invite_code to NULL)
     if ($pathname === '/api/invite/claim' && $method === 'POST') {
+        tbt_rate_limit('invite_claim', 10, 300);
         $body = read_json_body();
         $code = strtoupper(trim((string) ($body['code'] ?? '')));
         if ($code === '') {
@@ -2141,15 +2214,16 @@ function handle_api(string $method, string $pathname): never
         send_json(201, $res['data'][0]);
     }
 
-    // Staff: cancel or restore a training session (exception toggle)
+    // Staff: cancel or restore a training session (single, future, or whole series)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/cancel$#', $pathname, $m) === 1 && $method === 'POST') {
         require_staff();
         $sessionId = $m[1];
         $body = read_json_body();
+        $scope = trim((string) ($body['scope'] ?? 'single'));
 
         $curRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,cancelled&limit=1'
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,cancelled,recurring_group_id&limit=1'
         );
         $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
         if ($cur === null) {
@@ -2160,6 +2234,28 @@ function handle_api(string $method, string $pathname): never
             ? (bool) $body['cancelled']
             : empty($cur['cancelled']);
 
+        $groupId = (string) ($cur['recurring_group_id'] ?? '');
+        if ($groupId !== '' && in_array($scope, ['future', 'series'], true)) {
+            $filter = '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId);
+            if ($scope === 'future' && !empty($cur['starts_at'])) {
+                $filter .= '&starts_at=gte.' . rawurlencode((string) $cur['starts_at']);
+            }
+            $patchRes = SupabaseClient::request(
+                'PATCH',
+                $filter,
+                ['cancelled' => $nextCancelled],
+                ['Prefer' => 'return=representation']
+            );
+            if (!$patchRes['ok'] || !is_array($patchRes['data'])) {
+                send_json(500, ['error' => 'Serie konnte nicht aktualisiert werden.']);
+            }
+            send_json(200, [
+                'ok' => true,
+                'cancelled' => $nextCancelled,
+                'updatedCount' => count($patchRes['data']),
+            ]);
+        }
+
         $patchRes = SupabaseClient::request(
             'PATCH',
             '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId),
@@ -2169,10 +2265,115 @@ function handle_api(string $method, string $pathname): never
         if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
             send_json(500, ['error' => 'Session-Status konnte nicht aktualisiert werden.']);
         }
-        send_json(200, ['ok' => true, 'cancelled' => $nextCancelled, 'session' => $patchRes['data'][0]]);
+        send_json(200, [
+            'ok' => true,
+            'cancelled' => $nextCancelled,
+            'updatedCount' => 1,
+            'session' => $patchRes['data'][0],
+        ]);
     }
 
-    // Staff: delete a single unattended session (or future unattended sessions in same recurring series)
+    // Staff: edit a training session or series (time, date, duration, group, mat)
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_staff();
+        $sessionId = $m[1];
+        $body = read_json_body();
+        $scope = trim((string) ($body['scope'] ?? 'single'));
+
+        $curRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,ends_at,class_type_id,mat,cancelled,recurring_group_id&limit=1'
+        );
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+
+        $classTypeId = array_key_exists('class_type_id', $body)
+            ? trim((string) $body['class_type_id'])
+            : (string) ($cur['class_type_id'] ?? '');
+        if ($classTypeId === '') {
+            send_json(400, ['error' => 'Gruppe fehlt.']);
+        }
+        $mat = array_key_exists('mat', $body)
+            ? tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60)
+            : ($cur['mat'] ?? null);
+        $durationMin = max(15, min(300, (int) ($body['duration_min'] ?? 60)));
+
+        $groupId = (string) ($cur['recurring_group_id'] ?? '');
+        if ($groupId !== '' && in_array($scope, ['future', 'series'], true)) {
+            $startTimeRaw = trim((string) ($body['start_time'] ?? ''));
+            if ($startTimeRaw !== '' && !preg_match('/^\d{2}:\d{2}$/', $startTimeRaw)) {
+                send_json(400, ['error' => 'Ungültige Startzeit (HH:MM).']);
+            }
+            $filter = '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId);
+            if ($scope === 'future' && !empty($cur['starts_at'])) {
+                $filter .= '&starts_at=gte.' . rawurlencode((string) $cur['starts_at']);
+            }
+            $listRes = SupabaseClient::request('GET', $filter . '&select=id,starts_at,ends_at');
+            $rows = ($listRes['ok'] && is_array($listRes['data'])) ? $listRes['data'] : [];
+            $tz = new DateTimeZone('Europe/Vienna');
+            $utcTz = new DateTimeZone('UTC');
+            $updated = 0;
+            foreach ($rows as $row) {
+                $rid = (string) ($row['id'] ?? '');
+                $rStartRaw = (string) ($row['starts_at'] ?? '');
+                if ($rid === '' || $rStartRaw === '') {
+                    continue;
+                }
+                $startDt = (new DateTimeImmutable($rStartRaw))->setTimezone($tz);
+                if ($startTimeRaw !== '') {
+                    $dateStr = $startDt->format('Y-m-d');
+                    $startDt = new DateTimeImmutable("{$dateStr} {$startTimeRaw}:00", $tz);
+                }
+                $endDt = $startDt->modify("+{$durationMin} minutes");
+                $pRes = SupabaseClient::request(
+                    'PATCH',
+                    '/rest/v1/class_sessions?id=eq.' . rawurlencode($rid),
+                    [
+                        'class_type_id' => $classTypeId,
+                        'starts_at' => $startDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                        'ends_at' => $endDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                        'mat' => $mat,
+                    ]
+                );
+                if ($pRes['ok']) {
+                    $updated++;
+                }
+            }
+            send_json(200, ['ok' => true, 'updatedCount' => $updated]);
+        }
+
+        $startsAtRaw = trim((string) ($body['starts_at'] ?? (string) ($cur['starts_at'] ?? '')));
+        $startTs = strtotime($startsAtRaw);
+        if ($startTs === false) {
+            send_json(400, ['error' => 'Ungültige Startzeit.']);
+        }
+        $endTs = $startTs + ($durationMin * 60);
+
+        $patchData = [
+            'class_type_id' => $classTypeId,
+            'starts_at' => gmdate('Y-m-d\TH:i:s\Z', $startTs),
+            'ends_at' => gmdate('Y-m-d\TH:i:s\Z', $endTs),
+            'mat' => $mat,
+        ];
+        if (array_key_exists('cancelled', $body)) {
+            $patchData['cancelled'] = (bool) $body['cancelled'];
+        }
+
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId),
+            $patchData,
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
+            send_json(500, ['error' => 'Session konnte nicht gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'updatedCount' => 1, 'session' => $patchRes['data'][0]]);
+    }
+
+    // Staff: delete a single unattended session (or future/all unattended sessions in same recurring series)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
         require_staff();
         $sessionId = $m[1];
@@ -2187,18 +2388,17 @@ function handle_api(string $method, string $pathname): never
             send_json(404, ['error' => 'Session nicht gefunden.']);
         }
 
-        if ($scope === 'series' && !empty($cur['recurring_group_id'])) {
-            $groupId = (string) $cur['recurring_group_id'];
-            $startsAt = (string) $cur['starts_at'];
-            $listRes = SupabaseClient::request(
-                'GET',
-                '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId) .
-                '&starts_at=gte.' . rawurlencode($startsAt) . '&select=id'
-            );
+        $groupId = (string) ($cur['recurring_group_id'] ?? '');
+        if ($groupId !== '' && in_array($scope, ['future', 'series'], true)) {
+            $filter = '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId);
+            if ($scope === 'future' && !empty($cur['starts_at'])) {
+                $filter .= '&starts_at=gte.' . rawurlencode((string) $cur['starts_at']);
+            }
+            $listRes = SupabaseClient::request('GET', $filter . '&select=id');
             $seriesRows = ($listRes['ok'] && is_array($listRes['data'])) ? $listRes['data'] : [];
             $candidateIds = array_values(array_filter(array_map(static fn(array $r): string => (string) ($r['id'] ?? ''), $seriesRows)));
             if (empty($candidateIds)) {
-                send_json(200, ['ok' => true, 'deletedCount' => 0]);
+                send_json(200, ['ok' => true, 'deletedCount' => 0, 'skippedAttended' => 0]);
             }
             $inList = implode(',', array_map('rawurlencode', $candidateIds));
             $attRes = SupabaseClient::request(
@@ -3031,6 +3231,7 @@ function handle_api(string $method, string $pathname): never
 
     // Public: QR self-registration application (submitted as status='pending' for admin approval)
     if (preg_match('#^/api/tournaments/([a-zA-Z0-9_-]+)/apply$#', $pathname, $m) === 1 && $method === 'POST') {
+        tbt_rate_limit('tournament_apply', 15, 600);
         $tournament = tbt_find_tournament($m[1], true);
         if ($tournament === null) {
             send_json(404, ['error' => 'Turnier nicht gefunden.']);

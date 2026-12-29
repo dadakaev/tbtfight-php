@@ -440,3 +440,198 @@ function tbt_generate_round_robin_rounds(array $regIds): array
 
     return $pairs;
 }
+
+/**
+ * Current local date (YYYY-MM-DD) in Europe/Vienna for comparing tournament dates.
+ */
+function tbt_today_vienna(): string
+{
+    $tz = new \DateTimeZone('Europe/Vienna');
+    return (new \DateTimeImmutable('now', $tz))->format('Y-m-d');
+}
+
+/**
+ * Extract the YYYY-MM-DD event date from a tournament record.
+ */
+function tbt_tournament_date_ymd(array $t): ?string
+{
+    $raw = (string) ($t['date'] ?? $t['event_date'] ?? '');
+    if (preg_match('/^\d{4}-\d{2}-\d{2}/', $raw, $m) === 1) {
+        return $m[0];
+    }
+    $starts = (string) ($t['starts_at'] ?? '');
+    if (preg_match('/^\d{4}-\d{2}-\d{2}/', $starts, $m) === 1) {
+        return $m[0];
+    }
+    return null;
+}
+
+/**
+ * Format a YYYY-MM-DD date as DD.MM.YY (or DD.MM.YYYY when $fourDigitYear is true).
+ */
+function tbt_format_tournament_date(array $t, bool $fourDigitYear = false): string
+{
+    $ymd = tbt_tournament_date_ymd($t);
+    if ($ymd === null) {
+        return '';
+    }
+    [$y, $m, $d] = explode('-', $ymd);
+    return $fourDigitYear ? ($d . '.' . $m . '.' . $y) : ($d . '.' . $m . '.' . substr($y, -2));
+}
+
+/**
+ * True if a tournament is currently live or scheduled for today or a future date.
+ * Past dates or completed/cancelled statuses return false.
+ *
+ * @param array<string, mixed> $t
+ */
+function tbt_is_tournament_current(array $t): bool
+{
+    $status = (string) ($t['status'] ?? '');
+    if ($status === 'live') {
+        return true;
+    }
+    if ($status !== 'approved') {
+        return false;
+    }
+    $ymd = tbt_tournament_date_ymd($t);
+    if ($ymd === null) {
+        return false;
+    }
+    return $ymd >= tbt_today_vienna();
+}
+
+/**
+ * Load all publicly visible tournaments for the TBT gym (newest first).
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function tbt_get_public_tournaments(int $limit = 30): array
+{
+    $gymId = tbt_resolve_gym_id();
+    $res = SupabaseClient::request(
+        'GET',
+        '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
+        '&is_public=eq.true&status=in.(approved,live,completed)' .
+        '&select=id,slug,name,date,weigh_in_at,starts_at,location,description,status' .
+        '&order=date.desc,created_at.desc&limit=' . $limit
+    );
+    return ($res['ok'] && is_array($res['data'])) ? $res['data'] : [];
+}
+
+/**
+ * Return the active tournament to feature on the homepage:
+ * 1) Any currently LIVE tournament
+ * 2) Otherwise the earliest upcoming approved tournament (date >= today in Vienna)
+ * 3) Otherwise null (no expired tournaments on the homepage).
+ *
+ * @param array<int, array<string, mixed>>|null $list
+ * @return array<string, mixed>|null
+ */
+function tbt_get_active_home_tournament(?array $list = null): ?array
+{
+    $tournaments = $list ?? tbt_get_public_tournaments(20);
+    if (empty($tournaments)) {
+        return null;
+    }
+    foreach ($tournaments as $t) {
+        if (($t['status'] ?? '') === 'live') {
+            return $t;
+        }
+    }
+    $today = tbt_today_vienna();
+    $upcoming = [];
+    foreach ($tournaments as $t) {
+        if (($t['status'] ?? '') !== 'approved') {
+            continue;
+        }
+        $ymd = tbt_tournament_date_ymd($t);
+        if ($ymd !== null && $ymd >= $today) {
+            $upcoming[] = $t;
+        }
+    }
+    if (empty($upcoming)) {
+        return null;
+    }
+    usort($upcoming, static function (array $a, array $b): int {
+        return strcmp(tbt_tournament_date_ymd($a) ?? '9999-12-31', tbt_tournament_date_ymd($b) ?? '9999-12-31');
+    });
+    return $upcoming[0];
+}
+
+/**
+ * Render the hero quick-action pills only when a current/upcoming tournament exists.
+ *
+ * @param array<string, mixed>|null $t
+ */
+function tbt_render_home_hero_pills_html(?array $t): string
+{
+    if ($t === null) {
+        return '';
+    }
+    $isLive = ($t['status'] ?? '') === 'live';
+    $dateShort = tbt_format_tournament_date($t, false);
+    $label = $isLive
+        ? '● Turnier LIVE · Jetzt ansehen →'
+        : ('📝 Turnier' . ($dateShort !== '' ? ' ' . $dateShort : '') . ' · Jetzt anmelden →');
+    $primaryHref = $isLive ? '/turnier' : '/turnier/anmeldung';
+
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+        . '<a class="pill pill-red" href="' . htmlspecialchars($primaryHref, ENT_QUOTES, 'UTF-8') . '" style="text-decoration:none;font-weight:700;">'
+        . htmlspecialchars($label, ENT_QUOTES, 'UTF-8')
+        . '</a>'
+        . '<a class="pill pill-gold" href="/turnier" style="text-decoration:none;font-weight:700;">🏆 Live-Ergebnisse &amp; Ranking</a>'
+        . '</div>';
+}
+
+/**
+ * Render the homepage News tournament card only when a current/upcoming tournament exists.
+ *
+ * @param array<string, mixed>|null $t
+ */
+function tbt_render_home_news_card_html(?array $t): string
+{
+    if ($t === null) {
+        return '';
+    }
+    $isLive = ($t['status'] ?? '') === 'live';
+    $dateShort = tbt_format_tournament_date($t, false);
+    $badgeText = $isLive ? 'LIVE' : 'AKTUELL';
+    $titleText = trim((string) ($t['name'] ?? ''));
+    if ($titleText === '') {
+        $titleText = 'Turnier. Ergebnisse. Live-Ranking.';
+    }
+    $descHtml = $dateShort !== ''
+        ? 'Das nächste TBT Fight Club Turnier am <strong>' . htmlspecialchars($dateShort, ENT_QUOTES, 'UTF-8') . '</strong> — Melde dich jetzt an, sichere deinen Platz und verfolge alle Live-Ergebnisse &amp; Rankings direkt im Club.'
+        : 'Melde dich jetzt für das nächste TBT Fight Club Turnier an, sichere deinen Platz und verfolge alle Live-Ergebnisse &amp; Rankings direkt im Club.';
+
+    $logoSvg = '<svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg">'
+        . '<path d="M70 4 L83 18 L77 25 L63 25 L57 18 Z" fill="currentColor"/>'
+        . '<path fill-rule="evenodd" d="M70 21 C48 21 36 35 36 53 L47 58 L35 58 L35 84 L41 91 L43 86 L49 102 L58 92 L58 72 L64 68 L64 76 L70 84 L76 76 L76 68 L82 72 L82 92 L91 102 L97 86 L99 91 L105 84 L105 58 L93 58 L104 53 C104 35 92 21 70 21 Z M42 62 L63 67 L60 76 L47 71 Z M98 62 L93 71 L80 76 L77 67 Z" fill="currentColor"/>'
+        . '<text x="70" y="51" text-anchor="middle" fill="#141416" font-family="Oswald, sans-serif" font-weight="700" font-size="25" letter-spacing="1">TBT</text>'
+        . '<text x="70" y="116" text-anchor="middle" fill="currentColor" font-family="Oswald, sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">FIGHT CLUB</text>'
+        . '</svg>';
+
+    $primaryBtn = $isLive
+        ? '<a class="mob-news-btn-red" href="/turnier">● Live-Board öffnen →</a>'
+        : '<a class="mob-news-btn-red" href="/turnier/anmeldung">🎟 Jetzt anmelden →</a>';
+
+    return '<div class="mob-news-card" aria-label="Club News">'
+        . '<div class="mob-news-head">News</div>'
+        . '<div class="mob-news-body">'
+        . '<div class="mob-news-logo" aria-hidden="true">' . $logoSvg . '</div>'
+        . '<div class="mob-news-content">'
+        . '<div class="mob-news-badges">'
+        . '<span class="mob-badge-red">NEWS</span>'
+        . '<span class="mob-badge-light">' . htmlspecialchars($badgeText, ENT_QUOTES, 'UTF-8') . '</span>'
+        . '</div>'
+        . '<h2>' . htmlspecialchars($titleText, ENT_QUOTES, 'UTF-8') . '</h2>'
+        . '<p>' . $descHtml . '</p>'
+        . '<div class="mob-news-actions">'
+        . $primaryBtn
+        . '<a class="mob-news-btn-dark" href="/turnier">🏆 Live-Ergebnisse &amp; Ranking</a>'
+        . '</div>'
+        . '</div>'
+        . '</div>'
+        . '</div>';
+}

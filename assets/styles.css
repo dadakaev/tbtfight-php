@@ -2318,3 +2318,101 @@ body.admin-page {
 .shop-var-grid { display: grid; grid-template-columns: 90px 1fr 90px 90px auto; gap: 6px; align-items: center; margin-top: 6px; }
 .shop-var-grid input { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-strong, var(--border)); background: var(--bg); color: var(--text); font-size: 0.82rem; width: 100%; }
 @media (max-width: 680px) { .shop-var-grid { grid-template-columns: 1fr 1fr; } }
+
+/* Recurring session creation controls */
+.cal-exc-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 28px;
+}
+.cal-exc-btn.is-off {
+  color: var(--red-text);
+  border-color: rgba(201, 32, 23, 0.35);
+}
+.cal-exc-btn.is-on {
+  color: #0F5C29;
+  border-color: rgba(15, 92, 41, 0.45);
+}
+.weekday-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.weekday-pill {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.weekday-pill.is-active {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--accent-text, #fff);
+}
+
+/* Session list cards with edit/cancel/delete actions */
+.session-row-card {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+.session-row-card.is-selected {
+  border-color: var(--gold);
+}
+.session-row-card.is-cancelled {
+  opacity: 0.72;
+}
+.session-row-card.is-cancelled .session-row-title {
+  text-decoration: line-through;
+}
+.session-row-main {
+  text-align: left;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.session-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px 10px;
+  border-top: 1px dashed var(--border);
+}
+.session-act-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 32px;
+}
+.session-act-btn.is-danger {
+  color: var(--red-text);
+  border-color: rgba(201, 32, 23, 0.4);
+}

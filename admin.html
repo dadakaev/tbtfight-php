@@ -400,6 +400,49 @@
           </form>
         </div>
 
+        <!-- Edit Session / Recurring Series Card -->
+        <div class="card card-accent-gold" id="edit-session-card" data-no-collapse="1" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <h3 id="es-title">Trainingseinheit bearbeiten</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="close-edit-session-btn">Schließen</button>
+          </div>
+          <form id="edit-session-form" class="admin-form-grid">
+            <div id="es-scope-wrap" style="grid-column:1 / -1; display:none;">
+              <label class="small muted" for="es-scope">Änderung anwenden auf</label>
+              <select id="es-scope" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="single">Nur diesen Termin</option>
+                <option value="future">Diesen + alle zukünftigen der Serie</option>
+                <option value="series">Ganze Serie</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="es-type">Gruppe</label>
+              <select id="es-type" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+            </div>
+            <div id="es-datetime-wrap">
+              <label class="small muted" for="es-start">Datum &amp; Uhrzeit</label>
+              <input id="es-start" type="datetime-local" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="es-time-wrap" style="display:none;">
+              <label class="small muted" for="es-start-time">Neue Startzeit</label>
+              <input id="es-start-time" type="time" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="es-duration">Dauer (Min.)</label>
+              <input id="es-duration" type="number" value="60" min="15" max="300" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="es-mat">Matte / Bereich (optional)</label>
+              <input id="es-mat" type="text" list="ns-mat-list" maxlength="60" placeholder="Optional (z. B. Hauptmatte)" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div style="grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button class="btn btn-red" type="submit" id="es-save-btn">Änderungen speichern</button>
+              <button class="btn btn-ghost" type="button" id="es-toggle-cancel-btn">Als ausgefallen markieren</button>
+              <button class="btn btn-ghost" type="button" id="es-delete-btn" style="color:var(--red-text);">Löschen</button>
+            </div>
+          </form>
+        </div>
+
         <!-- Checked-in Participants, Confirmation (✓ / ✕), Focus Note & Performance Points (+1 / -1) -->
         <div class="card card-accent-gold" id="session-attendees-card" data-no-collapse="1">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
@@ -1594,7 +1637,7 @@
       const start = window.TBTAuth.fmtDateTime(startsAt);
       if (!endsAt) return start;
       try {
-        const endTime = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' }).format(new Date(endsAt));
+        const endTime = new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' }).format(new Date(endsAt));
         return `${start}–${endTime}`;
       } catch {
         return start;
@@ -3402,6 +3445,12 @@
       classTypesCache = data.classTypes || [];
       typeSelect.innerHTML = classTypesCache.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
+      const esTypeSelect = document.getElementById('es-type');
+      if (esTypeSelect) {
+        esTypeSelect.innerHTML = (data.classTypes || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+      }
+
+      const listEl = document.getElementById('sessions-list');
       const sessions = data.sessions || [];
       sessionsCache = sessions;
       if (data.sessionsRangeFrom) {
@@ -3512,6 +3561,81 @@
       showInviteResult(data.fullName, data.inviteCode, data.inviteUrl);
       await loadOverview();
     });
+
+    let sessionFormMode = 'recurring';
+    let selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+
+    function viennaDateKey(isoOrDate) {
+      try {
+        const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Vienna',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).formatToParts(d);
+        const y = parts.find((p) => p.type === 'year')?.value || '2026';
+        const m = parts.find((p) => p.type === 'month')?.value || '01';
+        const day = parts.find((p) => p.type === 'day')?.value || '01';
+        return `${y}-${m}-${day}`;
+      } catch {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function addDaysYmd(ymd, days) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function initSessionDateDefaults() {
+      const todayYmd = viennaDateKey(new Date());
+      const sd = document.getElementById('ns-rec-start-date');
+      const ed = document.getElementById('ns-rec-end-date');
+      const st = document.getElementById('ns-start');
+      if (sd && !sd.value) sd.value = todayYmd;
+      if (ed && !ed.value) ed.value = addDaysYmd(sd ? sd.value : todayYmd, 55);
+      if (st && !st.value) st.value = `${todayYmd}T18:00`;
+    }
+
+    function applySessionFormModeUI() {
+      const isRec = sessionFormMode === 'recurring';
+      document.getElementById('ns-mode-recurring').classList.toggle('is-active', isRec);
+      document.getElementById('ns-mode-recurring').setAttribute('aria-pressed', isRec ? 'true' : 'false');
+      document.getElementById('ns-mode-single').classList.toggle('is-active', !isRec);
+      document.getElementById('ns-mode-single').setAttribute('aria-pressed', !isRec ? 'true' : 'false');
+      document.getElementById('ns-presets-wrap').style.display = isRec ? 'flex' : 'none';
+
+      document.getElementById('ns-single-start-wrap').style.display = isRec ? 'none' : 'block';
+      document.getElementById('ns-single-dur-wrap').style.display = isRec ? 'none' : 'block';
+      document.getElementById('ns-start').required = !isRec;
+
+      ['ns-rec-days-wrap', 'ns-rec-stime-wrap', 'ns-rec-etime-wrap', 'ns-rec-sdate-wrap', 'ns-rec-edate-wrap'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = isRec ? 'block' : 'none';
+      });
+      document.getElementById('ns-submit-btn').textContent = isRec ? 'Serie anlegen' : 'Session hinzufügen';
+    }
+
+    function renderWeekdayPillsUI() {
+      document.querySelectorAll('#ns-weekdays-pills [data-weekday]').forEach((btn) => {
+        const w = Number(btn.dataset.weekday);
+        btn.classList.toggle('is-active', selectedWeekdays.has(w));
+      });
+    }
+
+    function selectClassTypeByKeywords(keywords) {
+      const sel = document.getElementById('ns-type');
+      if (!sel || !sel.options.length) return;
+      for (const opt of sel.options) {
+        const name = String(opt.textContent || '').toLowerCase();
+        if (keywords.some((kw) => name.includes(kw))) {
+          sel.value = opt.value;
+          return;
+        }
+      }
+    }
 
     document.getElementById('new-session-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -3756,8 +3880,146 @@
     document.getElementById('cal-next-week').addEventListener('click', () => { calWeekOffset += 1; renderSessionsSchedule(); });
     document.getElementById('show-cancelled-sessions').addEventListener('change', () => renderSessionsSchedule());
 
-    document.getElementById('ns-mode-recurring').addEventListener('click', () => { sessionFormMode = 'recurring'; applySessionFormModeUI(); });
-    document.getElementById('ns-mode-single').addEventListener('click', () => { sessionFormMode = 'single'; applySessionFormModeUI(); });
+
+    let editingSession = null;
+
+    function isoToViennaLocalInput(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Vienna',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hour12: false,
+        }).formatToParts(d);
+        const get = (t) => parts.find((p) => p.type === t)?.value || '00';
+        const hh = get('hour') === '24' ? '00' : get('hour');
+        return `${get('year')}-${get('month')}-${get('day')}T${hh}:${get('minute')}`;
+      } catch {
+        return '';
+      }
+    }
+
+    function applyEditScopeUI() {
+      const scope = document.getElementById('es-scope').value;
+      const isMulti = scope === 'future' || scope === 'series';
+      document.getElementById('es-datetime-wrap').style.display = isMulti ? 'none' : 'block';
+      document.getElementById('es-time-wrap').style.display = isMulti ? 'block' : 'none';
+      const btnCancel = document.getElementById('es-toggle-cancel-btn');
+      if (btnCancel && editingSession) {
+        const label = editingSession.cancelled ? 'Wiederherstellen' : 'Absagen';
+        btnCancel.textContent = scope === 'series' ? `Ganze Serie ${label.toLowerCase()}` : scope === 'future' ? `Zukünftige ${label.toLowerCase()}` : `Als ${editingSession.cancelled ? 'aktiv' : 'ausgefallen'} markieren`;
+      }
+      const btnDel = document.getElementById('es-delete-btn');
+      if (btnDel) {
+        btnDel.textContent = scope === 'series' ? 'Ganze Serie löschen' : scope === 'future' ? 'Zukünftige löschen' : 'Löschen';
+      }
+    }
+
+    function openEditSession(s) {
+      editingSession = s;
+      const card = document.getElementById('edit-session-card');
+      const isSeries = Boolean(s.recurring_group_id);
+      document.getElementById('es-title').textContent = isSeries ? 'Termin oder Serie bearbeiten' : 'Trainingseinheit bearbeiten';
+      document.getElementById('es-scope-wrap').style.display = isSeries ? 'block' : 'none';
+      document.getElementById('es-scope').value = 'single';
+      if (s.class_type_id) document.getElementById('es-type').value = s.class_type_id;
+      const localDt = isoToViennaLocalInput(s.starts_at);
+      document.getElementById('es-start').value = localDt;
+      document.getElementById('es-start-time').value = localDt ? localDt.slice(11, 16) : '18:00';
+      const startMs = new Date(s.starts_at).getTime();
+      const endMs = new Date(s.ends_at || s.starts_at).getTime();
+      const dur = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs ? Math.round((endMs - startMs) / 60000) : 60;
+      document.getElementById('es-duration').value = String(dur);
+      document.getElementById('es-mat').value = s.mat || '';
+      applyEditScopeUI();
+      card.style.display = 'flex';
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function toggleCancelSession(s, scope = 'single') {
+      const nextCancelled = !s.cancelled;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(s.id)}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ cancelled: nextCancelled, scope }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const count = d.updatedCount || 1;
+        showStatus(nextCancelled ? `${count} Termin(e) als ausgefallen markiert.` : `${count} Termin(e) wiederhergestellt.`);
+        document.getElementById('edit-session-card').style.display = 'none';
+        await loadOverview(true);
+      } else {
+        showStatus(d.error || 'Status konnte nicht geändert werden.', 'error');
+      }
+    }
+
+    async function deleteSession(s, scope = 'single') {
+      const msg = scope === 'series'
+        ? 'Ganze Serie wirklich löschen? (Termine mit Anwesenheiten werden übersprungen.)'
+        : scope === 'future'
+          ? 'Diesen und alle zukünftigen Termine der Serie löschen?'
+          : 'Diese Trainingseinheit wirklich löschen?';
+      if (!confirm(msg)) return;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(s.id)}?scope=${encodeURIComponent(scope)}`, {
+        method: 'DELETE',
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        if (selectedSessionId === s.id) selectedSessionId = null;
+        const skipTxt = d.skippedAttended > 0 ? ` (${d.skippedAttended} mit Anwesenheit übersprungen)` : '';
+        showStatus(`${d.deletedCount || 0} Termin(e) gelöscht${skipTxt}.`);
+        document.getElementById('edit-session-card').style.display = 'none';
+        await loadOverview(false);
+      } else {
+        showStatus(d.error || 'Session konnte nicht gelöscht werden.', 'error');
+      }
+    }
+
+    document.getElementById('close-edit-session-btn').addEventListener('click', () => {
+      document.getElementById('edit-session-card').style.display = 'none';
+    });
+    document.getElementById('es-scope').addEventListener('change', applyEditScopeUI);
+    document.getElementById('es-toggle-cancel-btn').addEventListener('click', () => {
+      if (editingSession) toggleCancelSession(editingSession, document.getElementById('es-scope').value);
+    });
+    document.getElementById('es-delete-btn').addEventListener('click', () => {
+      if (editingSession) deleteSession(editingSession, document.getElementById('es-scope').value);
+    });
+    document.getElementById('edit-session-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!editingSession) return;
+      const scope = document.getElementById('es-scope').value;
+      const class_type_id = document.getElementById('es-type').value;
+      const duration_min = Number(document.getElementById('es-duration').value) || 60;
+      const mat = document.getElementById('es-mat').value.trim();
+      const payload = { scope, class_type_id, duration_min, mat };
+      if (scope === 'future' || scope === 'series') {
+        payload.start_time = document.getElementById('es-start-time').value;
+      } else {
+        const startsRaw = document.getElementById('es-start').value;
+        if (!startsRaw) return;
+        payload.starts_at = new Date(startsRaw).toISOString();
+      }
+      const btn = document.getElementById('es-save-btn');
+      if (btn) btn.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(editingSession.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (btn) btn.disabled = false;
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        showStatus(`${d.updatedCount || 1} Termin(e) aktualisiert.`);
+        document.getElementById('edit-session-card').style.display = 'none';
+        await loadOverview(true);
+      } else {
+        showStatus(d.error || 'Änderungen konnten nicht gespeichert werden.', 'error');
+      }
+    });
+
+    document.getElementById('ns-mode-recurring').addEventListener('click', () => { sessionFormMode = 'recurring'; applySessionFormModeUI(); initSessionDateDefaults(); });
+    document.getElementById('ns-mode-single').addEventListener('click', () => { sessionFormMode = 'single'; applySessionFormModeUI(); initSessionDateDefaults(); });
     document.querySelectorAll('#ns-weekdays-pills [data-weekday]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const w = Number(btn.dataset.weekday);
@@ -3801,6 +4063,7 @@
       document.getElementById('ns-rec-end-time').value = '20:00';
       initSessionDateDefaults();
     });
+    initSessionDateDefaults();
     applySessionFormModeUI();
     renderWeekdayPillsUI();
 
@@ -4321,7 +4584,7 @@
     }
 
     function applyThemeLivePreview(t) {
-      let styleEl = document.getElementById('tbt-custom-theme');
+      let styleEl = document.getElementById('tbt-custom-theme-preview');
       if (t.preset === 'vintage' && !t.grayscalePhotos) {
         const presetV = themePresetsCache.find((p) => p.id === 'vintage');
         const unchanged = presetV &&
@@ -4340,7 +4603,7 @@
 
       if (!styleEl) {
         styleEl = document.createElement('style');
-        styleEl.id = 'tbt-custom-theme';
+        styleEl.id = 'tbt-custom-theme-preview';
         document.head.appendChild(styleEl);
       }
 
@@ -4378,6 +4641,7 @@
           --bg: ${t.bg}; --surface: ${t.surfaceAlt}; --surface-2: ${t.surface};
           --text: ${t.text}; --muted: ${muted}; --border: ${t.border}; --border-strong: ${borderStrong};
           --red: ${t.accent}; --red-hover: ${accentHover}; --red-text: ${redTextSignal};
+          --accent-text: ${accentText};
           --gold: ${goldSignal}; --gold-light: ${goldSignal};
         }
         html, body { background-color: ${t.bg} !important; background-image: ${isDarkBg ? 'none' : 'radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.28), transparent 60%)'} !important; color: ${t.text} !important; }
@@ -4398,10 +4662,16 @@
         .admin-page .prog-admin-card,
         .admin-page input:not([type="checkbox"]):not([type="color"]), .admin-page select, .admin-page textarea {
           background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important;
+          color-scheme: ${isDarkBg ? 'dark' : 'light'};
         }
         .admin-page input::placeholder, .admin-page textarea::placeholder { color: ${muted} !important; opacity: 1 !important; }
         .admin-page .admin-tab-btn { background: ${t.surface} !important; color: ${t.text} !important; border-color: ${t.border} !important; }
-        .admin-page .admin-tab-btn.is-active, .admin-page .members-view-btn.is-active { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
+        .admin-page .admin-tab-btn.is-active, .admin-page .members-view-btn.is-active, .admin-page .weekday-pill.is-active { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
+        .admin-page .weekday-pill:not(.is-active), .admin-page .cal-exc-btn, .admin-page .session-act-btn { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
+        .admin-page .session-row-card { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${t.border} !important; }
+        .admin-page .session-row-card.is-selected { border-color: ${goldSignal} !important; }
+        .admin-page .session-row-actions { border-top-color: ${t.border} !important; }
+        .admin-page .session-act-btn.is-danger { color: ${redTextSignal} !important; border-color: ${redTextSignal} !important; }
         .admin-page .admin-tab-badge { background: ${darkBtnBg} !important; color: ${darkBtnText} !important; }
         .admin-page .admin-tab-btn.is-active .admin-tab-badge { background: ${badgeActiveBg} !important; color: ${badgeActiveColor} !important; }
         .admin-page .members-view-btn { color: ${t.text} !important; border-right-color: ${t.border} !important; }

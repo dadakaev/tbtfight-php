@@ -232,13 +232,17 @@ function tbt_get_active_theme(): array
     }
 
     $cacheFile = tbt_theme_cache_path();
-    if (is_file($cacheFile) && (time() - (int) @filemtime($cacheFile)) < 30) {
+    $staleCache = null;
+    if (is_file($cacheFile)) {
         $rawCache = @file_get_contents($cacheFile);
         if (is_string($rawCache) && $rawCache !== '') {
             $decoded = json_decode($rawCache, true);
             if (is_array($decoded)) {
-                $memTheme = tbt_resolve_theme($decoded);
-                return $memTheme;
+                $staleCache = $decoded;
+                if ((time() - (int) @filemtime($cacheFile)) < 60) {
+                    $memTheme = tbt_resolve_theme($decoded);
+                    return $memTheme;
+                }
             }
         }
     }
@@ -254,8 +258,12 @@ function tbt_get_active_theme(): array
 
     if (is_array($rawTheme)) {
         @file_put_contents($cacheFile, json_encode($rawTheme, JSON_UNESCAPED_SLASHES));
+        $memTheme = tbt_resolve_theme($rawTheme);
+        return $memTheme;
     }
-    $memTheme = tbt_resolve_theme($rawTheme);
+
+    // Never flash back to vintage default if we have a last-known-good cached theme
+    $memTheme = tbt_resolve_theme($staleCache);
     return $memTheme;
 }
 

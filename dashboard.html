@@ -20,9 +20,27 @@
   <meta name="twitter:image" content="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.jpg?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />
-  <link rel="stylesheet" href="/assets/vintage.css" />
+  <style>
+    .dashboard-page .card-collapse-trigger {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      width: 100%; cursor: pointer; user-select: none; margin-bottom: 10px;
+      padding-bottom: 8px; border-bottom: 1px dashed var(--border);
+    }
+    .dashboard-page .card.is-collapsed .card-collapse-trigger {
+      margin-bottom: 0; padding-bottom: 0; border-bottom: none;
+    }
+    .dashboard-page .card-collapse-chevron {
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-left: auto; flex-shrink: 0; width: 28px; height: 28px;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface-2); color: var(--text); font-size: 0.9rem; line-height: 1;
+      transition: transform 0.2s ease;
+    }
+    .dashboard-page .card.is-collapsed .card-collapse-chevron { transform: rotate(-90deg); }
+    .dashboard-page .card.is-collapsed > *:not(.card-collapse-trigger) { display: none; }
+  </style>
 </head>
 <body class="admin-page dashboard-page">
   <header class="site-header">
@@ -167,15 +185,17 @@
       }
 
       const bank = data.bankInfo;
+      const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
       const bankBox = document.getElementById('bank-info-box');
       if (bank && (bank.bank_iban || bank.bank_account_holder)) {
         bankBox.style.display = 'block';
         bankBox.innerHTML = [
           '<strong>Überweisung / Karte oder Bar im Training</strong>',
-          bank.bank_account_holder ? `Empfänger: ${bank.bank_account_holder}` : '',
-          bank.bank_iban ? `IBAN: <code>${bank.bank_iban}</code>` : '',
-          bank.bank_bic ? `BIC: <code>${bank.bank_bic}</code>` : '',
-          bank.payment_instructions || '',
+          bank.bank_account_holder ? `Empfänger: ${escHtml(bank.bank_account_holder)}` : '',
+          bank.bank_iban ? `IBAN: <code>${escHtml(bank.bank_iban)}</code>` : '',
+          bank.bank_bic ? `BIC: <code>${escHtml(bank.bank_bic)}</code>` : '',
+          bank.payment_instructions ? escHtml(bank.payment_instructions) : '',
         ].filter(Boolean).join('<br>');
       } else {
         bankBox.style.display = 'none';
@@ -193,13 +213,13 @@
           return `
             <div class="flat-list-row" style="font-size:0.88rem;">
               <div>
-                <strong>${period} · ${fmtEur(amt)}</strong>
-                <div class="small muted">${METHOD_LABELS[pay.payment_method] || 'k. A.'} · ${pay.paid_at ? `Bezahlt: ${window.TBTAuth.fmtDateTime(pay.paid_at)}` : (pay.due_date ? `Fällig: ${pay.due_date}` : 'Offen')}</div>
-                ${pay.reference_code && canReport ? `<div class="small muted">Verwendungszweck: <code>${pay.reference_code}</code></div>` : ''}
+                <strong>${escHtml(period)} · ${fmtEur(amt)}</strong>
+                <div class="small muted">${escHtml(METHOD_LABELS[pay.payment_method] || 'k. A.')} · ${pay.paid_at ? `Bezahlt: ${window.TBTAuth.fmtDateTime(pay.paid_at)}` : (pay.due_date ? `Fällig: ${escHtml(pay.due_date)}` : 'Offen')}</div>
+                ${pay.reference_code && canReport ? `<div class="small muted">Verwendungszweck: <code>${escHtml(pay.reference_code)}</code></div>` : ''}
               </div>
               <div style="display:flex;gap:8px;align-items:center;">
-                <span class="pill ${pay.status === 'paid' ? 'pill-gold' : (pay.status === 'overdue' ? 'pill-red' : 'pill-gold')}">${STATUS_LABELS[pay.status] || pay.status}</span>
-                ${canReport ? `<button type="button" class="btn btn-red btn-sm" data-transfer-sent="${pay.id}">Ich habe überwiesen</button>` : ''}
+                <span class="pill ${pay.status === 'paid' ? 'pill-gold' : (pay.status === 'overdue' ? 'pill-red' : 'pill-gold')}">${escHtml(STATUS_LABELS[pay.status] || pay.status)}</span>
+                ${canReport ? `<button type="button" class="btn btn-red btn-sm" data-transfer-sent="${escHtml(pay.id)}">Ich habe überwiesen</button>` : ''}
               </div>
             </div>
           `;
@@ -227,7 +247,6 @@
 
       const tbody = document.getElementById('history-body');
       const rows = data.attendances || [];
-      const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="3" class="muted">${window.TBTI18n.t('dash.empty')}</td></tr>`;
       } else {

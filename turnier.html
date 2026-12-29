@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Live-Turnier &amp; Ranking | TBT Fight Club Wien</title>
-  <meta name="description" content="Live-Kämpfe, Ergebnisse, Punkte und Rankings des TBT Fight Club Turniers in 1160 Wien." />
+  <title>Events &amp; Turniere | TBT Fight Club Wien</title>
+  <meta name="description" content="Aktuelle und vergangene Events, Turniere, Ergebnisse, Punkte und Rankings des TBT Fight Club in 1160 Wien." />
   <meta name="theme-color" content="#1E1E1E" />
   <link rel="icon" type="image/png" href="/assets/images/tbt-logo.png" />
   <link rel="apple-touch-icon" href="/assets/images/tbt-logo.png" />
@@ -27,7 +27,7 @@
         <button class="menu-toggle" type="button" data-menu-toggle aria-label="Menü öffnen">☰</button>
         <nav class="main-nav" id="main-nav" aria-label="Hauptnavigation">
           <a href="/">Startseite</a>
-          <a href="/turnier" aria-current="page">Turnier Live</a>
+          <a href="/turnier" aria-current="page">Events &amp; Turniere</a>
           <a href="/turnier/anmeldung">Turnier-Anmeldung</a>
           <a href="/#training">Programme</a>
           <a href="/blog">Blog</a>
@@ -72,7 +72,7 @@
 
         <p class="small muted" id="t-desc" style="margin:0;line-height:1.5;">Grappling (Anfänger &amp; Fortgeschrittene) &amp; MMA-Sparring für Jugendliche (nur mit Kopfschutz und Schienbeinschutz). Teilnahme gratis – 0 € für alle!</p>
 
-        <a class="tourn-cta-btn tourn-hide-tv" href="/turnier/anmeldung">Jetzt anmelden →</a>
+        <a class="tourn-cta-btn tourn-hide-tv" id="t-register-cta" href="/turnier/anmeldung">Jetzt anmelden →</a>
 
         <div class="tourn-stat-bar">
           <div class="tourn-stat-items">
@@ -119,6 +119,9 @@
 
       <!-- Dynamic Content Panels -->
       <div id="t-view-content" style="display:grid;gap:14px;"></div>
+
+      <!-- Past & Other Events / Tournaments Archive -->
+      <div id="t-archive-section" class="tourn-hide-tv" style="display:none;gap:14px;"></div>
     </div>
   </main>
 
@@ -150,6 +153,8 @@
     })();
 
     let board = null;
+    let allTournaments = [];
+    let selectedTournamentId = null;
     let activeTab = 'ranking';
     let discFilter = 'all';
     let searchQ = '';
@@ -161,6 +166,31 @@
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function todayViennaYmd() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      } catch {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+    function getTournamentDateYmd(t) {
+      if (!t) return '';
+      const raw = String(t.date || t.event_date || t.starts_at || '');
+      return /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : '';
+    }
+    function formatTournamentDate(t) {
+      const ymd = getTournamentDateYmd(t);
+      if (!ymd) return '';
+      const [yy, mm, dd] = ymd.split('-');
+      return `${dd}.${mm}.${yy}`;
+    }
+    function isTournamentPast(t) {
+      if (!t) return false;
+      if (t.status === 'completed' || t.status === 'cancelled') return true;
+      if (t.status === 'live') return false;
+      const ymd = getTournamentDateYmd(t);
+      return Boolean(ymd && ymd < todayViennaYmd());
     }
     function fmtDisc(d) { return d === 'mma_sparring' ? 'MMA-Sparring (Jugend)' : 'Grappling'; }
     function fmtDur(sec) {
@@ -252,7 +282,7 @@
         html += `
           <div>
             <span class="tourn-mat-pill">Matte 1</span>
-            <h3 style="margin-top:10px;font-size:1.15rem;font-weight:700;">${board.tournament.status === 'completed' ? 'Turnier abgeschlossen' : 'Nächster Kampf startet gleich'}</h3>
+            <h3 style="margin-top:10px;font-size:1.15rem;font-weight:700;">${isTournamentPast(board.tournament) ? 'Turnier abgeschlossen' : 'Nächster Kampf startet gleich'}</h3>
             <span class="tourn-mat-dot" aria-hidden="true"></span>
           </div>
         `;
@@ -506,33 +536,119 @@
       el.querySelectorAll('[data-pin-id]').forEach((b) => b.addEventListener('click', () => setFav(b.dataset.pinId)));
     }
 
+    function renderArchiveSection() {
+      const box = document.getElementById('t-archive-section');
+      if (!box) return;
+      if (!allTournaments.length) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      const upcoming = allTournaments.filter((item) => !isTournamentPast(item));
+      const past = allTournaments.filter((item) => isTournamentPast(item));
+      const currentId = board && board.tournament ? board.tournament.id : selectedTournamentId;
+
+      const renderList = (items, emptyText) => {
+        if (!items.length) return `<p class="small muted" style="margin:6px 0 0;">${esc(emptyText)}</p>`;
+        return `
+          <div class="flat-list" style="margin-top:8px;">
+            ${items.map((item) => {
+              const isSelected = item.id === currentId;
+              const isPast = isTournamentPast(item);
+              const badge = item.status === 'live'
+                ? '<span class="pill pill-red">LIVE</span>'
+                : (isPast ? '<span class="pill pill-gold">Vergangen</span>' : '<span class="pill pill-green">Aktuell</span>');
+              const dateText = formatTournamentDate(item);
+              return `
+                <div class="flat-list-row" style="align-items:center;gap:12px;">
+                  <div style="flex:1 1 200px;min-width:0;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <strong>${esc(item.name || 'TBT Fight Club Turnier')}</strong>
+                      ${badge}
+                    </div>
+                    <div class="small muted" style="margin-top:2px;">
+                      ${dateText ? esc(dateText) : ''}${item.location ? ` · ${esc(item.location)}` : ''}
+                    </div>
+                  </div>
+                  <button type="button" class="btn ${isSelected ? 'btn-red' : 'btn-ghost'} btn-sm" data-select-tourn="${esc(item.id)}"${isSelected ? ' disabled' : ''}>
+                    ${isSelected ? 'Angezeigt' : 'Ergebnisse'}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      };
+
+      let html = '';
+      if (upcoming.length > 1) {
+        html += `
+          <div class="card tourn-card" data-no-collapse="1">
+            <h3>Aktuelle &amp; kommende Events (${upcoming.length})</h3>
+            ${renderList(upcoming, 'Aktuell keine kommenden Events geplant.')}
+          </div>
+        `;
+      }
+      if (past.length) {
+        html += `
+          <div class="card tourn-card" data-no-collapse="1">
+            <h3>Vergangene Turniere &amp; Events (${past.length})</h3>
+            <p class="small muted" style="margin:4px 0 0;">Archiv abgeschlossener Club-Turniere und Events mit allen Ergebnissen &amp; Rankings.</p>
+            ${renderList(past, 'Noch keine vergangenen Events.')}
+          </div>
+        `;
+      }
+      if (!html) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      box.style.display = 'grid';
+      box.innerHTML = html;
+      box.querySelectorAll('[data-select-tourn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.selectTourn;
+          if (!id) return;
+          selectedTournamentId = id;
+          loadLiveBoard(id);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
     function renderAll() {
       if (!board || !board.tournament) {
         document.getElementById('t-live-zone').innerHTML = '<p class="small muted">Aktuell ist kein Turnier veröffentlicht.</p>';
         document.getElementById('t-view-content').innerHTML = '';
+        const cta = document.getElementById('t-register-cta');
+        if (cta) cta.style.display = 'none';
+        renderArchiveSection();
         return;
       }
       const t = board.tournament;
       const sum = board.summary || {};
+      const past = isTournamentPast(t);
       document.getElementById('t-title').textContent = t.name || 'TBT Fight Club Turnier';
       document.getElementById('t-desc').textContent = t.description || '';
-      if (t.event_date && /^\d{4}-\d{2}-\d{2}/.test(String(t.event_date))) {
-        const [yy, mm, dd] = String(t.event_date).slice(0, 10).split('-');
+      const dateStr = formatTournamentDate(t);
+      if (dateStr) {
         const ds = document.getElementById('t-date-short');
-        if (ds) ds.textContent = `${dd}.${mm}.${yy}`;
+        if (ds) ds.textContent = dateStr;
       }
       const stPill = document.getElementById('t-status-pill');
       const stText = document.getElementById('t-status-text');
       if (t.status === 'live') {
         stPill.className = 'tourn-status-badge is-live';
         if (stText) stText.textContent = 'LIVE';
-      } else if (t.status === 'completed') {
+      } else if (past) {
         stPill.className = 'tourn-status-badge is-done';
         if (stText) stText.textContent = 'Beendet';
       } else {
         stPill.className = 'tourn-status-badge is-planned';
         if (stText) stText.textContent = 'Geplant';
       }
+      const cta = document.getElementById('t-register-cta');
+      if (cta) cta.style.display = past ? 'none' : '';
       document.getElementById('t-kpi-fighters').textContent = String(sum.entriesCount || 0);
       document.getElementById('t-kpi-ready').textContent = String(sum.checkedInCount || 0);
       document.getElementById('t-kpi-bouts').textContent = `${sum.matchesCompleted || 0} / ${sum.matchesTotal || 0}`;
@@ -544,13 +660,24 @@
       if (activeTab === 'ranking') renderRankingView(contentEl);
       else if (activeTab === 'matches') renderMatchesView(contentEl);
       else renderFightersView(contentEl);
+
+      renderArchiveSection();
     }
 
-    async function loadLiveBoard() {
+    async function loadLiveBoard(tournamentId = null) {
       try {
-        const r = await fetch('/api/tournaments/live', { cache: 'no-store' });
+        const targetId = tournamentId || selectedTournamentId;
+        const url = targetId ? `/api/tournaments/${encodeURIComponent(targetId)}` : '/api/tournaments/live';
+        const r = await fetch(url, { cache: 'no-store' });
         if (!r.ok) return;
-        board = await r.json();
+        const data = await r.json();
+        if (Array.isArray(data.allTournaments)) {
+          allTournaments = data.allTournaments;
+        }
+        board = data;
+        if (board && board.tournament && board.tournament.id && !selectedTournamentId) {
+          selectedTournamentId = board.tournament.id;
+        }
         lastUpdatedMs = Date.now();
         renderAll();
       } catch {}
@@ -586,7 +713,9 @@
     }, 1000);
 
     setInterval(() => {
-      if (document.visibilityState === 'visible') loadLiveBoard();
+      if (document.visibilityState === 'visible' && board && board.tournament && !isTournamentPast(board.tournament)) {
+        loadLiveBoard();
+      }
     }, 12000);
 
     loadLiveBoard();

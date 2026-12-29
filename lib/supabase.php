@@ -116,7 +116,7 @@ final class SupabaseClient
         $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         $max = strlen($chars) - 1;
         $suffix = '';
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < 8; $i++) {
             $suffix .= $chars[random_int(0, $max)];
         }
         return strtoupper(TBT_INVITE_PREFIX) . '-' . $suffix;

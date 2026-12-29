@@ -1,0 +1,47 @@
+{
+  "name": "TBT Fight Club Wien",
+  "short_name": "TBT Fight Club",
+  "description": "Kampfsport, Kindertraining (4–13), Jugendliche & Erwachsene (14+) in 1160 Wien.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1E1E1E",
+  "theme_color": "#A6261E",
+  "lang": "de",
+  "categories": ["sports", "fitness", "lifestyle"],
+  "icons": [
+    {
+      "src": "/assets/images/tbt-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/tbt-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mein Kabinett",
+      "short_name": "Kabinett",
+      "url": "/dashboard",
+      "description": "Direkt zum Mitglieder-Kabinett"
+    },
+    {
+      "name": "QR Check-In",
+      "short_name": "Check-In",
+      "url": "/scan",
+      "description": "QR-Code Check-In öffnen"
+    },
+    {
+      "name": "Live-Turnier",
+      "short_name": "Turnier",
+      "url": "/turnier",
+      "description": "Live-Kämpfe und Rankings"
+    }
+  ]
+}

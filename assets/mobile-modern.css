@@ -1,0 +1,850 @@
+/* ============================================================================
+   MOBILE MODERN DESIGN (scoped to <=768px + body.tbt-mobile-modern only;
+   Desktop and body.tbt-mobile-oldschool keep the previous Old School design)
+   ============================================================================ */
+@media (max-width: 768px) {
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) {
+    background-image: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .site-header--belt {
+    background: var(--mob-chrome, var(--bg)) !important;
+    border-top: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: none !important;
+    backdrop-filter: saturate(150%) blur(12px);
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .header-belt-grid {
+    height: 58px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .header-belt-buckle {
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .spartan-logo-svg {
+    width: 44px !important;
+    height: 38px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .header-belt-grid .menu-toggle {
+    background: transparent !important;
+    border: none !important;
+    font-size: 1.35rem !important;
+    width: 40px !important;
+    height: 40px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .header-belt-grid .icon-btn,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .header-belt-grid .cart-btn {
+    border-radius: 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .main-nav {
+    top: 58px !important;
+    padding-top: 18px !important;
+  }
+
+  /* Hero & News Card */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero {
+    padding: 14px 0 28px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-header > div {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-label {
+    border-radius: 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    background: var(--mob-surface, var(--surface)) !important;
+    color: var(--mob-text, var(--text)) !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    padding: 6px 12px !important;
+    box-shadow: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-label::before {
+    content: '⛑';
+    color: var(--mob-text, var(--text)) !important;
+    font-size: 0.9rem;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-label::after {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-photo-card {
+    min-height: 330px !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    outline: none !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-main-slider {
+    min-height: 330px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-photo-overlay--main {
+    padding: 18px 16px 64px !important;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.48) 60%, rgba(0, 0, 0, 0.18) 100%) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-photo-overlay--main h1 {
+    font-family: 'Inter', sans-serif !important;
+    font-size: clamp(1.7rem, 7.6vw, 2.2rem) !important;
+    font-weight: 800 !important;
+    line-height: 1.06 !important;
+    letter-spacing: -0.025em !important;
+    text-transform: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-photo-overlay--main .hero-sub {
+    font-size: 0.86rem !important;
+    line-height: 1.45 !important;
+    margin-top: 10px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-vs {
+    border-radius: 6px !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    background: rgba(14, 14, 16, 0.72) !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.72rem !important;
+    padding: 4px 8px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hero-spartan-stamp {
+    width: 44px !important;
+    height: 44px !important;
+    left: 14px !important;
+    bottom: 10px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hbs-controls--main {
+    left: 68px !important;
+    right: 12px !important;
+    bottom: 12px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .hbs-ctrl-btn {
+    border-radius: 50% !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    background: rgba(16, 16, 18, 0.88) !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+
+  /* News Card below Hero */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-card {
+    display: block !important;
+    margin-top: 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--mob-surface, var(--surface));
+    color: var(--mob-text, var(--text));
+    overflow: hidden;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-head {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-body {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px 16px 16px;
+    align-items: start;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-logo svg {
+    width: 48px;
+    height: 42px;
+    display: block;
+    color: var(--mob-text, var(--text));
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-badges {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-badge-red {
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #B91C2B;
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-badge-light {
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #111111;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-content h2 {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 1.08rem !important;
+    font-weight: 800;
+    line-height: 1.25;
+    margin: 0 0 6px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-content p {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--mob-muted, var(--muted));
+    margin: 0 0 12px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-btn-red,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-btn-dark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-btn-red {
+    background: #991B1B;
+    border: 1px solid #DC2626;
+    color: #FFFFFF;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-news-btn-dark {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--mob-text, var(--text));
+  }
+
+  /* Section Headings (Clean Left Aligned) */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .section-head h2 {
+    font-family: 'Oswald', 'Inter', sans-serif !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.01em !important;
+  }
+
+  /* Unsere Programme Bento Cards */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training {
+    padding: 24px 0 36px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .grid-3 {
+    gap: 12px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card {
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    outline: none !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card[data-prog-idx="0"] {
+    background: linear-gradient(135deg, rgba(190, 128, 32, 0.16), var(--mob-surface, #141416)) !important;
+    border-color: rgba(190, 128, 32, 0.42) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card[data-prog-idx="1"] {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), var(--mob-surface, #141416)) !important;
+    border-color: rgba(96, 165, 250, 0.36) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card[data-prog-idx="2"] {
+    background: linear-gradient(135deg, rgba(185, 28, 43, 0.18), var(--mob-surface, #141416)) !important;
+    border-color: rgba(220, 60, 75, 0.38) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card-body {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 104px !important;
+    gap: 8px 12px !important;
+    padding: 14px 14px 12px !important;
+    align-items: center !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card-body h3 {
+    grid-column: 1 / -1;
+    justify-self: start;
+    border-radius: 7px !important;
+    padding: 4px 10px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.8rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase;
+    margin: 0 0 2px !important;
+    color: #FFFFFF !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card[data-prog-idx="0"] h3 {
+    background: rgba(180, 118, 28, 0.72) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card[data-prog-idx="1"] h3 {
+    background: rgba(56, 102, 166, 0.78) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card[data-prog-idx="2"] h3 {
+    background: rgba(153, 27, 27, 0.78) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card-body p {
+    grid-column: 1;
+    font-size: 0.82rem !important;
+    line-height: 1.42 !important;
+    margin: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-card-illus {
+    display: block !important;
+    grid-column: 2;
+    width: 104px;
+    height: 92px;
+    object-fit: cover;
+    border-radius: 12px;
+    background: #141416;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-meta {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px !important;
+    margin-top: 2px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #training .prog-meta strong {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: none !important;
+    background: rgba(255, 255, 255, 0.09) !important;
+    color: var(--mob-text, #FFFFFF) !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.88rem !important;
+    font-weight: 800 !important;
+  }
+
+  /* Founder / Trainer Spotlight Card */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer.spotlight {
+    background: transparent !important;
+    clip-path: none !important;
+    padding: 8px 0 36px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-grid {
+    width: calc(100% - 24px);
+    max-width: none;
+    margin: 0 auto;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--mob-surface, #141416) !important;
+    color: var(--mob-text, var(--text)) !important;
+    overflow: hidden;
+    gap: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-portrait {
+    height: 250px !important;
+    max-width: none;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-portrait::after {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-copy {
+    margin-top: 0 !important;
+    padding: 16px !important;
+    display: grid;
+    gap: 10px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-label {
+    transform: none !important;
+    border-radius: 999px !important;
+    padding: 5px 12px !important;
+    margin-bottom: 0 !important;
+    justify-self: start;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--mob-text, var(--text)) !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 7px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-label::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10B981;
+    display: inline-block;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-label::after {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer h2 {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 1.55rem !important;
+    font-weight: 800 !important;
+    margin: 0 !important;
+    text-shadow: none !important;
+    color: var(--mob-text, var(--text)) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .mob-trainer-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .mob-trainer-chips span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.74rem;
+    color: var(--mob-muted, var(--muted));
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .mob-trainer-intro {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--mob-muted, var(--muted)) !important;
+    margin: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-bio {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements {
+    margin: 2px 0 !important;
+    gap: 8px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements li {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px !important;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--mob-text, var(--text)) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements li::before {
+    position: static !important;
+    font-size: 1.15rem !important;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements li:nth-child(1)::before { content: '🏆'; }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements li:nth-child(2)::before { content: '🥋'; }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements li:nth-child(3)::before { content: '🎓'; }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements li:nth-child(4)::before { content: '⏱️'; }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .spotlight-achievements li:nth-child(5)::before { content: '👥'; }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .ach-raw {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .ach-card-copy {
+    display: flex !important;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .ach-card-copy strong {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--mob-text, var(--text));
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .ach-card-copy small {
+    font-size: 0.76rem;
+    color: var(--mob-muted, var(--muted));
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .hero-cta {
+    margin-top: 4px !important;
+    gap: 8px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .hero-cta .btn {
+    border-radius: 12px !important;
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .hero-cta .btn-red {
+    flex-direction: column;
+    min-height: 52px;
+    background: #B91C2B !important;
+    color: #FFFFFF !important;
+    border: 1px solid #991623 !important;
+    box-shadow: none !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .hero-cta .btn-red::after {
+    content: 'Direkt anrufen & WhatsApp';
+    font-size: 0.72rem;
+    font-weight: 500;
+    opacity: 0.9;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #trainer .hero-cta .btn-outline-white {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: var(--mob-text, var(--text)) !important;
+    font-size: 0.76rem !important;
+    min-height: 44px;
+    text-transform: uppercase !important;
+  }
+
+  /* Philosophie & Club-Blog Compact Horizontal Cards */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal {
+    padding: 20px 0 36px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .btn-ghost {
+    border-radius: 10px !important;
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-side {
+    display: grid;
+    gap: 10px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-lead,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-side-item {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 118px !important;
+    gap: 12px !important;
+    align-items: center !important;
+    padding: 12px !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    outline: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-lead-body {
+    order: 1;
+    padding: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-lead-media,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-side-media {
+    display: block !important;
+    order: 2;
+    width: 118px !important;
+    height: 98px !important;
+    aspect-ratio: auto !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-side-media img,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-lead-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-lead .blog-meta-line span:nth-child(2) {
+    display: none;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .blog-cat-stamp {
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--mob-muted, var(--muted)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    font-size: 0.66rem !important;
+    padding: 2px 8px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-lead h3,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-side-item h3 {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.96rem !important;
+    font-weight: 700 !important;
+    line-height: 1.28 !important;
+    margin: 4px 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-lead p,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-side-item p {
+    font-size: 0.78rem !important;
+    line-height: 1.38 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0 0 6px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #journal .journal-side-more {
+    display: inline-flex !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Trainingsplan Modern Mobile Showcase */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #plan {
+    padding: 20px 0 36px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #plan .section-head,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #plan .matchup-board {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #plan .mob-plan-modern {
+    display: grid !important;
+    gap: 14px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-hero {
+    position: relative;
+    padding-top: 4px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-bg-illus {
+    position: absolute;
+    right: -8px;
+    top: -6px;
+    width: 195px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 16px;
+    opacity: 0.55;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(circle at 60% 50%, #000 35%, transparent 90%);
+    mask-image: radial-gradient(circle at 60% 50%, #000 35%, transparent 90%);
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-display {
+    position: relative;
+    z-index: 2;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-display h2 {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 2rem !important;
+    font-weight: 900 !important;
+    line-height: 0.98 !important;
+    letter-spacing: -0.025em !important;
+    margin: 0 0 10px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-sub1 {
+    font-size: 0.88rem;
+    font-weight: 800;
+    line-height: 1.25;
+    margin: 0 0 6px;
+    max-width: 65%;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-sub2 {
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-loc {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--mob-surface, #141416);
+    font-size: 0.82rem;
+    color: var(--mob-muted, var(--muted));
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-cards {
+    display: grid;
+    gap: 12px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px;
+    gap: 10px;
+    align-items: center;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--mob-surface, #141416);
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-tag {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-time {
+    display: block;
+    font-family: 'Inter', sans-serif;
+    font-size: 2.15rem;
+    font-weight: 900;
+    line-height: 1.05;
+    margin-bottom: 8px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-card.is-kids .mob-plan-time {
+    text-shadow: 0 0 18px rgba(74, 222, 128, 0.35);
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-days {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-chip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.74rem;
+    color: var(--mob-muted, var(--muted));
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-plan-card-illus {
+    width: 104px;
+    height: 92px;
+    object-fit: cover;
+    border-radius: 12px;
+    background: #141416;
+  }
+
+  /* Pricing Modern Rounded Cards */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise.section-surface {
+    background: transparent !important;
+    border: none !important;
+    padding: 20px 0 36px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .section-head {
+    text-align: center;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .section-sub {
+    display: none;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card.featured {
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 20px 18px !important;
+    background: var(--mob-surface, #141416) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card::before,
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card::after {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card .price-big {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 2.5rem !important;
+    font-weight: 900 !important;
+    margin: 8px 0 12px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .check-list li::before {
+    content: '✓' !important;
+    color: #EF4444 !important;
+    font-weight: 800;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #preise .price-card .btn {
+    border-radius: 10px !important;
+    background: #B91C2B !important;
+    color: #FFFFFF !important;
+    border: 1px solid #991623 !important;
+    box-shadow: none !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 700 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    min-height: 46px;
+  }
+
+  /* Shop Modern Mobile */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #shop {
+    padding: 16px 0 36px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #shop .vintage-divider-ribbon {
+    display: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-shop-eyebrow {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: var(--mob-surface, #141416);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mob-muted, var(--muted));
+    margin-bottom: 10px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #shop .filter-btn {
+    border-radius: 999px !important;
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    padding: 7px 14px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #shop .product-card {
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #shop .product-visual {
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+  }
+
+  /* Bottom Probetraining CTA & Footer */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #probetraining.section-surface {
+    background: transparent !important;
+    border: none !important;
+    padding: 12px 0 32px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #probetraining .container {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--mob-surface, #141416);
+    padding: 20px 18px;
+    display: grid !important;
+    gap: 14px !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #probetraining h2 {
+    border-left: 3px solid #B91C2B;
+    padding-left: 12px;
+    font-family: 'Oswald', 'Inter', sans-serif !important;
+    font-size: 1.65rem !important;
+    margin-bottom: 8px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #probetraining .hero-cta {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    width: 100%;
+    gap: 10px;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) #probetraining .hero-cta .btn {
+    border-radius: 10px !important;
+    min-height: 46px;
+    font-family: 'Inter', sans-serif !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .site-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .footer-col h4 {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.78rem !important;
+    letter-spacing: 0.05em !important;
+  }
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .live-status-bar {
+    border-radius: 14px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+  }
+
+  /* Show subtle design switcher button inside footer only on mobile */
+  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-style-switch-btn,
+  body.tbt-mobile-oldschool:not(.tourn-page):not(.admin-page) .mob-style-switch-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+}
