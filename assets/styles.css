@@ -1967,3 +1967,46 @@ body.admin-page {
     grid-column: 1 / -1;
   }
 }
+
+/* Recurring session creation controls */
+.cal-exc-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 28px;
+}
+.cal-exc-btn.is-off {
+  color: var(--red-text);
+  border-color: rgba(201, 32, 23, 0.35);
+}
+.cal-exc-btn.is-on {
+  color: #0F5C29;
+  border-color: rgba(15, 92, 41, 0.45);
+}
+.weekday-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.weekday-pill {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.weekday-pill.is-active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}

@@ -292,31 +292,89 @@
           </div>
         </div>
 
-        <!-- Create Session (toggles open on + Session) -->
+        <!-- Create Session / Recurring Series (toggles open on + Session / Serie) -->
         <div class="card card-accent-gold" id="create-session-card" data-no-collapse="1" style="display:none;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <h3>Neue Trainingseinheit erstellen</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <h3>Trainingseinheit oder Serie (Mo–Fr) anlegen</h3>
             <button type="button" class="btn btn-ghost btn-sm" id="close-new-session-btn">Schließen</button>
           </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+            <div class="members-view-toggle" role="group" aria-label="Erstellungsmodus">
+              <button type="button" class="members-view-btn is-active" id="ns-mode-recurring" aria-pressed="true">Wiederkehrend (Mo–Fr)</button>
+              <button type="button" class="members-view-btn" id="ns-mode-single" aria-pressed="false">Einzeltermin</button>
+            </div>
+            <div id="ns-presets-wrap" style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="ns-preset-kids">Kinder · Mo–Fr 18:00–19:00</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="ns-preset-adults">Erwachsene · Mo–Fr 19:00–20:00</button>
+            </div>
+          </div>
+
           <form id="new-session-form" class="admin-form-grid">
             <div>
               <label class="small muted" for="ns-type">Gruppe</label>
               <select id="ns-type" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
             </div>
-            <div>
+
+            <!-- Single-session fields -->
+            <div id="ns-single-start-wrap" style="display:none;">
               <label class="small muted" for="ns-start">Datum &amp; Uhrzeit</label>
-              <input id="ns-start" type="datetime-local" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              <input id="ns-start" type="datetime-local" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
             </div>
-            <div>
+            <div id="ns-single-dur-wrap" style="display:none;">
               <label class="small muted" for="ns-duration">Dauer (Min.)</label>
-              <input id="ns-duration" type="number" value="60" min="30" max="180" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              <input id="ns-duration" type="number" value="60" min="15" max="240" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
             </div>
+
+            <!-- Recurring-series fields -->
+            <div id="ns-rec-days-wrap" style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <label class="small muted" style="margin:0;">Wochentage</label>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-ghost btn-sm" id="ns-days-weekdays">Mo–Fr</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="ns-days-all">Alle</button>
+                </div>
+              </div>
+              <div class="weekday-pills" id="ns-weekdays-pills">
+                <button type="button" class="weekday-pill is-active" data-weekday="1">Mo</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="2">Di</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="3">Mi</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="4">Do</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="5">Fr</button>
+                <button type="button" class="weekday-pill" data-weekday="6">Sa</button>
+                <button type="button" class="weekday-pill" data-weekday="0">So</button>
+              </div>
+            </div>
+            <div id="ns-rec-stime-wrap">
+              <label class="small muted" for="ns-rec-start-time">Startzeit</label>
+              <input id="ns-rec-start-time" type="time" value="18:00" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="ns-rec-etime-wrap">
+              <label class="small muted" for="ns-rec-end-time">Endzeit</label>
+              <input id="ns-rec-end-time" type="time" value="19:00" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="ns-rec-sdate-wrap">
+              <label class="small muted" for="ns-rec-start-date">Von Datum</label>
+              <input id="ns-rec-start-date" type="date" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="ns-rec-edate-wrap">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <label class="small muted" for="ns-rec-end-date">Bis Datum</label>
+                <span style="display:inline-flex;gap:4px;">
+                  <button type="button" class="cal-exc-btn" data-range-weeks="4">4 Wo.</button>
+                  <button type="button" class="cal-exc-btn" data-range-weeks="8">8 Wo.</button>
+                  <button type="button" class="cal-exc-btn" data-range-weeks="12">12 Wo.</button>
+                </span>
+              </div>
+              <input id="ns-rec-end-date" type="date" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+
             <div id="ns-mat-wrap" style="display:none;">
               <label class="small muted" for="ns-mat">Matte / Bereich (optional)</label>
               <input id="ns-mat" type="text" list="ns-mat-list" maxlength="60" placeholder="Optional (z. B. Hauptmatte)" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               <datalist id="ns-mat-list"></datalist>
             </div>
-            <button class="btn btn-red" type="submit">Session hinzufügen</button>
+            <button class="btn btn-red" type="submit" id="ns-submit-btn">Serie anlegen</button>
           </form>
         </div>
 
@@ -2811,27 +2869,180 @@
       await loadOverview();
     });
 
+    let sessionFormMode = 'recurring';
+    let selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+
+    function viennaDateKey(isoOrDate) {
+      try {
+        const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Vienna',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).formatToParts(d);
+        const y = parts.find((p) => p.type === 'year')?.value || '2026';
+        const m = parts.find((p) => p.type === 'month')?.value || '01';
+        const day = parts.find((p) => p.type === 'day')?.value || '01';
+        return `${y}-${m}-${day}`;
+      } catch {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function addDaysYmd(ymd, days) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function initSessionDateDefaults() {
+      const todayYmd = viennaDateKey(new Date());
+      const sd = document.getElementById('ns-rec-start-date');
+      const ed = document.getElementById('ns-rec-end-date');
+      const st = document.getElementById('ns-start');
+      if (sd && !sd.value) sd.value = todayYmd;
+      if (ed && !ed.value) ed.value = addDaysYmd(sd ? sd.value : todayYmd, 55);
+      if (st && !st.value) st.value = `${todayYmd}T18:00`;
+    }
+
+    function applySessionFormModeUI() {
+      const isRec = sessionFormMode === 'recurring';
+      document.getElementById('ns-mode-recurring').classList.toggle('is-active', isRec);
+      document.getElementById('ns-mode-recurring').setAttribute('aria-pressed', isRec ? 'true' : 'false');
+      document.getElementById('ns-mode-single').classList.toggle('is-active', !isRec);
+      document.getElementById('ns-mode-single').setAttribute('aria-pressed', !isRec ? 'true' : 'false');
+      document.getElementById('ns-presets-wrap').style.display = isRec ? 'flex' : 'none';
+
+      document.getElementById('ns-single-start-wrap').style.display = isRec ? 'none' : 'block';
+      document.getElementById('ns-single-dur-wrap').style.display = isRec ? 'none' : 'block';
+      document.getElementById('ns-start').required = !isRec;
+
+      ['ns-rec-days-wrap', 'ns-rec-stime-wrap', 'ns-rec-etime-wrap', 'ns-rec-sdate-wrap', 'ns-rec-edate-wrap'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = isRec ? 'block' : 'none';
+      });
+      document.getElementById('ns-submit-btn').textContent = isRec ? 'Serie anlegen' : 'Session hinzufügen';
+    }
+
+    function renderWeekdayPillsUI() {
+      document.querySelectorAll('#ns-weekdays-pills [data-weekday]').forEach((btn) => {
+        const w = Number(btn.dataset.weekday);
+        btn.classList.toggle('is-active', selectedWeekdays.has(w));
+      });
+    }
+
+    function selectClassTypeByKeywords(keywords) {
+      const sel = document.getElementById('ns-type');
+      if (!sel || !sel.options.length) return;
+      for (const opt of sel.options) {
+        const name = String(opt.textContent || '').toLowerCase();
+        if (keywords.some((kw) => name.includes(kw))) {
+          sel.value = opt.value;
+          return;
+        }
+      }
+    }
+
     document.getElementById('new-session-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const class_type_id = document.getElementById('ns-type').value;
-      const startsRaw = document.getElementById('ns-start').value;
-      const duration_min = Number(document.getElementById('ns-duration').value) || 60;
       const mat = document.getElementById('ns-mat').value.trim();
-      if (!startsRaw) return;
+      const btn = document.getElementById('ns-submit-btn');
+
+      let payload;
+      if (sessionFormMode === 'recurring') {
+        const weekdays = [...selectedWeekdays].sort((a, b) => a - b);
+        const start_time = document.getElementById('ns-rec-start-time').value;
+        const end_time = document.getElementById('ns-rec-end-time').value;
+        const start_date = document.getElementById('ns-rec-start-date').value;
+        const end_date = document.getElementById('ns-rec-end-date').value;
+        if (!weekdays.length) {
+          showStatus('Bitte mindestens einen Wochentag wählen.', 'error');
+          return;
+        }
+        if (!start_time || !end_time || end_time <= start_time) {
+          showStatus('Endzeit muss nach der Startzeit liegen.', 'error');
+          return;
+        }
+        payload = { mode: 'recurring', class_type_id, weekdays, start_time, end_time, start_date, end_date, mat };
+      } else {
+        const startsRaw = document.getElementById('ns-start').value;
+        const duration_min = Number(document.getElementById('ns-duration').value) || 60;
+        if (!startsRaw) return;
+        payload = { mode: 'single', class_type_id, starts_at: new Date(startsRaw).toISOString(), duration_min, mat };
+      }
+
+      if (btn) btn.disabled = true;
       const r = await window.TBTAuth.apiFetch('/api/admin/sessions', {
         method: 'POST',
-        body: JSON.stringify({ class_type_id, starts_at: new Date(startsRaw).toISOString(), duration_min, mat }),
+        body: JSON.stringify(payload),
       });
+      if (btn) btn.disabled = false;
+      const d = await r.json().catch(() => ({}));
       if (r.ok) {
         document.getElementById('ns-mat').value = '';
         setNewSessionOpen(false);
-        showStatus('Trainingseinheit erstellt.');
+        if (sessionFormMode === 'recurring') {
+          const skipTxt = d.skippedCount > 0 ? ` (${d.skippedCount} bereits vorhanden)` : '';
+          showStatus(`${d.createdCount || 0} Trainingseinheiten angelegt${skipTxt}.`);
+        } else {
+          showStatus('Trainingseinheit erstellt.');
+        }
         await loadOverview();
       } else {
-        const err = await r.json().catch(() => ({}));
-        showStatus(err.error || 'Fehler beim Erstellen', 'error');
+        showStatus(d.error || 'Fehler beim Erstellen', 'error');
       }
     });
+
+    document.getElementById('ns-mode-recurring').addEventListener('click', () => { sessionFormMode = 'recurring'; applySessionFormModeUI(); initSessionDateDefaults(); });
+    document.getElementById('ns-mode-single').addEventListener('click', () => { sessionFormMode = 'single'; applySessionFormModeUI(); initSessionDateDefaults(); });
+    document.querySelectorAll('#ns-weekdays-pills [data-weekday]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const w = Number(btn.dataset.weekday);
+        if (selectedWeekdays.has(w)) selectedWeekdays.delete(w);
+        else selectedWeekdays.add(w);
+        renderWeekdayPillsUI();
+      });
+    });
+    document.getElementById('ns-days-weekdays').addEventListener('click', () => {
+      selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+      renderWeekdayPillsUI();
+    });
+    document.getElementById('ns-days-all').addEventListener('click', () => {
+      selectedWeekdays = new Set([0, 1, 2, 3, 4, 5, 6]);
+      renderWeekdayPillsUI();
+    });
+    document.querySelectorAll('[data-range-weeks]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const weeks = Number(btn.dataset.rangeWeeks) || 8;
+        const sd = document.getElementById('ns-rec-start-date').value || viennaDateKey(new Date());
+        document.getElementById('ns-rec-end-date').value = addDaysYmd(sd, weeks * 7 - 1);
+      });
+    });
+    document.getElementById('ns-preset-kids').addEventListener('click', () => {
+      sessionFormMode = 'recurring';
+      applySessionFormModeUI();
+      selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+      renderWeekdayPillsUI();
+      selectClassTypeByKeywords(['kids', 'kinder']);
+      document.getElementById('ns-rec-start-time').value = '18:00';
+      document.getElementById('ns-rec-end-time').value = '19:00';
+      initSessionDateDefaults();
+    });
+    document.getElementById('ns-preset-adults').addEventListener('click', () => {
+      sessionFormMode = 'recurring';
+      applySessionFormModeUI();
+      selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+      renderWeekdayPillsUI();
+      selectClassTypeByKeywords(['erwachsene', 'adults', 'all levels']);
+      document.getElementById('ns-rec-start-time').value = '19:00';
+      document.getElementById('ns-rec-end-time').value = '20:00';
+      initSessionDateDefaults();
+    });
+    initSessionDateDefaults();
+    applySessionFormModeUI();
+    renderWeekdayPillsUI();
 
     async function loadPayments() {
       const year = new Date().getFullYear();

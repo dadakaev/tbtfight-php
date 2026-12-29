@@ -1638,30 +1638,182 @@ function handle_api(string $method, string $pathname): never
         ]);
     }
 
-    // Create a new training session (staff only)
+    // Create a new training session or recurring series (staff only)
     if ($pathname === '/api/admin/sessions' && $method === 'POST') {
         $ctx = require_staff();
         $body = read_json_body();
         $classTypeId = trim((string) ($body['class_type_id'] ?? ''));
+        if ($classTypeId === '') {
+            send_json(400, ['error' => 'Gruppe fehlt.']);
+        }
+        $mat = tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60);
+        $capacity = max(1, min(200, (int) ($body['capacity'] ?? 30)));
+        $location = trim((string) ($body['location'] ?? '')) ?: 'Hasnerstraße 76, 1160 Wien';
+
+        $isRecurring = (($body['mode'] ?? '') === 'recurring') || (isset($body['weekdays']) && is_array($body['weekdays']));
+        if ($isRecurring) {
+            $tz = new DateTimeZone('Europe/Vienna');
+            $startDateRaw = trim((string) ($body['start_date'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDateRaw)) {
+                $startDateRaw = (new DateTimeImmutable('now', $tz))->format('Y-m-d');
+            }
+            $endDateRaw = trim((string) ($body['end_date'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDateRaw)) {
+                $endDateRaw = (new DateTimeImmutable($startDateRaw, $tz))->modify('+8 weeks')->format('Y-m-d');
+            }
+            if ($endDateRaw < $startDateRaw) {
+                send_json(400, ['error' => 'Enddatum muss nach dem Startdatum liegen.']);
+            }
+
+            $startTimeRaw = trim((string) ($body['start_time'] ?? '18:00'));
+            if (!preg_match('/^\d{2}:\d{2}$/', $startTimeRaw)) {
+                send_json(400, ['error' => 'Ungültige Startzeit (HH:MM).']);
+            }
+            $endTimeRaw = trim((string) ($body['end_time'] ?? ''));
+            $durationMin = max(15, min(300, (int) ($body['duration_min'] ?? 60)));
+            if ($endTimeRaw !== '' && !preg_match('/^\d{2}:\d{2}$/', $endTimeRaw)) {
+                send_json(400, ['error' => 'Ungültige Endzeit (HH:MM).']);
+            }
+            if ($endTimeRaw !== '' && $endTimeRaw <= $startTimeRaw) {
+                send_json(400, ['error' => 'Endzeit muss nach der Startzeit liegen.']);
+            }
+
+            $rawWeekdays = is_array($body['weekdays'] ?? null) ? $body['weekdays'] : [1, 2, 3, 4, 5];
+            $weekdaySet = [];
+            foreach ($rawWeekdays as $w) {
+                $wi = (int) $w;
+                if ($wi >= 0 && $wi <= 6) {
+                    $weekdaySet[$wi] = true;
+                }
+            }
+            if (empty($weekdaySet)) {
+                send_json(400, ['error' => 'Bitte mindestens einen Wochentag wählen.']);
+            }
+
+            $curDay = new DateTimeImmutable($startDateRaw . ' 00:00:00', $tz);
+            $lastDay = new DateTimeImmutable($endDateRaw . ' 00:00:00', $tz);
+            $maxSpanDays = 185;
+            if ((int) $curDay->diff($lastDay)->days > $maxSpanDays) {
+                send_json(400, ['error' => 'Maximaler Zeitraum für eine Serie beträgt 6 Monate.']);
+            }
+
+            $candidateRows = [];
+            $utcTz = new DateTimeZone('UTC');
+            while ($curDay <= $lastDay) {
+                $dow = (int) $curDay->format('w');
+                if (isset($weekdaySet[$dow])) {
+                    $dateStr = $curDay->format('Y-m-d');
+                    $startDt = new DateTimeImmutable("{$dateStr} {$startTimeRaw}:00", $tz);
+                    $endDt = $endTimeRaw !== ''
+                        ? new DateTimeImmutable("{$dateStr} {$endTimeRaw}:00", $tz)
+                        : $startDt->modify("+{$durationMin} minutes");
+                    $candidateRows[] = [
+                        'starts_at_utc' => $startDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                        'ends_at_utc' => $endDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                    ];
+                }
+                $curDay = $curDay->modify('+1 day');
+            }
+
+            if (empty($candidateRows)) {
+                send_json(400, ['error' => 'Keine passenden Wochentage im gewählten Zeitraum.']);
+            }
+            if (count($candidateRows) > 200) {
+                send_json(400, ['error' => 'Zu viele Termine auf einmal (max. 200). Bitte Zeitraum kürzen.']);
+            }
+
+            $rangeStartIso = $candidateRows[0]['starts_at_utc'];
+            $rangeEndIso = $candidateRows[count($candidateRows) - 1]['ends_at_utc'];
+            $existingRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/class_sessions?class_type_id=eq.' . rawurlencode($classTypeId) .
+                '&starts_at=gte.' . rawurlencode($rangeStartIso) .
+                '&starts_at=lte.' . rawurlencode($rangeEndIso) .
+                '&select=starts_at'
+            );
+            $existingStarts = [];
+            if ($existingRes['ok'] && is_array($existingRes['data'])) {
+                foreach ($existingRes['data'] as $ex) {
+                    $exTs = !empty($ex['starts_at']) ? strtotime((string) $ex['starts_at']) : false;
+                    if ($exTs !== false) {
+                        $existingStarts[$exTs] = true;
+                    }
+                }
+            }
+
+            $groupId = SupabaseClient::uuidv4();
+            $toInsert = [];
+            $skippedCount = 0;
+            foreach ($candidateRows as $c) {
+                $cTs = strtotime($c['starts_at_utc']) ?: 0;
+                if (isset($existingStarts[$cTs])) {
+                    $skippedCount++;
+                    continue;
+                }
+                $toInsert[] = [
+                    'class_type_id' => $classTypeId,
+                    'coach_id' => $ctx['user']['id'],
+                    'starts_at' => $c['starts_at_utc'],
+                    'ends_at' => $c['ends_at_utc'],
+                    'capacity' => $capacity,
+                    'location' => $location,
+                    'mat' => $mat,
+                    'recurring_group_id' => $groupId,
+                    'cancelled' => false,
+                ];
+            }
+
+            if (empty($toInsert)) {
+                send_json(200, [
+                    'ok' => true,
+                    'createdCount' => 0,
+                    'skippedCount' => $skippedCount,
+                    'recurringGroupId' => $groupId,
+                    'sessions' => [],
+                ]);
+            }
+
+            $insRes = SupabaseClient::request('POST', '/rest/v1/class_sessions', $toInsert, ['Prefer' => 'return=representation']);
+            if (!$insRes['ok'] || !is_array($insRes['data'])) {
+                $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Serie konnte nicht erstellt werden.') : 'Serie konnte nicht erstellt werden.';
+                send_json(500, ['error' => $msg]);
+            }
+
+            send_json(201, [
+                'ok' => true,
+                'createdCount' => count($insRes['data']),
+                'skippedCount' => $skippedCount,
+                'recurringGroupId' => $groupId,
+                'sessions' => $insRes['data'],
+            ]);
+        }
+
         $startsAtRaw = trim((string) ($body['starts_at'] ?? ''));
-        if ($classTypeId === '' || $startsAtRaw === '') {
-            send_json(400, ['error' => 'Gruppe und Startzeit fehlen.']);
+        if ($startsAtRaw === '') {
+            send_json(400, ['error' => 'Startzeit fehlt.']);
         }
         $startTs = strtotime($startsAtRaw);
         if ($startTs === false) {
             send_json(400, ['error' => 'Ungültige Startzeit.']);
         }
-        $durationMin = max(15, (int) ($body['duration_min'] ?? 60));
-        $endTs = $startTs + ($durationMin * 60);
-        $mat = tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60);
+        $endAtRaw = trim((string) ($body['ends_at'] ?? ''));
+        if ($endAtRaw !== '' && strtotime($endAtRaw) !== false) {
+            $endTs = (int) strtotime($endAtRaw);
+            if ($endTs <= $startTs) {
+                send_json(400, ['error' => 'Endzeit muss nach der Startzeit liegen.']);
+            }
+        } else {
+            $durationMin = max(15, min(300, (int) ($body['duration_min'] ?? 60)));
+            $endTs = $startTs + ($durationMin * 60);
+        }
 
         $res = SupabaseClient::request('POST', '/rest/v1/class_sessions', [
             'class_type_id' => $classTypeId,
             'coach_id' => $ctx['user']['id'],
             'starts_at' => gmdate('Y-m-d\TH:i:s\Z', $startTs),
             'ends_at' => gmdate('Y-m-d\TH:i:s\Z', $endTs),
-            'capacity' => max(1, (int) ($body['capacity'] ?? 30)),
-            'location' => trim((string) ($body['location'] ?? '')) ?: 'Hasnerstraße 76, 1160 Wien',
+            'capacity' => $capacity,
+            'location' => $location,
             'mat' => $mat,
             'cancelled' => false,
         ], ['Prefer' => 'return=representation']);
