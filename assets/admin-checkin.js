@@ -402,6 +402,10 @@
       attSearchQuery = '';
       const searchEl = document.getElementById('att-search');
       if (searchEl) searchEl.value = '';
+      currentAttendees = [];
+      currentSessionNote = null;
+      renderSessionNote();
+      renderSessionAttendees();
       if (sessionsCache.length) renderSessionsSchedule();
       refreshQR();
       loadSessionAttendees();
@@ -634,7 +638,11 @@
       const reqSeq = ++attendeesReqSeq;
       const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(reqSessionId)}/attendees`);
       if (reqSeq !== attendeesReqSeq || reqSessionId !== selectedSessionId) return;
-      if (!r.ok) return;
+      if (!r.ok) {
+        currentAttendees = [];
+        renderSessionAttendees();
+        return;
+      }
       const d = await r.json();
       if (reqSeq !== attendeesReqSeq || reqSessionId !== selectedSessionId) return;
       if (d.session) {
