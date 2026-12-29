@@ -626,11 +626,17 @@
       });
     }
 
+    let attendeesReqSeq = 0;
+
     async function loadSessionAttendees() {
       if (!selectedSessionId) return;
-      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/attendees`);
+      const reqSessionId = selectedSessionId;
+      const reqSeq = ++attendeesReqSeq;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(reqSessionId)}/attendees`);
+      if (reqSeq !== attendeesReqSeq || reqSessionId !== selectedSessionId) return;
       if (!r.ok) return;
       const d = await r.json();
+      if (reqSeq !== attendeesReqSeq || reqSessionId !== selectedSessionId) return;
       if (d.session) {
         selectedSessionData = { ...selectedSessionData, ...d.session };
         updateSessionMetaDisplay(selectedSessionData);

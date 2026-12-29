@@ -3097,15 +3097,15 @@ body.admin-page .att-controls {
     width: 100%;
     justify-content: flex-start;
   }
-  body.admin-page .att-controls [data-recheckin-pid] {
-    flex: 1 1 100%;
-    min-height: 44px;
-    justify-content: center;
-  }
   body.admin-page .att-controls .btn-sm,
   body.admin-page .att-controls .att-pts-btn,
   body.admin-page .att-controls .att-status-btn {
     min-height: 40px;
+  }
+  body.admin-page .att-controls [data-recheckin-pid] {
+    flex: 1 1 100%;
+    min-height: 44px;
+    justify-content: center;
   }
   /* 3. Mobile sub-pages: show KPI overview + quick-bar ONLY on Dashboard (desktop untouched) */
   body.admin-page:not(:has(#tab-panel-dashboard.is-active)) .admin-kpi-grid,
