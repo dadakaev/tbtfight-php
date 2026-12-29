@@ -45,7 +45,6 @@
         return;
       }
       const btn = document.getElementById('qa-cash-submit');
-      btn.disabled = true;
       btn.textContent = 'Speichere...';
       const now = new Date();
       const result = await window.TBTFinance.recordCashPayment(

@@ -2108,11 +2108,14 @@ function handle_api(string $method, string $pathname): never
         $fromTs = $fromRaw !== '' ? (strtotime($fromRaw) ?: ($nowTs - 90 * 86400)) : ($nowTs - 90 * 86400);
         $toTs = $toRaw !== '' ? (strtotime($toRaw) ?: ($nowTs + 90 * 86400)) : ($nowTs + 90 * 86400);
 
+        $limit = max(1, min(2000, (int) ($_GET['limit'] ?? 400)));
+        $offset = max(0, (int) ($_GET['offset'] ?? 0));
+
         $sessionsRes = SupabaseClient::request(
             'GET',
             '/rest/v1/class_sessions?starts_at=gte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z', $fromTs)) .
             '&starts_at=lte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z', $toTs)) .
-            '&select=id,starts_at,ends_at,capacity,location,mat,cancelled,recurring_group_id,class_type_id,class_types(name,gym_id)&order=starts_at.asc&limit=400'
+            '&select=id,starts_at,ends_at,capacity,location,mat,cancelled,recurring_group_id,class_type_id,class_types(name,gym_id)&order=starts_at.asc&limit=' . $limit . '&offset=' . $offset
         );
         $rawSessions = ($sessionsRes['ok'] && is_array($sessionsRes['data'])) ? $sessionsRes['data'] : [];
         $sessions = array_values(array_filter(
