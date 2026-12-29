@@ -2390,7 +2390,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: cancel or restore a training session (single, future, or whole series)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/cancel$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('training.cancel');
         $sessionId = $m[1];
         $body = read_json_body();
         $scope = trim((string) ($body['scope'] ?? 'single'));
@@ -2549,7 +2549,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: delete a single unattended session (or future/all unattended sessions in same recurring series)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
-        require_staff();
+        require_permission('training.cancel');
         $sessionId = $m[1];
         $scope = trim((string) ($_GET['scope'] ?? 'single'));
 
@@ -2799,7 +2799,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: confirm all pending check-ins for a session
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/confirm-all$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('attendance.correct');
         $sessionId = $m[1];
         $patchRes = SupabaseClient::request(
             'PATCH',
@@ -2960,7 +2960,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: manually check out all currently checked-in participants for a session
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/checkout-all$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('attendance.correct');
         $sessionId = $m[1];
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
         $patchRes = SupabaseClient::request(
