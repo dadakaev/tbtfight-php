@@ -217,7 +217,10 @@ GRANT SELECT ON public.class_types, public.class_sessions, public.blog_posts, pu
 
 -- Helper for auth.uid() compatibility inside RLS policies (SECURITY DEFINER avoids 42P17 recursion!)
 CREATE OR REPLACE FUNCTION public.staging_uid() RETURNS uuid LANGUAGE sql STABLE AS $$
-  SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+  SELECT COALESCE(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    nullif((current_setting('request.jwt.claims', true)::jsonb)->>'sub', '')
+  )::uuid;
 $$;
 
 CREATE OR REPLACE FUNCTION public.staging_role() RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$

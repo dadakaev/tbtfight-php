@@ -60,6 +60,15 @@ http {
   server {
     listen 80;
     location /auth/v1/ {
+      if ($request_method = OPTIONS) {
+        add_header Access-Control-Allow-Origin "http://127.0.0.1:18080" always;
+        add_header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS" always;
+        add_header Access-Control-Allow-Headers "Authorization, Content-Type, apikey, x-client-info, x-supabase-api-version" always;
+        return 204;
+      }
+      add_header Access-Control-Allow-Origin "http://127.0.0.1:18080" always;
+      add_header Access-Control-Allow-Headers "Authorization, Content-Type, apikey, x-client-info, x-supabase-api-version" always;
+      proxy_hide_header Access-Control-Allow-Origin;
       proxy_pass http://tbt-stg-auth:9999/;
       proxy_set_header Host $host;
     }
