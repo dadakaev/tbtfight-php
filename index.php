@@ -4503,7 +4503,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/shop/upload' && $method === 'POST') {
-        require_staff();
+        require_permission('shop.manage');
         if (empty($_FILES['file']) || !is_array($_FILES['file'])) {
             send_json(400, ['error' => 'Keine Bilddatei erhalten.']);
         }
@@ -4540,7 +4540,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/shop/products' && $method === 'POST') {
-        require_staff();
+        require_permission('shop.manage');
         $gymId = tbt_resolve_gym_id();
         $body = read_json_body();
         $name = trim((string) ($body['name'] ?? ''));
@@ -4634,7 +4634,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/shop/products/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
-        require_staff();
+        require_permission('shop.manage');
         $pid = $m[1];
         $body = read_json_body();
         $patch = ['updated_at' => gmdate('c')];
@@ -4705,7 +4705,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/shop/products/([0-9a-fA-F-]+)/variants$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('shop.inventory');
         $pid = $m[1];
         $body = read_json_body();
         $sizeLabel = trim((string) ($body['size_label'] ?? ''));
@@ -4734,7 +4734,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/shop/variants/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
-        require_staff();
+        require_permission('shop.inventory');
         $vid = $m[1];
         $body = read_json_body();
         $patch = ['updated_at' => gmdate('c')];
@@ -4766,7 +4766,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/shop/variants/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
-        require_staff();
+        require_permission('shop.inventory');
         $res = SupabaseClient::request('DELETE', '/rest/v1/shop_variants?id=eq.' . rawurlencode($m[1]));
         if (!$res['ok']) {
             send_json(500, ['error' => 'Variante konnte nicht gelöscht werden.']);
@@ -4775,7 +4775,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/shop/categories' && $method === 'POST') {
-        require_staff();
+        require_permission('shop.manage');
         $gymId = tbt_resolve_gym_id();
         $body = read_json_body();
         $name = trim((string) ($body['name'] ?? ''));
@@ -4797,7 +4797,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/shop/coupons' && $method === 'POST') {
-        require_staff();
+        require_permission('shop.manage');
         $gymId = tbt_resolve_gym_id();
         $body = read_json_body();
         $code = strtoupper(trim((string) ($body['code'] ?? '')));
@@ -4826,7 +4826,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/shop/coupons/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
-        require_staff();
+        require_permission('shop.manage');
         $body = read_json_body();
         $patch = [];
         if (array_key_exists('is_active', $body)) {
@@ -4840,7 +4840,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/shop/coupons/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
-        require_staff();
+        require_permission('shop.manage');
         $res = SupabaseClient::request('DELETE', '/rest/v1/shop_coupons?id=eq.' . rawurlencode($m[1]));
         if (!$res['ok']) {
             send_json(500, ['error' => 'Rabattcode konnte nicht gelöscht werden.']);
@@ -4849,7 +4849,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if (preg_match('#^/api/admin/shop/orders/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
-        require_staff();
+        require_permission('shop.orders');
         $oid = $m[1];
         $body = read_json_body();
         $curRes = SupabaseClient::request('GET', '/rest/v1/shop_orders?id=eq.' . rawurlencode($oid) . '&limit=1');
