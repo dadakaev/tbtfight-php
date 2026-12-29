@@ -1667,21 +1667,28 @@ function handle_api(string $method, string $pathname): never
             send_json(404, ['error' => 'Zahlung nicht gefunden']);
         }
         $row = $getRes['data'][0];
+        if (($row['status'] ?? '') === 'paid') {
+            send_json(409, ['error' => 'Bereits bezahlte Zahlung kann nicht abgelehnt werden']);
+        }
         $isOverdue = !empty($row['due_date']) && ((string) $row['due_date'] < gmdate('Y-m-d'));
         $prevNotes = trim((string) ($row['notes'] ?? ''));
         $newNotes = $reason !== '' ? trim(($prevNotes !== '' ? $prevNotes . ' | ' : '') . 'Abgelehnt: ' . $reason) : ($prevNotes !== '' ? $prevNotes : null);
 
         $upd = SupabaseClient::request(
             'PATCH',
-            '/rest/v1/member_payments?id=eq.' . rawurlencode($paymentId),
+            '/rest/v1/member_payments?id=eq.' . rawurlencode($paymentId) . '&status=neq.paid',
             [
                 'status' => $isOverdue ? 'overdue' : 'pending',
                 'confirmed_by' => null,
                 'confirmed_at' => null,
                 'notes' => $newNotes,
                 'updated_at' => $nowIso,
-            ]
+            ],
+            ['Prefer' => 'return=representation']
         );
+        if ($upd['ok'] && is_array($upd['data']) && empty($upd['data'][0])) {
+            send_json(409, ['error' => 'Bereits bezahlte Zahlung kann nicht abgelehnt werden']);
+        }
         if (!$upd['ok']) {
             send_json(500, ['error' => 'Ablehnen fehlgeschlagen']);
         }
