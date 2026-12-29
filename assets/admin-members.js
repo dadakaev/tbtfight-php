@@ -48,20 +48,18 @@
       btn.disabled = true;
       btn.textContent = 'Speichere...';
       const now = new Date();
-      const res = await window.TBTAuth.apiFetch('/api/staff/cash-payment', {
-        method: 'POST',
-        body: JSON.stringify({ profile_id: qaMemberId, year: now.getFullYear(), month: now.getMonth() + 1, amount }),
-      });
-      const d = await res.json().catch(() => ({}));
-      btn.disabled = false;
+      const result = await window.TBTFinance.recordCashPayment(
+        { profile_id: qaMemberId, year: now.getFullYear(), month: now.getMonth() + 1, amount },
+        btn
+      );
       btn.textContent = 'Barzahlung speichern';
-      if (!res.ok) {
-        showStatus(d.error || 'Barzahlung konnte nicht gespeichert werden.', 'error');
+      if (!result.ok) {
+        showStatus(result.error || 'Barzahlung konnte nicht gespeichert werden.', 'error');
         return;
       }
+      const d = result.data || {};
       document.getElementById('quick-action-card').style.display = 'none';
       showStatus(d.status === 'paid' ? `€${amount} Barzahlung für ${qaMemberName} bestätigt.` : `€${amount} Barzahlung für ${qaMemberName} zur Bestätigung gemeldet.`);
-      await loadOverview();
     });
 
     document.getElementById('qa-tariff-form').addEventListener('submit', async (e) => {
