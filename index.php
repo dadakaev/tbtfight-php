@@ -1626,6 +1626,9 @@ function handle_api(string $method, string $pathname): never
             send_json(404, ['error' => 'Zahlung nicht gefunden']);
         }
         $row = $getRes['data'][0];
+        if (($row['status'] ?? '') === 'paid') {
+            send_json(200, ['ok' => true, 'payment' => $row, 'alreadyPaid' => true]);
+        }
         $finalAmount = ((float) ($row['amount'] ?? 0)) > 0 ? (float) $row['amount'] : (float) ($row['expected_amount'] ?? 0);
         $upd = SupabaseClient::request(
             'PATCH',
@@ -2115,7 +2118,7 @@ function handle_api(string $method, string $pathname): never
             'GET',
             '/rest/v1/class_sessions?starts_at=gte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z', $fromTs)) .
             '&starts_at=lte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z', $toTs)) .
-            '&select=id,starts_at,ends_at,capacity,location,mat,cancelled,recurring_group_id,class_type_id,class_types(name,gym_id)&order=starts_at.asc&limit=' . $limit . '&offset=' . $offset
+            '&select=id,starts_at,ends_at,capacity,location,mat,cancelled,recurring_group_id,class_type_id,class_types(name,gym_id)&order=starts_at.asc,id.asc&limit=' . $limit . '&offset=' . $offset
         );
         $rawSessions = ($sessionsRes['ok'] && is_array($sessionsRes['data'])) ? $sessionsRes['data'] : [];
         $sessions = array_values(array_filter(

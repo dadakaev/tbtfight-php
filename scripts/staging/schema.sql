@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS public.member_payments (
   status text NOT NULL DEFAULT 'pending',
   received_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
   confirmed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  confirmed_at timestamptz,
   paid_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
