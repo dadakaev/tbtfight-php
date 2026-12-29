@@ -1,0 +1,13 @@
+# Isolated Staging Compose Template (Phase 2.6 — NO production secrets!)
+# Copy .env.staging.example -> .env.staging with separate test Supabase keys before starting.
+services:
+  tbtfight-php-staging:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tbtfight-php-staging
+    restart: "no"
+    env_file: .env.staging
+    ports:
+      - "127.0.0.1:18080:80"
+    mem_limit: 192m

@@ -12,6 +12,7 @@
     '/admin/shop': 'shop',
     '/admin/tournaments': 'turnier',
     '/admin/communication': 'blog',
+    '/admin/analytics': 'analytics',
     '/admin/settings': 'settings',
   };
 
@@ -24,6 +25,7 @@
     shop: '/admin/shop',
     turnier: '/admin/tournaments',
     blog: '/admin/communication',
+    analytics: '/admin/analytics',
     settings: '/admin/settings',
   };
 
@@ -59,6 +61,7 @@
     {
       label: 'System',
       items: [
+        { tab: 'analytics', label: 'Statistiken', icon: 'home' },
         { tab: 'settings', label: 'Einstellungen', icon: 'settings' },
       ],
     },

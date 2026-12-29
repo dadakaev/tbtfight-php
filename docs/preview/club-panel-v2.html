@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TBT Fight Club — Club-Panel v2 Designvorschau (Phase 2.6)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1e8d6;
+      --surface: #faf5ea;
+      --surface-2: #e9dec7;
+      --ink: #1c1916;
+      --muted: #665d50;
+      --line: #d6c9ae;
+      --red: #b41f1a;
+      --red-soft: rgba(180, 31, 26, 0.09);
+      --gold: #9a7424;
+      --gold-soft: rgba(184, 147, 63, 0.14);
+      --green: #1f6b45;
+      --green-soft: rgba(31, 107, 69, 0.10);
+      --radius: 10px;
+      --sb-w: 220px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.4; }
+    h1, h2, h3, .brand { font-family: 'Oswald', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; margin: 0; }
+    button { font-family: inherit; }
+
+    /* App Shell */
+    .app { display: grid; grid-template-columns: var(--sb-w) minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      background: #1b1916; color: #f3ead8;
+      padding: 16px 12px; display: flex; flex-direction: column; gap: 16px;
+      border-right: 1px solid #2e2923;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; color: #f3ead8; padding: 2px 6px 12px; border-bottom: 1px solid #302b24; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 6px; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
+    .sb-group { display: flex; flex-direction: column; gap: 2px; }
+    .sb-lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: #9c9180; padding: 0 8px 4px; font-weight: 700; }
+    .sb-btn {
+      appearance: none; border: 0; background: transparent; color: #e6dcc7;
+      padding: 8px 10px; border-radius: 8px; text-align: left; font-size: 0.85rem; font-weight: 500;
+      display: flex; align-items: center; gap: 9px; cursor: pointer;
+    }
+    .sb-btn:hover { background: rgba(255,255,255,0.06); }
+    .sb-btn.is-active { background: var(--red); color: #fff; font-weight: 600; }
+    .sb-badge { margin-left: auto; background: #e2be68; color: #1b1916; font-size: 0.68rem; font-weight: 700; border-radius: 999px; padding: 1px 6px; }
+    .sb-btn.is-active .sb-badge { background: #fff; color: var(--red); }
+
+    /* Main area */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--surface); border-bottom: 1px solid var(--line);
+      padding: 10px 20px; display: flex; align-items: center; gap: 12px;
+    }
+    .topbar-title { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
+    .search { flex: 1; max-width: 340px; margin-left: auto; }
+    .search input {
+      width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+      border-radius: 8px; padding: 7px 10px; font-size: 0.84rem;
+    }
+    .lang-toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+    .lang-toggle button { border: 0; background: transparent; padding: 6px 9px; font-size: 0.74rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .lang-toggle button.is-active { background: var(--ink); color: #fff; }
+    .preview-pill { font-size: 0.7rem; font-weight: 700; background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(154,116,36,0.3); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+
+    .content { padding: 18px 20px 32px; max-width: 1180px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+    .view { display: none; flex-direction: column; gap: 14px; }
+    .view.is-active { display: flex; }
+
+    /* Quick Actions (never clipped on mobile!) */
+    .quick-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .qbtn {
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      border-radius: 8px; padding: 9px 10px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .qbtn.is-primary { background: var(--red); border-color: var(--red); color: #fff; }
+
+    /* Clean flat KPI strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 12px 14px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    }
+    .kpi:hover { border-color: var(--ink); }
+    .kpi-lbl { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: 'Oswald', sans-serif; font-size: 1.75rem; line-height: 1.1; font-weight: 700; color: var(--ink); }
+    .kpi-sub { font-size: 0.74rem; color: var(--muted); }
+    .kpi.is-alert { border-left: 3px solid var(--red); }
+    .kpi.is-alert .kpi-val { color: var(--red); }
+
+    /* Two-column layout */
+    .cols-2 { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 14px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .panel-head { padding: 11px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .panel-head h2 { font-size: 0.96rem; font-weight: 700; }
+    .panel-body { padding: 4px 14px; }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(214,201,174,0.55); }
+    .row:last-child { border-bottom: 0; }
+    .row-main { min-width: 0; }
+    .row-main strong { display: block; font-size: 0.88rem; }
+    .row-main span { font-size: 0.76rem; color: var(--muted); }
+
+    .badge { display: inline-flex; align-items: center; border-radius: 6px; padding: 2px 7px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+    .b-ok { background: var(--green-soft); color: var(--green); }
+    .b-warn { background: var(--gold-soft); color: var(--gold); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+
+    .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 7px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-sm { padding: 5px 8px; font-size: 0.74rem; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid rgba(214,201,174,0.6); white-space: nowrap; }
+    th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--surface-2); font-weight: 700; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(184,147,63,0.08); }
+
+    /* Standalone Member Profile Detail View */
+    .back-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0; }
+    .mp-top { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: #e2be68; font-family: 'Oswald', sans-serif; font-size: 1.25rem; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+    .mp-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+    .mp-tabs::-webkit-scrollbar { display: none; }
+    .mp-tab { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); padding: 9px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .mp-tab.is-active { color: var(--red); border-bottom-color: var(--red); }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .meta-item { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
+    .meta-item span { display: block; font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta-item strong { font-size: 0.9rem; }
+
+    /* Mobile Bottom Dock */
+    .dock { display: none; }
+
+    @media (max-width: 960px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { display: none; }
+      .topbar { padding: 10px 12px; gap: 8px; }
+      .search { display: none; }
+      .preview-pill { display: none; }
+      .content { padding: 12px 12px 84px; gap: 12px; }
+      .quick-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .kpi { padding: 10px 12px; }
+      .kpi-val { font-size: 1.45rem; }
+      .cols-2 { grid-template-columns: minmax(0, 1fr); }
+      .meta-grid { grid-template-columns: minmax(0, 1fr); }
+      .dock {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+        background: #1b1916; border-top: 1px solid #35302a;
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        padding: 6px 6px max(8px, env(safe-area-inset-bottom)); gap: 4px;
+      }
+      .dock button {
+        border: 0; background: transparent; color: #cbc1af;
+        border-radius: 8px; padding: 6px 2px; font-size: 0.66rem; font-weight: 600;
+        display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+      }
+      .dock button.is-active { color: #e2be68; }
+      .dock button.is-cta { background: var(--red); color: #fff; font-weight: 700; transform: translateY(-4px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">TBT</span><span>Fight Club</span></div>
+      <div class="sb-group">
+        <div class="sb-lbl" data-i18n="g.overview">Übersicht</div>
+        <button class="sb-btn is-active" data-view="dashboard" data-i18n="v.dashboard">Dashboard</button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-lbl" data-i18n="g.club">Club</div>
+        <button class="sb-btn" data-view="members" data-i18n="v.members">Mitglieder</button>
+        <button class="sb-btn" data-view="training" data-i18n="v.training">Training &amp; Check-In</button>
+        <button class="sb-btn" data-view="profile" data-i18n="v.profile">Mitgliederakte</button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-lbl" data-i18n="g.biz">Verwaltung</div>
+        <button class="sb-btn" data-view="finance"><span data-i18n="v.finance">Finanzen</span><span class="sb-badge">2</span></button>
+      </div>
+      <div class="sb-group">
+        <div class="sb-lbl" data-i18n="g.sys">Analyse</div>
+        <button class="sb-btn" data-view="analytics" data-i18n="v.analytics">Statistiken</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <h1 class="topbar-title" id="page-title">Dashboard</h1>
+        <span class="preview-pill">Designvorschau · Testdaten</span>
+        <div class="search"><input id="q" type="search" placeholder="Suchen: Mitglied, Training, Zahlung…" /></div>
+        <div class="lang-toggle">
+          <button class="is-active" data-lang="de">DE</button>
+          <button data-lang="ru">RU</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section class="view is-active" id="view-dashboard">
+          <div class="quick-row">
+            <button class="qbtn is-primary" data-go="training" data-i18n="qa.checkin">QR Check-In</button>
+            <button class="qbtn" data-go="members" data-i18n="qa.member">+ Mitglied</button>
+            <button class="qbtn" data-go="finance" data-i18n="qa.finance">Zahlungen</button>
+            <button class="qbtn" data-go="analytics" data-i18n="qa.stats">Statistiken</button>
+          </div>
+          <div class="kpi-grid">
+            <button class="kpi" data-go="members"><span class="kpi-lbl" data-i18n="k.active">Aktive Mitglieder</span><span class="kpi-val">150</span><span class="kpi-sub" data-i18n="k.active_sub">90 mit aktivem Tarif</span></button>
+            <button class="kpi" data-go="training"><span class="kpi-lbl" data-i18n="k.checkins">Check-Ins (7 Tage)</span><span class="kpi-val">142</span><span class="kpi-sub" data-i18n="k.checkins_sub">2 Einheiten heute</span></button>
+            <button class="kpi is-alert" data-go="finance"><span class="kpi-lbl" data-i18n="k.review">Zur Prüfung</span><span class="kpi-val">2</span><span class="kpi-sub">120,00 € Überweisung</span></button>
+            <button class="kpi" data-go="finance"><span class="kpi-lbl" data-i18n="k.open">Offene Beiträge</span><span class="kpi-val">1.850 €</span><span class="kpi-sub" data-i18n="k.open_sub">Dezember 2026</span></button>
+          </div>
+          <div class="cols-2">
+            <div class="panel">
+              <div class="panel-head"><h2 data-i18n="d.today">Heute im Club</h2><button class="btn btn-sm" data-go="training" data-i18n="d.plan">Plan</button></div>
+              <div class="panel-body">
+                <div class="row"><div class="row-main"><strong>18:00 · Kinder Grappling (4–13)</strong><span>Hauptmatte · 14 Check-Ins</span></div><button class="btn btn-red btn-sm" data-go="training">Check-In</button></div>
+                <div class="row"><div class="row-main"><strong>19:00 · Erwachsene No-Gi / MMA</strong><span>Cage · 0 Check-Ins</span></div><button class="btn btn-sm" data-go="training" data-i18n="btn.open">Öffnen</button></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2 data-i18n="d.tasks">Offene Aufgaben</h2></div>
+              <div class="panel-body">
+                <div class="row"><div class="row-main"><strong data-i18n="t.pay">2 Überweisungen prüfen</strong><span data-i18n="t.pay_sub">Finanzen · Owner</span></div><button class="btn btn-red btn-sm" data-go="finance" data-i18n="btn.review">Prüfen</button></div>
+                <div class="row"><div class="row-main"><strong data-i18n="t.tour">3 Turnier-Anmeldungen</strong><span>TBT Test Open 2026</span></div><span class="badge b-warn">Offen</span></div>
+                <div class="row"><div class="row-main"><strong data-i18n="t.shop">2 Shop-Bestellungen</strong><span>Abholung im Gym</span></div><span class="badge b-ok">Neu</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MITGLIEDERLISTE -->
+        <section class="view" id="view-members">
+          <div class="panel">
+            <div class="panel-head"><h2 data-i18n="v.members">Mitglieder (150)</h2><button class="btn btn-red btn-sm" data-i18n="qa.member">+ Mitglied</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Tarif</th><th>Status</th><th>Check-Ins</th><th>Offen</th><th></th></tr></thead>
+                <tbody>
+                  <tr data-go="profile"><td><strong>Timur Aliev</strong></td><td>Erwachsene · 60 €</td><td><span class="badge b-ok">Aktiv</span></td><td>28</td><td>0,00 €</td><td><button class="btn btn-sm">Akte</button></td></tr>
+                  <tr data-go="profile"><td><strong>Adam Bachaev</strong></td><td>Kinder · 50 €</td><td><span class="badge b-warn">Pausiert</span></td><td>14</td><td>0,00 €</td><td><button class="btn btn-sm">Akte</button></td></tr>
+                  <tr data-go="profile"><td><strong>Lukas Gruber</strong></td><td>Studenten · 55 €</td><td><span class="badge b-red">Überfällig</span></td><td>9</td><td>55,00 €</td><td><button class="btn btn-sm">Akte</button></td></tr>
+                  <tr data-go="profile"><td><strong>Sara Kaya</strong></td><td>Erwachsene · 60 €</td><td><span class="badge b-ok">Aktiv</span></td><td>34</td><td>0,00 €</td><td><button class="btn btn-sm">Akte</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. STANDALONE MITGLIEDERAKTE (/admin/members/{id}) -->
+        <section class="view" id="view-profile">
+          <button class="back-link" data-go="members">← <span data-i18n="mp.back">Zurück zur Mitgliederliste</span></button>
+          <div class="mp-top">
+            <div class="avatar">TA</div>
+            <div style="flex:1;min-width:160px;">
+              <h2 style="font-size:1.35rem;">Timur Aliev</h2>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                <span class="badge b-ok">Aktiv</span>
+                <span class="badge b-warn">Erwachsene · 60 €</span>
+                <span style="font-size:0.76rem;color:var(--muted);">ID: 00000001 · /admin/members/1</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-red btn-sm">Barzahlung</button>
+              <button class="btn btn-sm">Tarif</button>
+              <button class="btn btn-sm">Check-In</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="mp-tabs">
+              <button class="mp-tab is-active" data-mptab="ov">Übersicht</button>
+              <button class="mp-tab">Mitgliedschaft</button>
+              <button class="mp-tab">Training</button>
+              <button class="mp-tab">Entwicklung</button>
+              <button class="mp-tab">Finanzen</button>
+              <button class="mp-tab">Wettkämpfe</button>
+              <button class="mp-tab">Dokumente</button>
+              <button class="mp-tab">Notizen</button>
+            </div>
+            <div style="padding:14px;">
+              <div class="meta-grid">
+                <div class="meta-item"><span>Telefon</span><strong>+43 660 0000001</strong></div>
+                <div class="meta-item"><span>E-Mail</span><strong>timur.aliev@fixture.invalid</strong></div>
+                <div class="meta-item"><span>Mitglied seit</span><strong>12.01.2026</strong></div>
+                <div class="meta-item"><span>Trainings gesamt</span><strong>28 Check-Ins</strong></div>
+                <div class="meta-item"><span>Offene Beiträge</span><strong>0,00 €</strong></div>
+                <div class="meta-item"><span>Rolle</span><strong>Mitglied</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. TRAININGSVERWALTUNG -->
+        <section class="view" id="view-training">
+          <div class="cols-2">
+            <div class="panel">
+              <div class="panel-head"><h2 data-i18n="v.training">Training &amp; Check-In</h2><button class="btn btn-red btn-sm">+ Einheit</button></div>
+              <div class="panel-body">
+                <div class="row"><div class="row-main"><strong>18:00–19:00 · Kinder Grappling</strong><span>Hauptmatte · 14/30 · Serie Mo–Fr</span></div><span class="badge b-ok">Läuft</span></div>
+                <div class="row"><div class="row-main"><strong>19:00–20:30 · Erwachsene No-Gi / MMA</strong><span>Cage · 0/30 · Serie Mo–Fr</span></div><span class="badge b-warn">Geplant</span></div>
+                <div class="row"><div class="row-main"><strong>Mi 18:00 · Kinder Grappling</strong><span>Hauptmatte · Ausnahme</span></div><span class="badge b-red">Abgesagt</span></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>Live QR Check-In</h2></div>
+              <div style="padding:18px;text-align:center;">
+                <div style="width:128px;height:128px;margin:0 auto 10px;border:1px solid var(--line);background:#fff;border-radius:8px;display:grid;place-items:center;font-family:monospace;font-size:0.75rem;color:#555;">QR-VORSCHAU<br/>(2 Min. HMAC)</div>
+                <div style="font-size:0.8rem;color:var(--muted);">Nächste Rotation in 95 s</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. FINANZÜBERSICHT -->
+        <section class="view" id="view-finance">
+          <div class="kpi-grid">
+            <div class="kpi"><span class="kpi-lbl">Bezahlt (Monat)</span><span class="kpi-val">5.400 €</span></div>
+            <div class="kpi"><span class="kpi-lbl">Offen</span><span class="kpi-val">1.850 €</span></div>
+            <div class="kpi is-alert"><span class="kpi-lbl">Zur Prüfung</span><span class="kpi-val">2</span></div>
+            <div class="kpi"><span class="kpi-lbl">Überfällig</span><span class="kpi-val">2</span></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Zahlungseingänge &amp; Forderungen</h2><button class="btn btn-red btn-sm">+ Barzahlung</button></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mitglied</th><th>Zeitraum</th><th>Methode</th><th>Betrag</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Timur Aliev</strong></td><td>12/2026</td><td>Überweisung</td><td>60,00 €</td><td><span class="badge b-warn">Zur Prüfung</span></td><td><button class="btn btn-red btn-sm">Bestätigen</button></td></tr>
+                  <tr><td><strong>Lukas Gruber</strong></td><td>12/2026</td><td>Überweisung</td><td>55,00 €</td><td><span class="badge b-red">Überfällig</span></td><td><button class="btn btn-sm">Details</button></td></tr>
+                  <tr><td><strong>Sara Kaya</strong></td><td>12/2026</td><td>Bar</td><td>60,00 €</td><td><span class="badge b-ok">Bezahlt</span></td><td><button class="btn btn-sm">Details</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. STATISTIKEN -->
+        <section class="view" id="view-analytics">
+          <div class="panel">
+            <div class="panel-head"><h2>Statistiken &amp; Auswertungen</h2><span class="badge b-warn">Phase 3 vorbereitet</span></div>
+            <div style="padding:14px;">
+              <p style="margin:0;color:var(--muted);">Die Navigation ist vorbereitet. Zeitreihen (Vormonatsvergleich, Auslastung je Matte, Inaktivitäts-Hinweise) folgen in Phase 3 mit realen Aggregations-Abfragen — keine erfundenen Charts.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="dock" aria-label="Mobile Navigation">
+    <button class="is-active" data-view="dashboard">📊<span>Übersicht</span></button>
+    <button data-view="members">👥<span>Mitglieder</span></button>
+    <button class="is-cta" data-view="training">📷<span>Check-in</span></button>
+    <button data-view="finance">💳<span>Finanzen</span></button>
+    <button data-view="analytics">📈<span>Statistik</span></button>
+  </nav>
+
+  <script>
+    const I18N = {
+      de: { 'g.overview':'Übersicht','g.club':'Club','g.biz':'Verwaltung','g.sys':'Analyse','v.dashboard':'Dashboard','v.members':'Mitglieder','v.training':'Training & Check-In','v.profile':'Mitgliederakte','v.finance':'Finanzen','v.analytics':'Statistiken','qa.checkin':'QR Check-In','qa.member':'+ Mitglied','qa.finance':'Zahlungen','qa.stats':'Statistiken','k.active':'Aktive Mitglieder','k.active_sub':'90 mit aktivem Tarif','k.checkins':'Check-Ins (7 Tage)','k.checkins_sub':'2 Einheiten heute','k.review':'Zur Prüfung','k.open':'Offene Beiträge','k.open_sub':'Dezember 2026','d.today':'Heute im Club','d.plan':'Plan','d.tasks':'Offene Aufgaben','t.pay':'2 Überweisungen prüfen','t.pay_sub':'Finanzen · Owner','t.tour':'3 Turnier-Anmeldungen','t.shop':'2 Shop-Bestellungen','btn.open':'Öffnen','btn.review':'Prüfen','mp.back':'Zurück zur Mitgliederliste' },
+      ru: { 'g.overview':'Обзор','g.club':'Клуб','g.biz':'Управление','g.sys':'Аналитика','v.dashboard':'Обзор','v.members':'Участники','v.training':'Тренировки','v.profile':'Карточка','v.finance':'Финансы','v.analytics':'Статистика','qa.checkin':'QR Check-In','qa.member':'+ Участник','qa.finance':'Платежи','qa.stats':'Статистика','k.active':'Активные','k.active_sub':'90 с активным тарифом','k.checkins':'Check-In (7 дн.)','k.checkins_sub':'2 занятия сегодня','k.review':'На проверке','k.open':'Открытые взносы','k.open_sub':'Декабрь 2026','d.today':'Сегодня в клубе','d.plan':'План','d.tasks':'Открытые задачи','t.pay':'2 перевода на проверке','t.pay_sub':'Финансы · Owner','t.tour':'3 заявки на турнир','t.shop':'2 заказа в магазине','btn.open':'Открыть','btn.review':'Проверить','mp.back':'Назад к списку' },
+    };
+    const TITLES = { dashboard:'v.dashboard', members:'v.members', training:'v.training', profile:'v.profile', finance:'v.finance', analytics:'v.analytics' };
+    let lang = 'de', current = 'dashboard';
+    function applyView(v) {
+      current = v;
+      document.querySelectorAll('.view').forEach(el => el.classList.toggle('is-active', el.id === 'view-' + v));
+      document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('is-active', el.dataset.view === v));
+      document.getElementById('page-title').textContent = I18N[lang][TITLES[v]] || v;
+    }
+    function applyLang(l) {
+      lang = l;
+      document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('is-active', b.dataset.lang === l));
+      document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.dataset.i18n; if (I18N[l][k]) el.textContent = I18N[l][k]; });
+      document.getElementById('page-title').textContent = I18N[lang][TITLES[current]] || current;
+    }
+    document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => applyView(b.dataset.view)));
+    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => applyView(b.dataset.go)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  </script>
+</body>
+</html>
