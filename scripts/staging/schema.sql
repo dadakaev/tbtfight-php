@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS public.member_payments (
   amount numeric(10,2) NOT NULL DEFAULT 0,
   payment_method text NOT NULL DEFAULT 'ueberweisung',
   reference_code text,
+  notes text,
   status text NOT NULL DEFAULT 'pending',
   received_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
   confirmed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
