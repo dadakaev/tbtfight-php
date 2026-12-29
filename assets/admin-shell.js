@@ -437,6 +437,14 @@
 
   window.renderAdminSidebar = renderSidebar;
   window.renderDashboardOverview = renderDashboardOverview;
+  /* badge-sync-observer */
+  if (typeof MutationObserver === 'function') {
+    ['tab-badge-turnier-pending', 'tab-badge-shop-open'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      new MutationObserver(() => renderDashboardOverview()).observe(el, { childList: true, characterData: true, attributes: true, subtree: true });
+    });
+  }
 
   init();
 })();

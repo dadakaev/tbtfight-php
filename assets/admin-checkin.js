@@ -279,7 +279,12 @@
 
     function fmtSessionRange(startsAt, endsAt) {
       if (!startsAt) return '–';
-      const start = window.TBTAuth.fmtDateTime(startsAt);
+      let start = window.TBTAuth.fmtDateTime(startsAt);
+      try {
+        const dFmt = new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(startsAt));
+        const tFmt = new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' }).format(new Date(startsAt));
+        start = `${dFmt}, ${tFmt}`;
+      } catch {}
       if (!endsAt) return start;
       try {
         const endTime = new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' }).format(new Date(endsAt));

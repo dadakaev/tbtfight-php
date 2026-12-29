@@ -3,16 +3,36 @@
 
     async function loadPayments() {
       const year = new Date().getFullYear();
-      const r = await window.TBTAuth.apiFetch(`/api/admin/payments?year=${year}`);
-      if (!r.ok) return;
-      const d = await r.json();
       const warn = document.getElementById('pay-migration-warning');
-      if (!d.available) {
-        warn.textContent = d.error || 'member_payments Tabelle fehlt.';
-        warn.style.display = 'block';
+      const saveBtn = document.querySelector('#new-payment-form button[type="submit"]');
+      const setUnavailable = (msg) => {
+        if (warn) { warn.textContent = msg; warn.style.display = 'block'; }
+        const col = document.getElementById('pay-kpi-collected');
+        const op = document.getElementById('pay-kpi-open');
+        const aw = document.getElementById('pay-kpi-awaiting');
+        if (col) col.textContent = 'Bezahlt: —';
+        if (op) op.textContent = 'Offen: —';
+        if (aw) aw.textContent = 'Prüfung: —';
+        if (saveBtn) saveBtn.disabled = true;
+      };
+      let r;
+      try {
+        r = await window.TBTAuth.apiFetch(`/api/admin/payments?year=${year}`);
+      } catch {
+        setUnavailable('Zahlungsdaten konnten nicht geladen werden. Bitte erneut versuchen.');
         return;
       }
-      warn.style.display = 'none';
+      if (!r.ok) {
+        setUnavailable(r.status === 403 ? 'Keine Berechtigung für Finanzdaten.' : 'Zahlungsdaten vorübergehend nicht verfügbar.');
+        return;
+      }
+      const d = await r.json();
+      if (!d.available) {
+        setUnavailable('Zahlungsbereich ist derzeit nicht verfügbar.');
+        return;
+      }
+      if (warn) warn.style.display = 'none';
+      if (saveBtn) saveBtn.disabled = false;
       const fmtEur = (n) => new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
       document.getElementById('pay-kpi-collected').textContent = `Bezahlt: ${fmtEur(d.stats?.collected)}`;
       document.getElementById('pay-kpi-open').textContent = `Offen: ${fmtEur(d.stats?.openTotal)}`;

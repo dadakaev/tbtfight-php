@@ -82,8 +82,8 @@ function fix_dataset(): array
                 'class_type_id' => $classTypes[$ctIdx]['id'],
                 'class_name' => $classTypes[$ctIdx]['name'],
                 'class_types' => ['name' => $classTypes[$ctIdx]['name']],
-                'starts_at' => "{$ymd}T{$st}:00Z",
-                'ends_at' => "{$ymd}T{$en}:00Z",
+                'starts_at' => (new DateTimeImmutable("{$ymd} {$st}:00", new DateTimeZone('Europe/Vienna')))->format('c'),
+                'ends_at' => (new DateTimeImmutable("{$ymd} {$en}:00", new DateTimeZone('Europe/Vienna')))->format('c'),
                 'mat' => $mats[($d + $ctIdx + 30) % 3],
                 'location' => 'Hasnerstraße 76, 1160 Wien',
                 'capacity' => 30,
@@ -159,7 +159,7 @@ if (str_starts_with($path, '/api/')) {
             'isOwner' => $isOwner,
             'role' => $role,
             'profile' => ['id' => 'fix-owner', 'full_name' => 'Test Owner', 'role' => $role],
-            'stats' => ['members' => count($d['members']), 'checkins7d' => 142, 'openTotal' => $isOwner ? 1850 : null, 'awaitingCount' => $isOwner ? 4 : null],
+            'stats' => ['members' => count($d['members']), 'checkins7d' => 142, 'openTotal' => $isOwner ? 240 : null, 'awaitingCount' => $isOwner ? 2 : null],
             'totalCheckins' => 1420,
             'members' => $d['members'],
             'sessions' => $d['sessions'],
@@ -170,6 +170,7 @@ if (str_starts_with($path, '/api/')) {
     }
     if ($path === '/api/admin/payments') {
         if (!$isOwner) fix_json(403, ['error' => 'Fehlende Berechtigung: finance.read']);
+        if (($_GET['fail'] ?? '') === '1') fix_json(503, ['ok' => false, 'available' => false, 'error' => 'Zahlungsdienst vorübergehend nicht erreichbar.']);
         $payments = [];
         for ($i = 1; $i <= 12; $i++) {
             $m = $d['members'][$i];
@@ -185,7 +186,20 @@ if (str_starts_with($path, '/api/')) {
                 'status' => $i <= 2 ? 'awaiting_confirmation' : ($i <= 4 ? 'overdue' : 'paid'),
             ];
         }
-        fix_json(200, ['ok' => true, 'payments' => $payments, 'stats' => ['collected' => 5400, 'openTotal' => 1850, 'awaitingCount' => 2]]);
+        $awaiting = array_values(array_filter($payments, fn($x) => $x['status'] === 'awaiting_confirmation'));
+        $collected = array_sum(array_map(fn($x) => $x['status'] === 'paid' ? (float)$x['amount'] : 0.0, $payments));
+        $openTotal = array_sum(array_map(fn($x) => $x['status'] !== 'paid' ? (float)$x['expected_amount'] : 0.0, $payments));
+        fix_json(200, [
+            'ok' => true,
+            'available' => true,
+            'payments' => $payments,
+            'awaiting' => $awaiting,
+            'stats' => [
+                'collected' => $collected,
+                'openTotal' => $openTotal,
+                'awaitingCount' => count($awaiting),
+            ],
+        ]);
     }
     if (preg_match('#^/api/admin/members/([^/]+)/history$#', $path)) {
         fix_json(200, ['ok' => true, 'history' => [
