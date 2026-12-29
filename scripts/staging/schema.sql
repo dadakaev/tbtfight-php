@@ -71,6 +71,13 @@ CREATE TABLE IF NOT EXISTS public.attendances (
   status text NOT NULL DEFAULT 'confirmed',
   performance_points int NOT NULL DEFAULT 0,
   performance_note text,
+  checked_in_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  checked_out_at timestamptz,
+  checkout_reason text,
+  status_reason text,
+  confirmed_at timestamptz,
+  evaluated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  evaluated_at timestamptz,
   checked_in_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (session_id, profile_id)
 );
@@ -125,7 +132,11 @@ CREATE TABLE IF NOT EXISTS public.blog_posts (
   excerpt text,
   body text,
   tags text[] DEFAULT '{}',
+  cover_image_url text,
+  reading_time_min int NOT NULL DEFAULT 2,
+  featured boolean NOT NULL DEFAULT false,
   published boolean NOT NULL DEFAULT false,
+  published_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
