@@ -3634,7 +3634,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: create or update a tournament
     if ($pathname === '/api/admin/tournaments' && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('tournaments.manage');
         $gymId = tbt_resolve_gym_id();
         $body = read_json_body();
         $tid = trim((string) ($body['id'] ?? ''));
@@ -3710,7 +3710,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: register participant (club member or guest without account)
     if (preg_match('#^/api/admin/tournaments/([0-9a-fA-F-]+)/registrations$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('tournaments.manage');
         $tid = $m[1];
         $body = read_json_body();
         $profileId = trim((string) ($body['profile_id'] ?? ''));
@@ -3771,7 +3771,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: update weigh-in, gear check, division or status for a registration
     if (preg_match('#^/api/admin/tournament-registrations/([0-9a-fA-F-]+)/weigh-in$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('tournaments.weigh_in');
         $regId = $m[1];
         $body = read_json_body();
         $patch = [];
@@ -3832,7 +3832,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: delete a tournament registration
     if (preg_match('#^/api/admin/tournament-registrations/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
-        require_staff();
+        require_permission('tournaments.manage');
         $res = SupabaseClient::request('DELETE', '/rest/v1/tournament_registrations?id=eq.' . rawurlencode($m[1]));
         if (!$res['ok']) {
             send_json(500, ['error' => 'Teilnehmer konnte nicht entfernt werden.']);
@@ -3842,7 +3842,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: create or update division / pool
     if (preg_match('#^/api/admin/tournaments/([0-9a-fA-F-]+)/divisions$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('tournaments.manage');
         $tid = $m[1];
         $body = read_json_body();
         $name = tbt_clean_short_text((string) ($body['name'] ?? ''), 80);
@@ -3889,7 +3889,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: delete division
     if (preg_match('#^/api/admin/tournament-divisions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
-        require_staff();
+        require_permission('tournaments.manage');
         $res = SupabaseClient::request('DELETE', '/rest/v1/tournament_divisions?id=eq.' . rawurlencode($m[1]));
         if (!$res['ok']) {
             send_json(500, ['error' => 'Klasse konnte nicht gelöscht werden.']);
@@ -3899,7 +3899,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: create match manually OR generate round-robin pool(s)
     if (preg_match('#^/api/admin/tournaments/([0-9a-fA-F-]+)/matches$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('tournaments.manage');
         $tid = $m[1];
         $body = read_json_body();
         $action = (string) ($body['action'] ?? 'create');
@@ -4025,7 +4025,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: move scheduled match up or down in Mat-1 queue
     if (preg_match('#^/api/admin/tournament-matches/([0-9a-fA-F-]+)/move$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_staff();
+        require_permission('tournaments.live');
         $matchId = $m[1];
         $body = read_json_body();
         $dir = (string) ($body['direction'] ?? 'up');
@@ -4068,7 +4068,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: start match (live), record result (completed), or undo (scheduled)
     if (preg_match('#^/api/admin/tournament-matches/([0-9a-fA-F-]+)/result$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_staff();
+        $ctx = require_permission('tournaments.results');
         $matchId = $m[1];
         $body = read_json_body();
         $curRes = SupabaseClient::request('GET', '/rest/v1/tournament_matches?id=eq.' . rawurlencode($matchId) . '&limit=1');
@@ -4166,7 +4166,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: delete match
     if (preg_match('#^/api/admin/tournament-matches/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
-        require_staff();
+        require_permission('tournaments.manage');
         $res = SupabaseClient::request('DELETE', '/rest/v1/tournament_matches?id=eq.' . rawurlencode($m[1]));
         if (!$res['ok']) {
             send_json(500, ['error' => 'Kampf konnte nicht gelöscht werden.']);
