@@ -71,7 +71,7 @@
       <div class="admin-kpi-grid" aria-label="Schnellübersicht">
         <button type="button" class="admin-kpi-tile" id="kpi-tile-members" data-jump-tab="members">
           <div class="kpi-tile-copy">
-            <span class="admin-kpi-label">Mitglieder</span>
+            <span class="admin-kpi-label">Mitglieder gesamt</span>
             <span class="admin-kpi-val" id="kpi-val-members">–</span>
           </div>
           <svg class="kpi-mob-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -92,7 +92,7 @@
         </button>
         <button type="button" class="admin-kpi-tile" id="kpi-tile-awaiting" data-jump-tab="payments" style="display:none;">
           <div class="kpi-tile-copy">
-            <span class="admin-kpi-label">Zur Prüfung</span>
+            <span class="admin-kpi-label">Überweisungen prüfen</span>
             <span class="admin-kpi-val" id="kpi-val-awaiting">–</span>
           </div>
           <svg class="kpi-mob-icon is-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -1044,6 +1044,16 @@
       </section>
 
       <!-- TAB 6: EINSTELLUNGEN (Site -> Design, Angebot -> Programme, Saal -> Matten) -->
+      <section class="admin-tab-panel" id="tab-panel-analytics" role="tabpanel">
+        <div class="card" data-no-collapse="1" style="max-width:720px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 style="margin:0;">Statistiken &amp; Auswertungen</h3>
+            <span class="badge">Phase 3 vorbereitet</span>
+          </div>
+          <p class="small muted" style="margin:0;">Die Navigation ist vollständig eingerichtet. Zeitreihen (Vormonatsvergleich, Mattenauslastung, Inaktivitäts-Hinweise) folgen in Phase 3 auf Basis echter Aggregations-Abfragen — keine erfundenen Diagramme.</p>
+        </div>
+      </section>
+
       <section class="admin-tab-panel" id="tab-panel-settings" role="tabpanel" aria-labelledby="tab-btn-settings">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <div class="members-view-toggle" role="tablist" aria-label="Einstellungen Bereiche">
@@ -1296,7 +1306,7 @@
       if (tab === 'design') { tab = 'settings'; setSettingsSubtab('site'); }
       if (tab === 'programs') { tab = 'settings'; setSettingsSubtab('angebot'); }
       if (tab === 'payments' && !isOwnerState) tab = 'checkin';
-      if (!['members', 'checkin', 'turnier', 'payments', 'blog', 'shop', 'trainers', 'settings'].includes(tab)) tab = 'members';
+      if (!['dashboard', 'members', 'checkin', 'turnier', 'payments', 'blog', 'shop', 'trainers', 'analytics', 'settings'].includes(tab)) tab = 'members';
       activeAdminTab = tab;
       try { localStorage.setItem('tbt_admin_active_tab', tab); } catch {}
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {

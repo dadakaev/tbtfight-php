@@ -2829,3 +2829,100 @@ body.admin-page {
 @media (max-width: 480px) {
   .mp-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* ── Phase 2.6 Design Integration: Calm Vintage Club-Panel v2 ── */
+body.admin-page .admin-sidebar {
+  background: #1b1916;
+  color: #f3ead8;
+  border-right: 1px solid #2e2923;
+  box-shadow: none;
+}
+body.admin-page .sb-group-label {
+  color: #9c9180;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+}
+body.admin-page .sb-item {
+  color: #e6dcc7;
+  border-radius: 8px;
+  font-weight: 500;
+  box-shadow: none;
+}
+body.admin-page .sb-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+body.admin-page .sb-item.is-active {
+  background: #b41f1a;
+  color: #ffffff;
+  font-weight: 600;
+}
+body.admin-page .sb-badge {
+  background: #e2be68;
+  color: #1b1916;
+}
+body.admin-page .sb-item.is-active .sb-badge {
+  background: #ffffff;
+  color: #b41f1a;
+}
+body.admin-page .admin-kpi-tile,
+body.admin-page .card {
+  background: #faf5ea;
+  border: 1px solid #d6c9ae;
+  border-radius: 10px;
+  box-shadow: none;
+}
+body.admin-page .admin-kpi-tile.is-urgent {
+  border-color: #d6c9ae;
+  border-left: 3px solid #b41f1a;
+}
+body.admin-page .admin-kpi-tile.is-urgent .kpi-val {
+  color: #b41f1a;
+}
+body.admin-page .admin-kpi-tile:hover {
+  border-color: #1b1916;
+}
+body.admin-page .admin-kpi-grid {
+  gap: 10px;
+}
+body.admin-page .admin-kpi-tile {
+  padding: 12px 14px;
+}
+body.admin-page .club-quick-bar {
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  body.admin-page .club-quick-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible !important;
+    gap: 8px;
+    padding-bottom: 0;
+  }
+  body.admin-page .club-quick-bar .club-quick-btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.admin-page .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body.admin-page .admin-kpi-tile {
+    padding: 10px 11px;
+  }
+}
+
+body.admin-page .sb-title { color: #f3ead8 !important; }
+@media (max-width: 640px) {
+  body.admin-page .club-quick-bar .club-today-pill {
+    grid-column: 1 / -1;
+    margin-left: 0 !important;
+    text-align: center;
+    white-space: normal;
+  }
+}
