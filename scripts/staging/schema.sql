@@ -264,3 +264,34 @@ CREATE POLICY payments_self_read ON public.member_payments FOR SELECT TO authent
 DROP POLICY IF EXISTS attendances_self_read ON public.attendances;
 CREATE POLICY attendances_self_read ON public.attendances FOR SELECT TO authenticated
   USING (profile_id = public.staging_uid() OR public.staging_role() IN ('owner','developer','coach','trainer'));
+
+-- Staging helper matching PHP /api/admin/attendances/{id}/points RPC contract
+CREATE OR REPLACE FUNCTION public.adjust_attendance_points(
+  p_attendance_id uuid,
+  p_delta integer,
+  p_actor_id uuid,
+  p_note text DEFAULT NULL
+)
+RETURNS TABLE (
+  id uuid,
+  performance_points integer,
+  performance_note text,
+  evaluated_by uuid,
+  evaluated_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+  RETURN QUERY
+  UPDATE public.attendances a
+  SET
+    performance_points = COALESCE(a.performance_points, 0) + p_delta,
+    performance_note = CASE WHEN p_note IS NOT NULL THEN p_note ELSE a.performance_note END,
+    evaluated_by = p_actor_id,
+    evaluated_at = now()
+  WHERE a.id = p_attendance_id
+  RETURNING a.id, a.performance_points, a.performance_note, a.evaluated_by, a.evaluated_at;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.adjust_attendance_points(uuid, integer, uuid, text) TO service_role;
