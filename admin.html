@@ -21,8 +21,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/styles.css?v=20261215d" />
-  <link rel="stylesheet" href="/assets/vintage.css?v=20261215d" />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261229b" />
+  <link rel="stylesheet" href="/assets/vintage.css?v=20261229b" />
 </head>
 <body class="admin-page">
   <header class="site-header site-header--belt">
@@ -93,6 +93,7 @@
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-turnier" aria-selected="false" aria-controls="tab-panel-turnier" data-tab="turnier">Turnier <span class="admin-tab-badge" id="tab-badge-tourn-pending" style="display:none;">0</span></button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-payments" aria-selected="false" aria-controls="tab-panel-payments" data-tab="payments" style="display:none;">Zahlungen <span class="admin-tab-badge" id="tab-badge-awaiting" style="display:none;">0</span></button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-blog" aria-selected="false" aria-controls="tab-panel-blog" data-tab="blog">Blog</button>
+        <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-shop" aria-selected="false" aria-controls="tab-panel-shop" data-tab="shop">Shop <span class="admin-tab-badge" id="tab-badge-shop-open" style="display:none;">0</span></button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-trainers" aria-selected="false" aria-controls="tab-panel-trainers" data-tab="trainers">Trainer</button>
         <button type="button" class="admin-tab-btn" role="tab" id="tab-btn-settings" aria-selected="false" aria-controls="tab-panel-settings" data-tab="settings">Einstellungen</button>
       </div>
@@ -124,7 +125,7 @@
           <div id="nm-error" class="inline-status is-error" role="alert" style="display:none;"></div>
           <div id="nm-result" style="display:none;margin-top:16px;padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--border-strong);">
             <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;">
-              <img id="nm-qr" alt="Invite QR Code" width="140" height="140" style="background:#fff;padding:8px;border-radius:10px;" />
+              <img id="nm-qr" alt="Invite QR Code" width="108" height="108" style="background:#fff;padding:6px;border-radius:10px;cursor:zoom-in;" title="Klicken zum Vergrößern" />
               <div style="flex:1;min-width:0;">
                 <p class="small muted" style="margin:0 0 4px;">Einmal-Code für <strong id="nm-res-name"></strong>:</p>
                 <p id="nm-res-code" style="font-size:1.8rem;font-weight:900;letter-spacing:0.16em;margin:0 0 6px;color:var(--gold);"></p>
@@ -263,14 +264,15 @@
       <!-- TAB 2: CHECK-IN & QR -->
       <section class="admin-tab-panel" id="tab-panel-checkin" role="tabpanel" aria-labelledby="tab-btn-checkin">
         <div class="grid-2" style="align-items:start;">
-          <!-- Live QR Box -->
+          <!-- Live QR Box (compact + click to enlarge) -->
           <div class="card" id="qr-card" data-no-collapse="1" style="align-items:center; text-align:center;">
             <span class="pill pill-gold" id="qr-session-label">Training wählen</span>
-            <div style="background:#fff; padding:14px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; width:100%; max-width:268px; aspect-ratio:1 / 1; margin:8px 0;">
-              <img id="qr-img" alt="TBT Check-In QR Code" width="240" height="240" style="display:none; width:100%; max-width:240px; height:auto;" />
-              <span id="qr-placeholder" class="muted" style="color:#333;">Wähle rechts eine Session</span>
-            </div>
-            <div style="width:100%; max-width:280px;">
+            <button type="button" id="qr-zoom-btn" class="qr-thumb-btn" disabled aria-label="QR-Code vergrößern" title="Antippen zum Vergrößern">
+              <img id="qr-img" alt="TBT Check-In QR Code" width="124" height="124" style="display:none;" />
+              <span id="qr-placeholder" class="muted" style="color:#333;font-size:0.78rem;line-height:1.25;">Wähle rechts eine Session</span>
+            </button>
+            <span class="qr-zoom-hint" id="qr-zoom-hint" style="display:none;">Antippen zum Vergrößern</span>
+            <div style="width:100%; max-width:220px;">
               <div style="height:6px; background:rgba(255,255,255,0.12); border-radius:999px; overflow:hidden;">
                 <div id="qr-bar" style="height:100%; width:100%; background:var(--red); transition:width 1s linear;"></div>
               </div>
@@ -279,44 +281,122 @@
             <a id="qr-direct-link" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener" style="display:none;">Check-In-Link testen</a>
           </div>
 
-          <!-- Sessions list -->
+          <!-- Sessions Calendar & List -->
           <div class="card" id="sessions-card" data-no-collapse="1">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <h3>Sessions (7 Tage)</h3>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3>Trainingsplan &amp; Sessions</h3>
                 <span class="pill pill-red" id="total-checkins-pill">0 Check-Ins</span>
-                <button type="button" class="btn btn-red btn-sm" id="toggle-new-session-btn">+ Session</button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <div class="members-view-toggle" role="group" aria-label="Session-Ansicht">
+                  <button type="button" class="members-view-btn is-active" id="sessions-view-cal" aria-pressed="true">Kalender</button>
+                  <button type="button" class="members-view-btn" id="sessions-view-list" aria-pressed="false">Liste</button>
+                </div>
+                <button type="button" class="btn btn-red btn-sm" id="toggle-new-session-btn">+ Session / Serie</button>
               </div>
             </div>
-            <div id="sessions-list" style="display:grid; gap:10px; max-height:420px; overflow-y:auto;"></div>
+
+            <div class="cal-toolbar">
+              <div class="cal-nav" id="cal-nav-wrap">
+                <button type="button" class="btn btn-ghost btn-sm" id="cal-prev-week" aria-label="Vorige Woche">‹</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cal-today-week">Heute</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cal-next-week" aria-label="Nächste Woche">›</button>
+                <span class="cal-range-label" id="cal-range-label">–</span>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--muted);cursor:pointer;">
+                <input type="checkbox" id="show-cancelled-sessions" checked style="width:16px;height:16px;" /> Abgesagte zeigen
+              </label>
+            </div>
+
+            <div id="sessions-calendar-wrap" class="cal-week-grid"></div>
+            <div id="sessions-list" style="display:none; gap:10px; max-height:420px; overflow-y:auto;"></div>
           </div>
         </div>
 
-        <!-- Create Session (toggles open on + Session) -->
+        <!-- Create Session / Recurring Series (toggles open on + Session / Serie) -->
         <div class="card card-accent-gold" id="create-session-card" data-no-collapse="1" style="display:none;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <h3>Neue Trainingseinheit erstellen</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <h3>Trainingseinheit oder Serie (Mo–Fr) anlegen</h3>
             <button type="button" class="btn btn-ghost btn-sm" id="close-new-session-btn">Schließen</button>
           </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+            <div class="members-view-toggle" role="group" aria-label="Erstellungsmodus">
+              <button type="button" class="members-view-btn is-active" id="ns-mode-recurring" aria-pressed="true">Wiederkehrend (Mo–Fr)</button>
+              <button type="button" class="members-view-btn" id="ns-mode-single" aria-pressed="false">Einzeltermin</button>
+            </div>
+            <div id="ns-presets-wrap" style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="ns-preset-kids">Kinder · Mo–Fr 18:00–19:00</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="ns-preset-adults">Erwachsene · Mo–Fr 19:00–20:00</button>
+            </div>
+          </div>
+
           <form id="new-session-form" class="admin-form-grid">
             <div>
               <label class="small muted" for="ns-type">Gruppe</label>
               <select id="ns-type" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
             </div>
-            <div>
+
+            <!-- Single-session fields -->
+            <div id="ns-single-start-wrap" style="display:none;">
               <label class="small muted" for="ns-start">Datum &amp; Uhrzeit</label>
-              <input id="ns-start" type="datetime-local" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              <input id="ns-start" type="datetime-local" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
             </div>
-            <div>
+            <div id="ns-single-dur-wrap" style="display:none;">
               <label class="small muted" for="ns-duration">Dauer (Min.)</label>
-              <input id="ns-duration" type="number" value="60" min="30" max="180" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+              <input id="ns-duration" type="number" value="60" min="15" max="240" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
             </div>
+
+            <!-- Recurring-series fields -->
+            <div id="ns-rec-days-wrap" style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <label class="small muted" style="margin:0;">Wochentage</label>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-ghost btn-sm" id="ns-days-weekdays">Mo–Fr</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="ns-days-all">Alle</button>
+                </div>
+              </div>
+              <div class="weekday-pills" id="ns-weekdays-pills">
+                <button type="button" class="weekday-pill is-active" data-weekday="1">Mo</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="2">Di</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="3">Mi</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="4">Do</button>
+                <button type="button" class="weekday-pill is-active" data-weekday="5">Fr</button>
+                <button type="button" class="weekday-pill" data-weekday="6">Sa</button>
+                <button type="button" class="weekday-pill" data-weekday="0">So</button>
+              </div>
+            </div>
+            <div id="ns-rec-stime-wrap">
+              <label class="small muted" for="ns-rec-start-time">Startzeit</label>
+              <input id="ns-rec-start-time" type="time" value="18:00" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="ns-rec-etime-wrap">
+              <label class="small muted" for="ns-rec-end-time">Endzeit</label>
+              <input id="ns-rec-end-time" type="time" value="19:00" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="ns-rec-sdate-wrap">
+              <label class="small muted" for="ns-rec-start-date">Von Datum</label>
+              <input id="ns-rec-start-date" type="date" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="ns-rec-edate-wrap">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <label class="small muted" for="ns-rec-end-date">Bis Datum</label>
+                <span style="display:inline-flex;gap:4px;">
+                  <button type="button" class="cal-exc-btn" data-range-weeks="4">4 Wo.</button>
+                  <button type="button" class="cal-exc-btn" data-range-weeks="8">8 Wo.</button>
+                  <button type="button" class="cal-exc-btn" data-range-weeks="12">12 Wo.</button>
+                </span>
+              </div>
+              <input id="ns-rec-end-date" type="date" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+
             <div id="ns-mat-wrap" style="display:none;">
               <label class="small muted" for="ns-mat">Matte / Bereich (optional)</label>
               <input id="ns-mat" type="text" list="ns-mat-list" maxlength="60" placeholder="Optional (z. B. Hauptmatte)" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               <datalist id="ns-mat-list"></datalist>
             </div>
-            <button class="btn btn-red" type="submit">Session hinzufügen</button>
+            <button class="btn btn-red" type="submit" id="ns-submit-btn">Serie anlegen</button>
           </form>
         </div>
 
@@ -339,6 +419,9 @@
               <span class="pill pill-gold" id="att-plus-pill" style="display:none;">+0 gut</span>
               <span class="pill pill-red" id="att-minus-pill" style="display:none;">−0 schwach</span>
               <button type="button" class="btn btn-gold btn-sm" id="att-confirm-all-btn" style="display:none;">✓ Alle bestätigen</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="att-checkout-all-btn" style="display:none;">Alle auschecken</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="att-cancel-session-btn" style="display:none;">Training absagen</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="att-delete-session-btn" style="display:none;">Löschen</button>
               <button type="button" class="btn btn-ghost btn-sm" id="att-sort-btn">Sortierung: Zeit</button>
               <button type="button" class="btn btn-ghost btn-sm" id="att-refresh-btn">Aktualisieren</button>
             </div>
@@ -414,8 +497,8 @@
               <div style="text-align:center;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);">
                 <span class="pill pill-red">1. QR-Code: Anmeldung</span>
                 <p class="small muted" style="margin:6px 0 10px;">Teilnehmer scannen, füllen Formular aus &amp; senden ab → landet hier als Anfrage:</p>
-                <div style="background:#fff;padding:12px;border-radius:14px;display:inline-flex;">
-                  <img id="tourn-reg-qr-img" alt="QR Code Turnier-Anmeldung" width="210" height="210" />
+                <div style="background:#fff;padding:10px;border-radius:12px;display:inline-flex;">
+                  <img id="tourn-reg-qr-img" alt="QR Code Turnier-Anmeldung" width="132" height="132" style="cursor:zoom-in;" title="Klicken zum Vergrößern" />
                 </div>
                 <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
                   <a class="btn btn-ghost btn-sm" href="/turnier/anmeldung" target="_blank" rel="noopener">Formular öffnen ↗</a>
@@ -425,8 +508,8 @@
               <div style="text-align:center;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);">
                 <span class="pill pill-gold">2. QR-Code: Live-Ranking</span>
                 <p class="small muted" style="margin:6px 0 10px;">Kämpfer, Eltern &amp; Zuschauer sehen Kämpfe, Punkte &amp; Ranking live auf:</p>
-                <div style="background:#fff;padding:12px;border-radius:14px;display:inline-flex;">
-                  <img id="tourn-qr-img" alt="QR Code Live-Turnier" width="210" height="210" />
+                <div style="background:#fff;padding:10px;border-radius:12px;display:inline-flex;">
+                  <img id="tourn-qr-img" alt="QR Code Live-Turnier" width="132" height="132" style="cursor:zoom-in;" title="Klicken zum Vergrößern" />
                 </div>
                 <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
                   <a class="btn btn-ghost btn-sm" href="/turnier" target="_blank" rel="noopener">/turnier öffnen ↗</a>
@@ -816,6 +899,19 @@
       </div>
       </section>
 
+      <!-- TAB: SHOP -->
+      <section class="admin-tab-panel" id="tab-panel-shop" role="tabpanel" aria-labelledby="tab-btn-shop">
+        <div class="card" data-no-collapse="1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3>Team-Shop, Lager &amp; Bestellungen</h3>
+            <a class="btn btn-ghost btn-sm" href="/#shop" target="_blank" rel="noopener">Shop öffnen ↗</a>
+          </div>
+          <div id="shop-admin-root">
+            <p class="muted small">Klicke auf „Shop“, um Produkte, Lagerbestand &amp; Bestellungen zu laden…</p>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB 5: GRÜNDER & TRAINERTEAM -->
       <section class="admin-tab-panel" id="tab-panel-trainers" role="tabpanel" aria-labelledby="tab-btn-trainers">
         <div class="card card-accent-gold" id="trainers-admin-card" data-no-collapse="1">
@@ -860,19 +956,6 @@
               <p class="small muted" style="margin:2px 0 0;">Wähle eine Vorlage (z. B. wie bisher oder in Schwarz-Weiß-Tönen) oder passe einzelne Farben direkt an.</p>
             </div>
             <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">Startseite öffnen</a>
-          </div>
-
-          <div style="margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-              <div>
-                <strong style="font-size:0.95rem;">Mobile-Design (nur Smartphone)</strong>
-                <p class="small muted" style="margin:2px 0 0;">Desktop bleibt unverändert. Du kannst jederzeit zwischen dem neuen Mobile-Design und dem bisherigen „Old School“ umschalten.</p>
-              </div>
-              <div class="members-view-toggle" role="group" aria-label="Mobile Design wählen">
-                <button type="button" class="members-view-btn is-active" data-mob-style-btn="modern">Modern (Neu)</button>
-                <button type="button" class="members-view-btn" data-mob-style-btn="old-school">Old School</button>
-              </div>
-            </div>
           </div>
 
           <div class="theme-preset-grid" id="theme-preset-grid" style="margin-top:10px;"></div>
@@ -1008,6 +1091,18 @@
     </div>
   </main>
 
+  <!-- Enlarged QR Lightbox Modal -->
+  <div id="qr-lightbox-modal" class="qr-lightbox" role="dialog" aria-modal="true" aria-labelledby="qr-lightbox-title">
+    <div class="qr-lightbox-card">
+      <span class="pill pill-gold" id="qr-lightbox-title">QR-Code</span>
+      <div class="qr-lightbox-frame">
+        <img id="qr-lightbox-img" alt="Vergrößerter QR-Code" />
+      </div>
+      <p class="small muted" id="qr-lightbox-timer" style="margin:0;"></p>
+      <button type="button" class="btn btn-red btn-sm" id="qr-lightbox-close">Schließen</button>
+    </div>
+  </div>
+
   <script src="/assets/auth.js?v=20261215c"></script>
   <script src="/assets/blog.js?v=20261215c"></script>
   <script>
@@ -1027,7 +1122,24 @@
     let draftMats = [];
     let matsEditorOpen = false;
     let allMembersCache = [];
+    let sessionsCache = [];
+    let classTypesCache = [];
+    let sessionsViewMode = 'calendar';
+    try {
+      if (localStorage.getItem('tbt_sessions_view_mode') === 'list') sessionsViewMode = 'list';
+    } catch {}
+    let calWeekOffset = 0;
+    let sessionsLoadedFromMs = null;
+    let sessionFormMode = 'recurring';
+    let selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+    let memberHistoryCache = new Map();
+    let memberHistoryLoading = new Set();
+    let memberHistoryShowAll = new Set();
+    let excelHistoryMemberId = null;
     let checkedInProfileIds = new Set();
+    let checkedInAttByProfile = new Map();
+    let endTransitionTriggeredFor = null;
+    let liveTransitionTriggeredFor = null;
     let walkinOpen = false;
     let attSearchQuery = '';
     let isOwnerState = false;
@@ -1077,7 +1189,7 @@
       if (tab === 'design') { tab = 'settings'; setSettingsSubtab('site'); }
       if (tab === 'programs') { tab = 'settings'; setSettingsSubtab('angebot'); }
       if (tab === 'payments' && !isOwnerState) tab = 'checkin';
-      if (!['members', 'checkin', 'turnier', 'payments', 'blog', 'trainers', 'settings'].includes(tab)) tab = 'members';
+      if (!['members', 'checkin', 'turnier', 'payments', 'blog', 'shop', 'trainers', 'settings'].includes(tab)) tab = 'members';
       activeAdminTab = tab;
       try { localStorage.setItem('tbt_admin_active_tab', tab); } catch {}
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
@@ -1089,6 +1201,9 @@
         panel.classList.toggle('is-active', panel.id === `tab-panel-${tab}`);
       });
       if (typeof renderAdminDock === 'function') renderAdminDock();
+      if (tab === 'shop' && window.TBTShopAdmin && typeof window.TBTShopAdmin.loadOverview === 'function') {
+        window.TBTShopAdmin.loadOverview();
+      }
     }
 
     function setSettingsSubtab(sub) {
@@ -1130,7 +1245,10 @@
       const btn = document.getElementById('toggle-new-session-btn');
       if (!card) return;
       card.style.display = open ? 'flex' : 'none';
-      if (btn) btn.textContent = open ? 'Schließen' : '+ Session';
+      if (btn) btn.textContent = open ? 'Schließen' : '+ Session / Serie';
+      if (open) {
+        initSessionDateDefaults();
+      }
     }
 
     function setBlogEditorOpen(open) {
@@ -1195,8 +1313,92 @@
       }
     });
 
+    let qrLightboxMode = null;
+
+    function openQrLightbox(mode, title, src, timerText = '') {
+      if (!src) return;
+      qrLightboxMode = mode;
+      const modal = document.getElementById('qr-lightbox-modal');
+      const titleEl = document.getElementById('qr-lightbox-title');
+      const imgEl = document.getElementById('qr-lightbox-img');
+      const timerEl = document.getElementById('qr-lightbox-timer');
+      if (!modal || !imgEl) return;
+      const hiResSrc = String(src).replace(/size=\d+x\d+/, 'size=420x420');
+      if (titleEl) titleEl.textContent = title || 'QR-Code';
+      imgEl.src = hiResSrc;
+      if (timerEl) timerEl.textContent = timerText;
+      modal.classList.add('is-open');
+    }
+
+    function closeQrLightbox() {
+      qrLightboxMode = null;
+      const modal = document.getElementById('qr-lightbox-modal');
+      if (modal) modal.classList.remove('is-open');
+    }
+
+    document.getElementById('qr-zoom-btn').addEventListener('click', () => {
+      const img = document.getElementById('qr-img');
+      if (!img || img.style.display === 'none' || !img.src) return;
+      openQrLightbox('checkin', selectedSessionLabel || 'Check-In QR-Code', img.src, document.getElementById('qr-timer')?.textContent || '');
+    });
+    document.getElementById('nm-qr').addEventListener('click', () => {
+      const img = document.getElementById('nm-qr');
+      if (img && img.src) openQrLightbox('static', `Einladung: ${document.getElementById('nm-res-name')?.textContent || ''}`, img.src, 'Zum Scannen mit der Kamera');
+    });
+    document.getElementById('tourn-reg-qr-img').addEventListener('click', () => {
+      const img = document.getElementById('tourn-reg-qr-img');
+      if (img && img.src) openQrLightbox('static', 'Turnier-Anmeldung', img.src, 'Scannen zum Anmelden');
+    });
+    document.getElementById('tourn-qr-img').addEventListener('click', () => {
+      const img = document.getElementById('tourn-qr-img');
+      if (img && img.src) openQrLightbox('static', 'Live-Turnier Ranking', img.src, 'Scannen für Live-Ergebnisse');
+    });
+    document.getElementById('qr-lightbox-close').addEventListener('click', closeQrLightbox);
+    document.getElementById('qr-lightbox-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'qr-lightbox-modal') closeQrLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && qrLightboxMode) closeQrLightbox();
+    });
+
     async function refreshQR() {
       if (!selectedSessionId) return;
+      const zoomBtn = document.getElementById('qr-zoom-btn');
+      const zoomHint = document.getElementById('qr-zoom-hint');
+      if (selectedSessionData && selectedSessionData.cancelled) {
+        const img = document.getElementById('qr-img');
+        const ph = document.getElementById('qr-placeholder');
+        const link = document.getElementById('qr-direct-link');
+        if (img) img.style.display = 'none';
+        if (ph) {
+          ph.textContent = 'Training abgesagt (Ausnahme)';
+          ph.style.display = 'block';
+        }
+        if (zoomBtn) zoomBtn.disabled = true;
+        if (zoomHint) zoomHint.style.display = 'none';
+        if (link) link.style.display = 'none';
+        document.getElementById('qr-bar').style.width = '0%';
+        document.getElementById('qr-timer').textContent = 'Dieses Training fällt aus — Check-In ist deaktiviert.';
+        if (qrLightboxMode === 'checkin') closeQrLightbox();
+        return;
+      }
+      if (selectedSessionData && isSessionEnded(selectedSessionData)) {
+        const img = document.getElementById('qr-img');
+        const ph = document.getElementById('qr-placeholder');
+        const link = document.getElementById('qr-direct-link');
+        if (img) img.style.display = 'none';
+        if (ph) {
+          ph.textContent = 'Training beendet · Check-In geschlossen';
+          ph.style.display = 'block';
+        }
+        if (zoomBtn) zoomBtn.disabled = true;
+        if (zoomHint) zoomHint.style.display = 'none';
+        if (link) link.style.display = 'none';
+        document.getElementById('qr-bar').style.width = '0%';
+        document.getElementById('qr-timer').textContent = 'Training beendet — automatischer Check-Out erfolgt.';
+        if (qrLightboxMode === 'checkin') closeQrLightbox();
+        return;
+      }
       const r = await window.TBTAuth.apiFetch(`/api/qr?sessionId=${encodeURIComponent(selectedSessionId)}`);
       if (!r.ok) return;
       const data = await r.json();
@@ -1206,24 +1408,66 @@
       const img = document.getElementById('qr-img');
       const ph = document.getElementById('qr-placeholder');
       const link = document.getElementById('qr-direct-link');
-      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(data.url)}`;
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(data.url)}`;
       img.style.display = 'block';
       ph.style.display = 'none';
+      if (zoomBtn) zoomBtn.disabled = false;
+      if (zoomHint) zoomHint.style.display = 'inline';
+      if (qrLightboxMode === 'checkin') {
+        const lbImg = document.getElementById('qr-lightbox-img');
+        const lbTitle = document.getElementById('qr-lightbox-title');
+        if (lbImg) lbImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=420x420&data=${encodeURIComponent(data.url)}`;
+        if (lbTitle) lbTitle.textContent = selectedSessionLabel || 'Check-In QR-Code';
+      }
       link.href = data.url;
       link.style.display = 'inline-flex';
       updateTimerUI();
     }
 
     function updateTimerUI() {
+      const timerEl = document.getElementById('qr-timer');
+      const lbTimerEl = document.getElementById('qr-lightbox-timer');
+      if (selectedSessionData && selectedSessionData.cancelled) {
+        document.getElementById('qr-bar').style.width = '0%';
+        timerEl.textContent = 'Dieses Training fällt aus — Check-In ist deaktiviert.';
+        if (qrLightboxMode === 'checkin' && lbTimerEl) lbTimerEl.textContent = timerEl.textContent;
+        return;
+      }
+      if (selectedSessionData && isSessionEnded(selectedSessionData)) {
+        document.getElementById('qr-bar').style.width = '0%';
+        timerEl.textContent = 'Training beendet — automatischer Check-Out erfolgt.';
+        if (qrLightboxMode === 'checkin' && lbTimerEl) lbTimerEl.textContent = timerEl.textContent;
+        return;
+      }
       const pct = Math.max(0, Math.min(100, (secondsLeft / windowSeconds) * 100));
       document.getElementById('qr-bar').style.width = `${pct}%`;
-      document.getElementById('qr-timer').textContent = `Neuer QR-Code in ${secondsLeft} Sek.`;
+      timerEl.textContent = `Neuer QR-Code in ${secondsLeft} Sek.`;
+      if (qrLightboxMode === 'checkin' && lbTimerEl) lbTimerEl.textContent = timerEl.textContent;
     }
 
     function startTicker() {
       if (ticker) clearInterval(ticker);
       ticker = setInterval(() => {
         if (!selectedSessionId) return;
+        if (selectedSessionData && selectedSessionData.cancelled) {
+          updateTimerUI();
+          return;
+        }
+        if (selectedSessionData && isSessionEnded(selectedSessionData, Date.now())) {
+          updateTimerUI();
+          if (endTransitionTriggeredFor !== selectedSessionData.id) {
+            endTransitionTriggeredFor = selectedSessionData.id;
+            refreshQR();
+            loadSessionAttendees().then(() => loadOverview(true));
+            showStatus('Training beendet — alle Teilnehmer wurden automatisch ausgecheckt.');
+          }
+          return;
+        }
+        if (selectedSessionData && isSessionLive(selectedSessionData, Date.now()) && liveTransitionTriggeredFor !== selectedSessionData.id) {
+          liveTransitionTriggeredFor = selectedSessionData.id;
+          renderSessionsSchedule();
+          renderMembersTable();
+        }
         secondsLeft -= 1;
         if (secondsLeft <= 0) {
           refreshQR();
@@ -1231,6 +1475,111 @@
           updateTimerUI();
         }
       }, 1000);
+    }
+
+    function isSessionEnded(s, nowMs = Date.now()) {
+      if (!s) return false;
+      const endMs = new Date(s.ends_at || s.starts_at).getTime();
+      return Number.isFinite(endMs) && nowMs >= endMs;
+    }
+
+    function isSessionLive(s, nowMs = Date.now()) {
+      if (!s || s.cancelled) return false;
+      const startMs = new Date(s.starts_at).getTime();
+      const endMs = new Date(s.ends_at || s.starts_at).getTime();
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
+      return nowMs >= (startMs - 15 * 60 * 1000) && nowMs < endMs;
+    }
+
+    function viennaDateKey(isoOrDate) {
+      try {
+        const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Vienna',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).formatToParts(d);
+        const y = parts.find((p) => p.type === 'year')?.value || '2026';
+        const m = parts.find((p) => p.type === 'month')?.value || '01';
+        const day = parts.find((p) => p.type === 'day')?.value || '01';
+        return `${y}-${m}-${day}`;
+      } catch {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function addDaysYmd(ymd, days) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function getMondayOfWeekYmd(ymd) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      const dow = dt.getUTCDay(); // 0=Sun..6=Sat
+      const diff = dow === 0 ? -6 : 1 - dow;
+      return addDaysYmd(ymd, diff);
+    }
+
+    function fmtTimeOnlyVienna(iso) {
+      if (!iso) return '–';
+      try {
+        return new Intl.DateTimeFormat('de-AT', {
+          timeZone: 'Europe/Vienna',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(iso));
+      } catch {
+        return '–';
+      }
+    }
+
+    function initSessionDateDefaults() {
+      const todayYmd = viennaDateKey(new Date());
+      const sd = document.getElementById('ns-rec-start-date');
+      const ed = document.getElementById('ns-rec-end-date');
+      const st = document.getElementById('ns-start');
+      if (sd && !sd.value) sd.value = todayYmd;
+      if (ed && !ed.value) ed.value = addDaysYmd(sd ? sd.value : todayYmd, 55);
+      if (st && !st.value) st.value = `${todayYmd}T18:00`;
+    }
+
+    function applySessionFormModeUI() {
+      const isRec = sessionFormMode === 'recurring';
+      document.getElementById('ns-mode-recurring').classList.toggle('is-active', isRec);
+      document.getElementById('ns-mode-recurring').setAttribute('aria-pressed', isRec ? 'true' : 'false');
+      document.getElementById('ns-mode-single').classList.toggle('is-active', !isRec);
+      document.getElementById('ns-mode-single').setAttribute('aria-pressed', !isRec ? 'true' : 'false');
+      document.getElementById('ns-presets-wrap').style.display = isRec ? 'flex' : 'none';
+
+      document.getElementById('ns-single-start-wrap').style.display = isRec ? 'none' : 'block';
+      document.getElementById('ns-single-dur-wrap').style.display = isRec ? 'none' : 'block';
+      document.getElementById('ns-start').required = !isRec;
+
+      ['ns-rec-days-wrap', 'ns-rec-stime-wrap', 'ns-rec-etime-wrap', 'ns-rec-sdate-wrap', 'ns-rec-edate-wrap'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = isRec ? 'block' : 'none';
+      });
+      document.getElementById('ns-submit-btn').textContent = isRec ? 'Serie anlegen' : 'Session hinzufügen';
+    }
+
+    function renderWeekdayPillsUI() {
+      document.querySelectorAll('#ns-weekdays-pills [data-weekday]').forEach((btn) => {
+        const w = Number(btn.dataset.weekday);
+        btn.classList.toggle('is-active', selectedWeekdays.has(w));
+      });
+    }
+
+    function selectClassTypeByKeywords(keywords) {
+      const sel = document.getElementById('ns-type');
+      if (!sel || !classTypesCache.length) return;
+      const match = classTypesCache.find((c) => {
+        const name = String(c.name || '').toLowerCase();
+        return keywords.some((kw) => name.includes(kw));
+      });
+      if (match) sel.value = match.id;
     }
 
     function fmtPoints(pts) {
@@ -1314,9 +1663,20 @@
       if (!s) return;
       const range = fmtSessionRange(s.starts_at, s.ends_at);
       const matSuffix = s.mat ? ` · ${s.mat}` : '';
-      selectedSessionLabel = `${s.name} · ${range}${matSuffix}`;
+      const cancelSuffix = s.cancelled ? ' · ABGESAGT' : '';
+      selectedSessionLabel = `${s.name} · ${range}${matSuffix}${cancelSuffix}`;
       document.getElementById('qr-session-label').textContent = selectedSessionLabel;
       document.getElementById('att-session-title').textContent = selectedSessionLabel;
+      const cancelBtn = document.getElementById('att-cancel-session-btn');
+      const delBtn = document.getElementById('att-delete-session-btn');
+      if (cancelBtn) {
+        cancelBtn.style.display = 'inline-flex';
+        cancelBtn.textContent = s.cancelled ? 'Training aktivieren' : 'Training absagen';
+      }
+      if (delBtn) {
+        const attended = Number(s.checkin_count || 0);
+        delBtn.style.display = attended === 0 ? 'inline-flex' : 'none';
+      }
       renderMatsOptions();
     }
 
@@ -1341,15 +1701,15 @@
     function selectSession(s) {
       selectedSessionId = s.id;
       selectedSessionData = { ...s };
+      endTransitionTriggeredFor = isSessionEnded(selectedSessionData) ? s.id : null;
+      liveTransitionTriggeredFor = isSessionLive(selectedSessionData) ? s.id : null;
       updateSessionMetaDisplay(selectedSessionData);
       document.getElementById('session-note-form').style.display = 'none';
       document.getElementById('att-toolbar').style.display = 'flex';
       attSearchQuery = '';
       const searchEl = document.getElementById('att-search');
       if (searchEl) searchEl.value = '';
-      document.querySelectorAll('[data-session-btn]').forEach((b) => {
-        b.style.borderColor = b.dataset.sessionBtn === s.id ? 'var(--gold)' : 'var(--border)';
-      });
+      if (sessionsCache.length) renderSessionsSchedule();
       refreshQR();
       loadSessionAttendees();
     }
@@ -1360,17 +1720,30 @@
       const confirmedPill = document.getElementById('att-confirmed-pill');
       const pendingPill = document.getElementById('att-pending-pill');
       const confirmAllBtn = document.getElementById('att-confirm-all-btn');
+      const checkoutAllBtn = document.getElementById('att-checkout-all-btn');
       const plusPill = document.getElementById('att-plus-pill');
       const minusPill = document.getElementById('att-minus-pill');
 
+      const sessionEnded = isSessionEnded(selectedSessionData);
+      const sessionCancelled = Boolean(selectedSessionData && selectedSessionData.cancelled);
       const activeAttendees = currentAttendees.filter((a) => (a.status || 'confirmed') !== 'rejected');
+      const currentlyCheckedIn = activeAttendees.filter((a) => Boolean(a.is_checked_in));
       const total = activeAttendees.length;
       const confirmedCount = activeAttendees.filter((a) => (a.status || 'confirmed') === 'confirmed').length;
       const pendingCount = activeAttendees.filter((a) => a.status === 'pending').length;
       const plusCount = activeAttendees.filter((a) => Number(a.performance_points || 0) > 0).length;
       const minusCount = activeAttendees.filter((a) => Number(a.performance_points || 0) < 0).length;
 
-      countPill.textContent = `${total} eingecheckt`;
+      if (sessionCancelled) {
+        countPill.textContent = 'Abgesagt (Ausnahme)';
+      } else if (sessionEnded) {
+        countPill.textContent = `${total} teilgenommen · ausgecheckt`;
+      } else {
+        countPill.textContent = `${currentlyCheckedIn.length} eingecheckt`;
+      }
+      if (checkoutAllBtn) {
+        checkoutAllBtn.style.display = (!sessionCancelled && !sessionEnded && currentlyCheckedIn.length > 0) ? 'inline-flex' : 'none';
+      }
       if (confirmedCount > 0 && pendingCount > 0) {
         confirmedPill.textContent = `${confirmedCount} bestätigt`;
         confirmedPill.style.display = 'inline-flex';
@@ -1403,14 +1776,14 @@
       const q = attSearchQuery.trim().toLowerCase();
       if (quickAddEl) {
         if (q.length >= 2 && selectedSessionId) {
-          const checkedSet = new Set(activeAttendees.map((a) => a.profile_id));
+          const checkedSet = new Set(currentlyCheckedIn.map((a) => a.profile_id));
           const candidates = allMembersCache
             .filter((m) => !checkedSet.has(m.id))
             .filter((m) => (m.full_name || '').toLowerCase().includes(q) || (m.phone || '').toLowerCase().includes(q))
             .slice(0, 5);
           if (candidates.length > 0) {
             quickAddEl.innerHTML = candidates.map((m) => `
-              <button type="button" class="btn btn-ghost btn-sm" data-quick-checkin="${esc(m.id)}">+ ${esc(m.full_name)} einchecken</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-quick-checkin="${esc(m.id)}">+ ${esc(m.full_name)} ${sessionEnded ? 'nachtragen' : 'einchecken'}</button>
             `).join('');
             quickAddEl.style.display = 'flex';
             quickAddEl.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
@@ -1428,6 +1801,10 @@
 
       if (!selectedSessionId) {
         listEl.innerHTML = '<p class="small muted">Noch keine Session gewählt.</p>';
+        return;
+      }
+      if (sessionCancelled && !currentAttendees.length) {
+        listEl.innerHTML = '<p class="small muted">Dieses Training ist abgesagt (Ausnahme). Klicke oben auf <strong>Training aktivieren</strong>, falls es doch stattfindet.</p>';
         return;
       }
       if (!currentAttendees.length) {
@@ -1462,6 +1839,8 @@
         const status = a.status || 'confirmed';
         const isPending = status === 'pending';
         const isRejected = status === 'rejected';
+        const isCheckedOut = Boolean(a.checked_out_at || sessionEnded);
+        const isLiveCheckedIn = Boolean(a.is_checked_in);
         const pts = Number(a.performance_points || 0);
         const scoreCls = pts > 0 ? 'is-pos' : (pts < 0 ? 'is-neg' : '');
         const isNoteOpen = openNoteId === a.id;
@@ -1470,7 +1849,12 @@
           ? `<span class="pill pill-red">Offen</span>`
           : (isRejected
             ? `<span class="pill pill-red">Abgelehnt</span>`
-            : `<span class="pill pill-green">✓ Bestätigt</span>`);
+            : (isCheckedOut
+              ? `<span class="pill pill-gold">✓ Gezählt · Ausgecheckt</span>`
+              : `<span class="pill pill-green">✓ Eingecheckt</span>`));
+        const checkoutMeta = (!isRejected && isCheckedOut)
+          ? ` · Check-Out: ${window.TBTAuth.fmtDateTime(a.checked_out_at || selectedSessionData?.ends_at)} (${a.checkout_reason === 'manual' ? 'Manuell' : 'Auto'})`
+          : '';
 
         return `
           <div class="flat-list-row ${rowCls}" data-att-row="${esc(a.id)}">
@@ -1480,7 +1864,7 @@
                 ${statusBadge}
               </div>
               <div class="small muted" style="margin-top:2px;">
-                Check-In: ${a.checked_in_at ? window.TBTAuth.fmtDateTime(a.checked_in_at) : 'k. A.'}
+                Check-In: ${a.checked_in_at ? window.TBTAuth.fmtDateTime(a.checked_in_at) : 'k. A.'}${checkoutMeta}
                 ${a.status_reason && isPending ? ` · <span style="color:var(--red-text);font-weight:600;">${esc(a.status_reason)}</span>` : ''}
                 ${a.performance_note ? ` · <span style="color:var(--text);">${esc(a.performance_note)}</span>` : ''}
               </div>
@@ -1496,6 +1880,7 @@
               ${isPending ? `
                 <button type="button" class="att-status-btn is-confirm" data-status-id="${esc(a.id)}" data-status-val="confirmed" aria-label="Check-In von ${esc(a.full_name)} bestätigen">✓</button>
                 <button type="button" class="att-status-btn is-reject" data-status-id="${esc(a.id)}" data-status-val="rejected" aria-label="Check-In von ${esc(a.full_name)} ablehnen">✕</button>
+                ${isLiveCheckedIn ? `<button type="button" class="btn btn-ghost btn-sm" data-checkout-id="${esc(a.id)}">Check-Out</button>` : ''}
               ` : (isRejected ? `
                 <button type="button" class="att-status-btn is-confirm" data-status-id="${esc(a.id)}" data-status-val="confirmed" aria-label="${esc(a.full_name)} wieder bestätigen">✓ Wiederherstellen</button>
               ` : `
@@ -1503,6 +1888,8 @@
                 <button type="button" class="att-pts-btn is-minus" data-pts-id="${esc(a.id)}" data-pts-delta="-1" aria-label="Minus Punkt für ${esc(a.full_name)}">−1</button>
                 <span class="att-score ${scoreCls}" data-score-for="${esc(a.id)}">${fmtPoints(pts)}</span>
                 <button type="button" class="att-pts-btn is-plus" data-pts-id="${esc(a.id)}" data-pts-delta="1" aria-label="Plus Punkt für ${esc(a.full_name)}">+1</button>
+                ${isLiveCheckedIn ? `<button type="button" class="btn btn-ghost btn-sm" data-checkout-id="${esc(a.id)}">Check-Out</button>` : ''}
+                ${(!sessionEnded && a.checked_out_at) ? `<button type="button" class="btn btn-ghost btn-sm" data-recheckin-pid="${esc(a.profile_id)}" data-recheckin-name="${esc(a.full_name)}">Wieder einchecken</button>` : ''}
                 <button type="button" class="att-status-btn is-reject" data-status-id="${esc(a.id)}" data-status-val="rejected" aria-label="Check-In von ${esc(a.full_name)} ablehnen">✕</button>
               `)}
             </div>
@@ -1512,6 +1899,12 @@
 
       listEl.querySelectorAll('[data-status-id]').forEach((btn) => {
         btn.addEventListener('click', () => setAttendanceStatus(btn.dataset.statusId, btn.dataset.statusVal));
+      });
+      listEl.querySelectorAll('[data-checkout-id]').forEach((btn) => {
+        btn.addEventListener('click', () => checkoutAttendance(btn.dataset.checkoutId, btn));
+      });
+      listEl.querySelectorAll('[data-recheckin-pid]').forEach((btn) => {
+        btn.addEventListener('click', () => quickCheckInMember(btn.dataset.recheckinPid, btn.dataset.recheckinName, btn));
       });
       listEl.querySelectorAll('[data-pts-id]').forEach((btn) => {
         btn.addEventListener('click', () => adjustPoints(btn.dataset.ptsId, Number(btn.dataset.ptsDelta)));
@@ -1554,16 +1947,26 @@
       currentAttendees = d.attendees || [];
       renderSessionAttendees();
 
-      const activeList = currentAttendees.filter((a) => (a.status || 'confirmed') !== 'rejected');
-      const pendingLen = activeList.filter((a) => a.status === 'pending').length;
+      const activeList = currentAttendees.filter((a) => Boolean(a.is_checked_in));
+      const attendedList = currentAttendees.filter((a) => (a.status || 'confirmed') !== 'rejected');
+      const pendingLen = attendedList.filter((a) => a.status === 'pending').length;
       const badge = document.querySelector(`[data-session-btn="${selectedSessionId}"] .time-badge`);
       if (badge) {
-        badge.textContent = pendingLen > 0 ? `${activeList.length} da · ${pendingLen} offen` : `${activeList.length} da`;
+        if (selectedSessionData && selectedSessionData.cancelled) {
+          badge.className = 'time-badge red';
+          badge.textContent = 'Abgesagt';
+        } else if (isSessionEnded(selectedSessionData)) {
+          badge.className = 'time-badge muted';
+          badge.textContent = `Beendet · ${attendedList.length} teilg.`;
+        } else {
+          badge.className = `time-badge ${pendingLen > 0 ? 'red' : 'gold'}`;
+          badge.textContent = pendingLen > 0 ? `${activeList.length} da · ${pendingLen} offen` : `${activeList.length} da`;
+        }
       }
 
-      const checkedSet = new Set(activeList.map((a) => a.profile_id));
-      checkedInProfileIds = checkedSet;
-      const notChecked = allMembersCache.filter((m) => !checkedSet.has(m.id));
+      checkedInProfileIds = new Set(activeList.map((a) => a.profile_id));
+      checkedInAttByProfile = new Map(activeList.map((a) => [a.profile_id, a.id]));
+      const notChecked = allMembersCache.filter((m) => !checkedInProfileIds.has(m.id));
       const manualForm = document.getElementById('att-manual-form');
       const manualSelect = document.getElementById('att-manual-member');
       if (manualForm && manualSelect) {
@@ -1577,6 +1980,86 @@
       if (!editingMemberId && allMembersCache.length) {
         renderMembersTable();
       }
+    }
+
+    async function checkoutAttendance(attendanceId, btnEl) {
+      if (!attendanceId) return;
+      if (btnEl) btnEl.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/attendances/${encodeURIComponent(attendanceId)}/checkout`, {
+        method: 'POST',
+      });
+      if (btnEl) btnEl.disabled = false;
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showStatus(d.error || 'Check-Out fehlgeschlagen.', 'error');
+        return;
+      }
+      showStatus('Teilnehmer ausgecheckt (Training bleibt gezählt).');
+      memberHistoryCache.clear();
+      await loadSessionAttendees();
+      await loadOverview(true);
+    }
+
+    async function toggleSessionCancelled(sessionId, nextCancelled, btnEl) {
+      if (!sessionId) return;
+      if (btnEl) btnEl.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(sessionId)}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ cancelled: nextCancelled }),
+      });
+      if (btnEl) btnEl.disabled = false;
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showStatus(d.error || 'Status konnte nicht geändert werden.', 'error');
+        return;
+      }
+      showStatus(nextCancelled ? 'Training abgesagt (Ausnahme gespeichert).' : 'Training wieder aktiviert.');
+      await loadOverview(true);
+      if (selectedSessionId === sessionId) {
+        await loadSessionAttendees();
+        refreshQR();
+      }
+    }
+
+    async function deleteSessionById(sessionId, scope = 'single') {
+      if (!sessionId) return;
+      const msg = scope === 'series'
+        ? 'Alle zukünftigen ungenutzten Termine dieser Serie löschen?'
+        : 'Diesen Trainingstermin endgültig löschen?';
+      if (!window.confirm(msg)) return;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(sessionId)}?scope=${encodeURIComponent(scope)}`, {
+        method: 'DELETE',
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        showStatus(d.error || 'Session konnte nicht gelöscht werden.', 'error');
+        return;
+      }
+      if (selectedSessionId === sessionId) {
+        selectedSessionId = null;
+        selectedSessionData = null;
+      }
+      showStatus(scope === 'series' ? `${d.deletedCount || 0} Termine gelöscht.` : 'Session gelöscht.');
+      await loadOverview();
+    }
+
+    async function checkoutAllSession(btnEl) {
+      if (!selectedSessionId) return;
+      if (btnEl) btnEl.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(selectedSessionId)}/checkout-all`, {
+        method: 'POST',
+      });
+      if (btnEl) btnEl.disabled = false;
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showStatus(d.error || 'Check-Out fehlgeschlagen.', 'error');
+        return;
+      }
+      const d = await r.json().catch(() => ({}));
+      showStatus(`${d.checkedOutCount || 0} Teilnehmer ausgecheckt.`);
+      memberHistoryCache.clear();
+      await loadSessionAttendees();
+      await loadOverview(true);
     }
 
     async function quickCheckinMember(profileId, btnEl) {
@@ -1596,6 +2079,7 @@
       const searchEl = document.getElementById('att-search');
       if (searchEl) searchEl.value = '';
       showStatus('Teilnehmer eingecheckt.');
+      memberHistoryCache.delete(profileId);
       await loadSessionAttendees();
       await loadOverview(true);
     }
@@ -1628,6 +2112,7 @@
       const target = currentAttendees.find((a) => a.id === attendanceId);
       const label = newStatus === 'confirmed' ? 'bestätigt' : (newStatus === 'rejected' ? 'abgelehnt' : 'auf offen gesetzt');
       if (target) showStatus(`${target.full_name}: ${label}.`);
+      if (target && target.profile_id) memberHistoryCache.delete(target.profile_id);
       loadOverview(true);
     }
 
@@ -1662,6 +2147,7 @@
       renderSessionAttendees();
       const target = currentAttendees.find((a) => a.id === attendanceId);
       if (target) {
+        if (target.profile_id) memberHistoryCache.delete(target.profile_id);
         showStatus(`${target.full_name}: ${fmtPoints(target.performance_points)} Punkte`);
       }
       loadOverview(true);
@@ -1707,6 +2193,20 @@
       showStatus(`${d.confirmedCount || 0} offene Check-Ins bestätigt.`);
       await loadSessionAttendees();
       await loadOverview(true);
+    });
+
+    document.getElementById('att-checkout-all-btn').addEventListener('click', () => {
+      checkoutAllSession(document.getElementById('att-checkout-all-btn'));
+    });
+
+    document.getElementById('att-cancel-session-btn').addEventListener('click', () => {
+      if (!selectedSessionId || !selectedSessionData) return;
+      toggleSessionCancelled(selectedSessionId, !selectedSessionData.cancelled, document.getElementById('att-cancel-session-btn'));
+    });
+
+    document.getElementById('att-delete-session-btn').addEventListener('click', () => {
+      if (!selectedSessionId) return;
+      deleteSessionById(selectedSessionId, 'single');
     });
 
     document.getElementById('att-mat-select').addEventListener('change', async (e) => {
@@ -1851,6 +2351,7 @@
         return;
       }
       showStatus('Teilnehmer eingecheckt.');
+      memberHistoryCache.delete(profileId);
       await loadSessionAttendees();
       await loadOverview(true);
     });
@@ -2174,6 +2675,28 @@
       container.querySelectorAll('[data-quick-checkin]').forEach((btn) => {
         btn.addEventListener('click', () => quickCheckInMember(btn.dataset.quickCheckin, btn.dataset.quickName, btn));
       });
+      container.querySelectorAll('[data-quick-checkout]').forEach((btn) => {
+        btn.addEventListener('click', () => checkoutAttendance(btn.dataset.quickCheckout, btn));
+      });
+      container.querySelectorAll('[data-history-all]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pid = btn.dataset.historyAll;
+          if (memberHistoryShowAll.has(pid)) memberHistoryShowAll.delete(pid);
+          else memberHistoryShowAll.add(pid);
+          renderMembersTable();
+        });
+      });
+      container.querySelectorAll('[data-jump-session]').forEach((btn) => {
+        btn.addEventListener('click', () => jumpToSessionInSchedule(btn.dataset.jumpSession));
+      });
+      container.querySelectorAll('[data-excel-history]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pid = btn.dataset.excelHistory;
+          excelHistoryMemberId = excelHistoryMemberId === pid ? null : pid;
+          if (excelHistoryMemberId) ensureMemberHistory(excelHistoryMemberId);
+          renderMembersTable();
+        });
+      });
 
       if (isOwnerState) {
         container.querySelectorAll('[data-regen-id]').forEach((btn) => {
@@ -2221,13 +2744,149 @@
       }
     }
 
+    async function ensureMemberHistory(profileId, force = false) {
+      if (!profileId) return;
+      if (!force && (memberHistoryCache.has(profileId) || memberHistoryLoading.has(profileId))) return;
+      memberHistoryLoading.add(profileId);
+      try {
+        const r = await window.TBTAuth.apiFetch(`/api/admin/members/${encodeURIComponent(profileId)}/history`);
+        if (r.ok) {
+          const d = await r.json();
+          memberHistoryCache.set(profileId, d.history || []);
+        } else {
+          memberHistoryCache.set(profileId, []);
+        }
+      } catch {
+        // leave uncached on transient network failure
+      } finally {
+        memberHistoryLoading.delete(profileId);
+        renderMembersTable();
+      }
+    }
+
+    function renderMemberHistoryBlock(profileId) {
+      if (memberHistoryLoading.has(profileId) && !memberHistoryCache.has(profileId)) {
+        return `<div class="mcl-history-box"><span class="small muted">Lade Trainingsverlauf &amp; Notizen…</span></div>`;
+      }
+      const items = memberHistoryCache.get(profileId);
+      if (!items) {
+        return `<div class="mcl-history-box"><span class="small muted">Lade Trainingsverlauf &amp; Notizen…</span></div>`;
+      }
+      if (!items.length) {
+        return `<div class="mcl-history-box"><div class="mcl-history-head"><strong class="small muted" style="text-transform:uppercase;letter-spacing:0.05em;">Trainingsverlauf &amp; Notizen</strong></div><span class="small muted">Noch keine Trainings erfasst.</span></div>`;
+      }
+      const showAll = memberHistoryShowAll.has(profileId);
+      const visible = showAll ? items : items.slice(0, 5);
+      const rowsHtml = visible.map((h) => {
+        const pts = Number(h.performance_points || 0);
+        const ptsBadge = pts !== 0
+          ? `<span class="time-badge ${pts > 0 ? 'gold' : 'red'}" style="font-size:0.72rem;padding:2px 7px;">${fmtPoints(pts)} Pkt.</span>`
+          : '';
+        let stPill = '<span class="pill pill-gold" style="font-size:0.7rem;">✓ Gezählt</span>';
+        if (h.status === 'rejected') stPill = '<span class="pill pill-red" style="font-size:0.7rem;">Abgelehnt</span>';
+        else if (h.status === 'pending') stPill = '<span class="pill pill-red" style="font-size:0.7rem;">Offen</span>';
+        else if (h.is_checked_in) stPill = '<span class="pill pill-green" style="font-size:0.7rem;">● Aktiv</span>';
+        const outTxt = h.checked_out_at ? ` · Out: ${fmtTimeOnlyVienna(h.checked_out_at)}` : '';
+        const noteHtml = h.performance_note
+          ? `<div class="mcl-history-note">Notiz: ${esc(h.performance_note)}</div>`
+          : '';
+        const focusHtml = h.session_focus
+          ? `<div class="small muted" style="margin-top:2px;">Fokus: ${esc(h.session_focus)}</div>`
+          : '';
+        return `
+          <div class="mcl-history-item">
+            <div style="min-width:0;flex:1 1 220px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(h.session_name)}</strong>
+                ${stPill}
+                ${ptsBadge}
+              </div>
+              <div class="small muted" style="margin-top:2px;">
+                ${h.checked_in_at ? window.TBTAuth.fmtDateTime(h.checked_in_at) : 'k. A.'}${outTxt}${h.mat ? ` · ${esc(h.mat)}` : ''}
+              </div>
+              ${focusHtml}
+              ${noteHtml}
+            </div>
+            ${h.session_id ? `<button type="button" class="btn btn-ghost btn-sm" data-jump-session="${esc(h.session_id)}">Session →</button>` : ''}
+          </div>
+        `;
+      }).join('');
+      const moreBtn = items.length > 5
+        ? `<button type="button" class="btn btn-ghost btn-sm" data-history-all="${esc(profileId)}">${showAll ? 'Weniger zeigen' : `Alle ${items.length} anzeigen`}</button>`
+        : '';
+      return `
+        <div class="mcl-history-box">
+          <div class="mcl-history-head">
+            <strong class="small muted" style="text-transform:uppercase;letter-spacing:0.05em;">Trainingsverlauf &amp; Notizen (${items.length})</strong>
+            ${moreBtn}
+          </div>
+          <div class="mcl-history-list">${rowsHtml}</div>
+        </div>
+      `;
+    }
+
+    async function jumpToSessionInSchedule(sessionId) {
+      if (!sessionId) return;
+      setAdminTab('checkin');
+      let s = sessionsCache.find((x) => x.id === sessionId);
+      if (!s) {
+        await ensureSessionsRangeLoaded(addDaysYmd(viennaDateKey(new Date()), -365), addDaysYmd(viennaDateKey(new Date()), 90));
+        s = sessionsCache.find((x) => x.id === sessionId);
+      }
+      if (s) {
+        const baseMonday = getMondayOfWeekYmd(viennaDateKey(new Date()));
+        const targetMonday = getMondayOfWeekYmd(viennaDateKey(s.starts_at));
+        const diffDays = Math.round((new Date(`${targetMonday}T12:00:00Z`).getTime() - new Date(`${baseMonday}T12:00:00Z`).getTime()) / 86400000);
+        calWeekOffset = Math.round(diffDays / 7);
+        selectSession(s);
+        const card = document.getElementById('session-attendees-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    async function ensureSessionsRangeLoaded(fromYmd, toYmd) {
+      const fromTs = new Date(`${fromYmd}T00:00:00Z`).getTime();
+      if (sessionsLoadedFromMs !== null && fromTs >= sessionsLoadedFromMs) return;
+      const toTsIso = `${toYmd}T23:59:59Z`;
+      const fromTsIso = `${fromYmd}T00:00:00Z`;
+      try {
+        const r = await window.TBTAuth.apiFetch(`/api/admin/sessions?from=${encodeURIComponent(fromTsIso)}&to=${encodeURIComponent(toTsIso)}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        const incoming = d.sessions || [];
+        const byId = new Map(sessionsCache.map((s) => [s.id, s]));
+        for (const s of incoming) {
+          byId.set(s.id, s);
+        }
+        sessionsCache = [...byId.values()].sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+        sessionsLoadedFromMs = fromTs;
+      } catch {
+        // ignore transient network errors
+      }
+    }
+
     function renderChecklistView(members, totalAll) {
       const checklistEl = document.getElementById('members-checklist');
       const sessionText = document.getElementById('checklist-session-text');
+      const sessionEnded = Boolean(selectedSessionData && isSessionEnded(selectedSessionData));
+      const sessionCancelled = Boolean(selectedSessionData && selectedSessionData.cancelled);
+      const sessionIsLiveNow = Boolean(selectedSessionId && selectedSessionData && isSessionLive(selectedSessionData));
+      const sessionIsActive = sessionIsLiveNow;
+      const attendedCount = currentAttendees.filter((a) => (a.status || 'confirmed') !== 'rejected').length;
+
       if (sessionText) {
-        sessionText.textContent = selectedSessionId
-          ? `Check-In aktiv: ${selectedSessionLabel} (${checkedInProfileIds.size} da)`
-          : 'Keine Trainingseinheit gewählt (Check-In-Box deaktiviert)';
+        if (!selectedSessionId || !selectedSessionData) {
+          sessionText.textContent = 'Aktuell läuft keine Trainingseinheit — alle Mitglieder sind ausgecheckt.';
+        } else if (sessionCancelled) {
+          sessionText.textContent = `Abgesagt: ${selectedSessionLabel} — kein Check-In aktiv.`;
+        } else if (sessionEnded) {
+          sessionText.textContent = `Training beendet: ${selectedSessionLabel} · Alle ausgecheckt (${attendedCount} gezählt)`;
+        } else if (!sessionIsLiveNow) {
+          const openAtIso = new Date(new Date(selectedSessionData.starts_at).getTime() - 15 * 60000).toISOString();
+          sessionText.textContent = `Nächstes Training: ${selectedSessionLabel} · Check-In öffnet um ${fmtTimeOnlyVienna(openAtIso)} Uhr (15 Min. vorher)`;
+        } else {
+          sessionText.textContent = `Check-In aktiv: ${selectedSessionLabel} (${checkedInProfileIds.size} da)`;
+        }
       }
 
       if (!members.length) {
@@ -2244,14 +2903,15 @@
       checklistEl.innerHTML = members.map((m, idx) => {
         const isExpanded = expandedMemberId === m.id;
         const isEditing = isOwnerState && editingMemberId === m.id;
-        const isCheckedIn = Boolean(selectedSessionId && checkedInProfileIds.has(m.id));
+        const isCheckedIn = Boolean(sessionIsActive && checkedInProfileIds.has(m.id));
+        const activeAttId = isCheckedIn ? (checkedInAttByProfile.get(m.id) || '') : '';
         const realEmail = isInternalEmail(m.email) ? '' : String(m.email || '');
         const openAmt = Number(m.open_total || 0);
         const canEditRole = m.role !== 'developer';
 
         const initials = String(m.full_name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
         let checkControl = '';
-        if (selectedSessionId) {
+        if (sessionIsActive) {
           checkControl = isCheckedIn
             ? `<button type="button" class="mcl-check-btn is-checked" disabled aria-pressed="true" aria-label="${esc(m.full_name)} bereits eingecheckt" title="Eingecheckt"><span class="mcl-legacy-mark">✓</span><span class="mcl-initials" aria-hidden="true">${esc(initials)}</span><span class="mcl-mob-dot is-on" aria-hidden="true">✓</span></button>`
             : `<button type="button" class="mcl-check-btn" data-quick-checkin="${esc(m.id)}" data-quick-name="${esc(m.full_name)}" aria-pressed="false" aria-label="${esc(m.full_name)} einchecken" title="Einchecken"><span class="mcl-legacy-mark"></span><span class="mcl-initials" aria-hidden="true">${esc(initials)}</span><span class="mcl-mob-dot" aria-hidden="true">✓</span></button>`;
@@ -2317,11 +2977,13 @@
                   <div class="mcl-meta-item"><strong>Einladungscode</strong>${m.invite_code ? `<code style="color:var(--gold);font-weight:700;">${esc(m.invite_code)}</code>` : 'Eingelöst'}</div>
                 </div>
                 <div class="mcl-actions">
+                  ${activeAttId ? `<button type="button" class="btn btn-ghost btn-sm" data-quick-checkout="${esc(activeAttId)}" data-quick-name="${esc(m.full_name)}">Auschecken</button>` : ''}
                   <button type="button" class="btn btn-ghost btn-sm" data-cash-id="${esc(m.id)}" data-cash-name="${esc(m.full_name)}">Bar €</button>
                   ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-edit-id="${esc(m.id)}">Bearbeiten</button>` : ''}
                   ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-tariff-id="${esc(m.id)}">Tarif</button>` : ''}
                   ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-regen-id="${esc(m.id)}" data-regen-name="${esc(m.full_name)}">Neuer Code</button>` : ''}
                 </div>
+                ${renderMemberHistoryBlock(m.id)}
               </div>
             `;
           }
@@ -2356,6 +3018,7 @@
           } else {
             expandedMemberId = id;
             editingMemberId = null;
+            ensureMemberHistory(id);
           }
           renderMembersTable();
         });
@@ -2397,9 +3060,11 @@
         return;
       }
 
+      const sessionIsActive = Boolean(selectedSessionId && selectedSessionData && isSessionLive(selectedSessionData));
       mBody.innerHTML = members.map((m, idx) => {
         const isEditing = isOwnerState && editingMemberId === m.id;
-        const isCheckedIn = Boolean(selectedSessionId && checkedInProfileIds.has(m.id));
+        const isCheckedIn = Boolean(sessionIsActive && checkedInProfileIds.has(m.id));
+        const activeAttId = isCheckedIn ? (checkedInAttByProfile.get(m.id) || '') : '';
         const realEmail = isInternalEmail(m.email) ? '' : String(m.email || '');
         const canEditRole = m.role !== 'developer';
 
@@ -2423,9 +3088,9 @@
              </select>`
           : `<span class="pill ${m.role === 'owner' || m.role === 'developer' ? 'pill-gold' : 'pill-red'}">${esc(m.role)}</span>`;
 
-        const checkinBtnHtml = selectedSessionId
+        const checkinBtnHtml = sessionIsActive
           ? (isCheckedIn
-              ? `<span class="pill pill-gold" title="In aktiver Trainingseinheit eingecheckt">Da</span>`
+              ? `<span class="pill pill-green" title="In aktiver Trainingseinheit eingecheckt">Da</span>${activeAttId ? `<button type="button" class="btn btn-ghost btn-sm" data-quick-checkout="${esc(activeAttId)}" data-quick-name="${esc(m.full_name)}">Check-Out</button>` : ''}`
               : `<button type="button" class="btn btn-ghost btn-sm" data-quick-checkin="${esc(m.id)}" data-quick-name="${esc(m.full_name)}">+ Da</button>`)
           : '';
 
@@ -2436,11 +3101,16 @@
              </div>`
           : `<div class="excel-actions-wrap" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                ${checkinBtnHtml}
+               <button type="button" class="btn btn-ghost btn-sm" data-excel-history="${esc(m.id)}">Verlauf</button>
                <button type="button" class="btn btn-ghost btn-sm" data-cash-id="${esc(m.id)}" data-cash-name="${esc(m.full_name)}">Bar €</button>
                ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-edit-id="${esc(m.id)}">Bearbeiten</button>` : ''}
                ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-tariff-id="${esc(m.id)}">Tarif</button>` : ''}
                ${isOwnerState ? `<button type="button" class="btn btn-ghost btn-sm" data-regen-id="${esc(m.id)}" data-regen-name="${esc(m.full_name)}">Code</button>` : ''}
              </div>`;
+
+        const historySubRow = excelHistoryMemberId === m.id
+          ? `<tr class="excel-history-row"><td colspan="${colSpan}">${renderMemberHistoryBlock(m.id)}</td></tr>`
+          : '';
 
         return `
           <tr class="${isEditing ? 'is-editing-row' : ''}" data-member-row="${esc(m.id)}">
@@ -2456,6 +3126,7 @@
             <td data-label="Check-In" class="muted">${m.last_checkin_at ? window.TBTAuth.fmtDateTime(m.last_checkin_at) : 'k. A.'}</td>
             <td data-label="Aktion">${actionsCell}</td>
           </tr>
+          ${historySubRow}
         `;
       }).join('');
 
@@ -2541,6 +3212,7 @@
         return;
       }
       showStatus(`${name} eingecheckt.`);
+      memberHistoryCache.delete(profileId);
       await loadSessionAttendees();
       await loadOverview(true);
     }
@@ -2727,31 +3399,61 @@
       }
 
       const typeSelect = document.getElementById('ns-type');
-      typeSelect.innerHTML = (data.classTypes || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+      classTypesCache = data.classTypes || [];
+      typeSelect.innerHTML = classTypesCache.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
-      const listEl = document.getElementById('sessions-list');
       const sessions = data.sessions || [];
+      sessionsCache = sessions;
+      if (data.sessionsRangeFrom) {
+        const ms = new Date(data.sessionsRangeFrom).getTime();
+        if (Number.isFinite(ms) && (sessionsLoadedFromMs === null || ms > sessionsLoadedFromMs)) {
+          sessionsLoadedFromMs = ms;
+        }
+      }
+      const nowMs = Date.now();
+      renderSessionsSchedule();
       if (!sessions.length) {
-        listEl.innerHTML = '<p class="muted small">Keine aktuellen Sessions gefunden.</p>';
+        selectedSessionId = null;
+        selectedSessionData = null;
+        currentAttendees = [];
+        checkedInProfileIds = new Set();
+        checkedInAttByProfile = new Map();
       } else {
-        listEl.innerHTML = sessions.map((s) => `
-          <button type="button" data-session-btn="${esc(s.id)}" style="text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1px solid ${s.id === selectedSessionId ? 'var(--gold)' : 'var(--border)'};background:var(--bg);color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-            <div>
-              <strong>${esc(s.name)}</strong>
-              <div class="small muted">${fmtSessionRange(s.starts_at, s.ends_at)}${s.mat ? ` · ${esc(s.mat)}` : ''}</div>
-            </div>
-            <span class="time-badge ${s.pending_count > 0 ? 'red' : 'gold'}">${s.pending_count > 0 ? `${s.checkin_count} da · ${s.pending_count} offen` : `${s.checkin_count} da`}</span>
-          </button>
-        `).join('');
-        sessions.forEach((s) => {
-          listEl.querySelector(`[data-session-btn="${s.id}"]`).addEventListener('click', () => selectSession(s));
-        });
+        const liveSession = sessions.find((s) => isSessionLive(s, nowMs));
+        const upcomingSession = sessions.find((s) => !s.cancelled && !isSessionEnded(s, nowMs));
         if (!selectedSessionId && !skipAutoSelect) {
-          const nowMs = Date.now();
-          const activeOrUpcoming = [...sessions]
-            .reverse()
-            .find((s) => new Date(s.ends_at || s.starts_at).getTime() >= nowMs - 2 * 3600 * 1000);
-          selectSession(activeOrUpcoming || sessions[0]);
+          if (liveSession || upcomingSession) {
+            selectSession(liveSession || upcomingSession);
+          } else {
+            selectedSessionId = null;
+            selectedSessionData = null;
+            currentAttendees = [];
+            checkedInProfileIds = new Set();
+            checkedInAttByProfile = new Map();
+            document.getElementById('qr-session-label').textContent = 'Keine aktive Session';
+            document.getElementById('att-session-title').textContent = 'Wähle oben eine Session aus, um die Teilnehmer zu sehen.';
+            document.getElementById('qr-img').style.display = 'none';
+            document.getElementById('qr-placeholder').textContent = 'Aktuell läuft keine Trainingseinheit';
+            document.getElementById('qr-placeholder').style.display = 'block';
+            document.getElementById('qr-direct-link').style.display = 'none';
+            document.getElementById('qr-bar').style.width = '0%';
+            document.getElementById('qr-timer').textContent = 'Alle beendeten Trainings automatisch ausgecheckt.';
+            const cBtn = document.getElementById('att-cancel-session-btn');
+            const dBtn = document.getElementById('att-delete-session-btn');
+            if (cBtn) cBtn.style.display = 'none';
+            if (dBtn) dBtn.style.display = 'none';
+          }
+        } else if (selectedSessionId) {
+          const fresh = sessions.find((s) => s.id === selectedSessionId);
+          if (fresh) {
+            selectedSessionData = { ...fresh };
+            updateSessionMetaDisplay(selectedSessionData);
+            if (isSessionEnded(fresh, nowMs) || fresh.cancelled) {
+              checkedInProfileIds = new Set();
+              checkedInAttByProfile = new Map();
+              refreshQR();
+            }
+          }
         }
       }
 
@@ -2814,24 +3516,293 @@
     document.getElementById('new-session-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const class_type_id = document.getElementById('ns-type').value;
-      const startsRaw = document.getElementById('ns-start').value;
-      const duration_min = Number(document.getElementById('ns-duration').value) || 60;
       const mat = document.getElementById('ns-mat').value.trim();
-      if (!startsRaw) return;
+      const btn = document.getElementById('ns-submit-btn');
+
+      let payload;
+      if (sessionFormMode === 'recurring') {
+        const weekdays = [...selectedWeekdays].sort((a, b) => a - b);
+        const start_time = document.getElementById('ns-rec-start-time').value;
+        const end_time = document.getElementById('ns-rec-end-time').value;
+        const start_date = document.getElementById('ns-rec-start-date').value;
+        const end_date = document.getElementById('ns-rec-end-date').value;
+        if (!weekdays.length) {
+          showStatus('Bitte mindestens einen Wochentag wählen.', 'error');
+          return;
+        }
+        if (!start_time || !end_time || end_time <= start_time) {
+          showStatus('Endzeit muss nach der Startzeit liegen.', 'error');
+          return;
+        }
+        payload = { mode: 'recurring', class_type_id, weekdays, start_time, end_time, start_date, end_date, mat };
+      } else {
+        const startsRaw = document.getElementById('ns-start').value;
+        const duration_min = Number(document.getElementById('ns-duration').value) || 60;
+        if (!startsRaw) return;
+        payload = { mode: 'single', class_type_id, starts_at: new Date(startsRaw).toISOString(), duration_min, mat };
+      }
+
+      if (btn) btn.disabled = true;
       const r = await window.TBTAuth.apiFetch('/api/admin/sessions', {
         method: 'POST',
-        body: JSON.stringify({ class_type_id, starts_at: new Date(startsRaw).toISOString(), duration_min, mat }),
+        body: JSON.stringify(payload),
       });
+      if (btn) btn.disabled = false;
+      const d = await r.json().catch(() => ({}));
       if (r.ok) {
         document.getElementById('ns-mat').value = '';
         setNewSessionOpen(false);
-        showStatus('Trainingseinheit erstellt.');
+        if (sessionFormMode === 'recurring') {
+          const skipTxt = d.skippedCount > 0 ? ` (${d.skippedCount} bereits vorhanden)` : '';
+          showStatus(`${d.createdCount || 0} Trainingseinheiten angelegt${skipTxt}.`);
+        } else {
+          showStatus('Trainingseinheit erstellt.');
+        }
         await loadOverview();
       } else {
-        const err = await r.json().catch(() => ({}));
-        showStatus(err.error || 'Fehler beim Erstellen', 'error');
+        showStatus(d.error || 'Fehler beim Erstellen', 'error');
       }
     });
+
+    function renderSessionsSchedule() {
+      const calWrap = document.getElementById('sessions-calendar-wrap');
+      const listEl = document.getElementById('sessions-list');
+      const calNav = document.getElementById('cal-nav-wrap');
+      const rangeLabel = document.getElementById('cal-range-label');
+      const btnCal = document.getElementById('sessions-view-cal');
+      const btnList = document.getElementById('sessions-view-list');
+      const showCancelled = Boolean(document.getElementById('show-cancelled-sessions')?.checked);
+
+      const isCal = sessionsViewMode === 'calendar';
+      if (btnCal) {
+        btnCal.classList.toggle('is-active', isCal);
+        btnCal.setAttribute('aria-pressed', isCal ? 'true' : 'false');
+      }
+      if (btnList) {
+        btnList.classList.toggle('is-active', !isCal);
+        btnList.setAttribute('aria-pressed', !isCal ? 'true' : 'false');
+      }
+      if (calWrap) calWrap.style.display = isCal ? 'grid' : 'none';
+      if (calNav) calNav.style.display = isCal ? 'inline-flex' : 'none';
+      if (listEl) listEl.style.display = isCal ? 'none' : 'grid';
+
+      const visibleSessions = sessionsCache.filter((s) => showCancelled || !s.cancelled);
+      const nowMs = Date.now();
+      const todayYmd = viennaDateKey(new Date());
+
+      if (isCal) {
+        const baseMonday = getMondayOfWeekYmd(todayYmd);
+        const weekMonday = addDaysYmd(baseMonday, calWeekOffset * 7);
+        const days = Array.from({ length: 7 }, (_, i) => addDaysYmd(weekMonday, i));
+        const fmtShort = (ymd) => {
+          const [y, m, d] = ymd.split('-');
+          return `${d}.${m}.`;
+        };
+        if (rangeLabel) {
+          rangeLabel.textContent = `${fmtShort(days[0])} – ${fmtShort(days[6])}${days[6].slice(0, 4)}`;
+        }
+        const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+        const byDay = new Map(days.map((d) => [d, []]));
+        for (const s of visibleSessions) {
+          const k = viennaDateKey(s.starts_at);
+          if (byDay.has(k)) byDay.get(k).push(s);
+        }
+
+        calWrap.innerHTML = days.map((ymd, idx) => {
+          const daySessions = (byDay.get(ymd) || []).sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
+          const isToday = ymd === todayYmd;
+          const slotsHtml = daySessions.length === 0
+            ? '<span class="small muted" style="font-size:0.74rem;padding:4px 0;">Frei</span>'
+            : daySessions.map((s) => {
+                const ended = isSessionEnded(s, nowMs);
+                const live = isSessionLive(s, nowMs);
+                const cancelled = Boolean(s.cancelled);
+                const cls = [
+                  'cal-slot',
+                  s.id === selectedSessionId ? 'is-selected' : '',
+                  live ? 'is-live' : '',
+                  cancelled ? 'is-cancelled' : '',
+                ].filter(Boolean).join(' ');
+                const activeCount = Number(s.active_checkin_count ?? s.checkin_count ?? 0);
+                const totalCount = Number(s.checkin_count ?? 0);
+                let statusBadge = `<span class="time-badge gold" style="font-size:0.68rem;padding:2px 6px;">${activeCount} da</span>`;
+                if (cancelled) {
+                  statusBadge = '<span class="time-badge red" style="font-size:0.68rem;padding:2px 6px;">Aus</span>';
+                } else if (ended) {
+                  statusBadge = `<span class="time-badge muted" style="font-size:0.68rem;padding:2px 6px;">${totalCount} teilg.</span>`;
+                } else if (live) {
+                  statusBadge = `<span class="time-badge green" style="font-size:0.68rem;padding:2px 6px;">● ${activeCount} da</span>`;
+                }
+                const excBtn = !ended
+                  ? (cancelled
+                    ? `<button type="button" class="cal-exc-btn is-on" data-cancel-session="${esc(s.id)}" data-cancel-next="0" title="Training wieder aktivieren">Ein</button>`
+                    : `<button type="button" class="cal-exc-btn is-off" data-cancel-session="${esc(s.id)}" data-cancel-next="1" title="Training für diesen Tag ausfallen lassen">Aus</button>`)
+                  : '';
+                return `
+                  <div class="${cls}">
+                    <button type="button" class="cal-slot-select" data-session-btn="${esc(s.id)}">
+                      <span class="cal-slot-time">${fmtTimeOnlyVienna(s.starts_at)}–${fmtTimeOnlyVienna(s.ends_at)}</span>
+                      <span class="cal-slot-title">${esc(s.name)}</span>
+                    </button>
+                    <div class="cal-slot-foot">
+                      ${statusBadge}
+                      ${excBtn}
+                    </div>
+                  </div>
+                `;
+              }).join('');
+          return `
+            <div class="cal-day-col ${isToday ? 'is-today' : ''}">
+              <div class="cal-day-head">
+                <strong>${dayNames[idx]}</strong>
+                <span class="muted">${fmtShort(ymd)}</span>
+              </div>
+              ${slotsHtml}
+            </div>
+          `;
+        }).join('');
+
+        calWrap.querySelectorAll('[data-session-btn]').forEach((btn) => {
+          const s = sessionsCache.find((x) => x.id === btn.dataset.sessionBtn);
+          if (s) btn.addEventListener('click', () => selectSession(s));
+        });
+        calWrap.querySelectorAll('[data-cancel-session]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleSessionCancelled(btn.dataset.cancelSession, btn.dataset.cancelNext === '1', btn);
+          });
+        });
+        return;
+      }
+
+      if (!visibleSessions.length) {
+        listEl.innerHTML = '<p class="muted small">Keine Sessions gefunden. Klicke auf <strong>+ Session / Serie</strong>.</p>';
+        return;
+      }
+
+      const upcomingOrLive = visibleSessions.filter((s) => !isSessionEnded(s, nowMs));
+      const past = visibleSessions.filter((s) => isSessionEnded(s, nowMs)).reverse();
+      const ordered = [...upcomingOrLive, ...past];
+
+      listEl.innerHTML = ordered.map((s) => {
+        const ended = isSessionEnded(s, nowMs);
+        const live = isSessionLive(s, nowMs);
+        const cancelled = Boolean(s.cancelled);
+        const activeCount = Number(s.active_checkin_count ?? s.checkin_count ?? 0);
+        const totalCount = Number(s.checkin_count ?? 0);
+        let badgeCls = 'gold';
+        let badgeText = `Anstehend · ${activeCount} da`;
+        if (cancelled) {
+          badgeCls = 'red';
+          badgeText = 'Abgesagt';
+        } else if (ended) {
+          badgeCls = 'muted';
+          badgeText = `Beendet · ${totalCount} teilg.`;
+        } else if (s.pending_count > 0) {
+          badgeCls = 'red';
+          badgeText = `${activeCount} da · ${s.pending_count} offen`;
+        } else if (live) {
+          badgeCls = 'green';
+          badgeText = `● Läuft · ${activeCount} da`;
+        }
+        const excBtn = !ended
+          ? (cancelled
+            ? `<button type="button" class="cal-exc-btn is-on" data-cancel-session="${esc(s.id)}" data-cancel-next="0">Ein</button>`
+            : `<button type="button" class="cal-exc-btn is-off" data-cancel-session="${esc(s.id)}" data-cancel-next="1">Aus</button>`)
+          : '';
+        return `
+          <div style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid ${s.id === selectedSessionId ? 'var(--gold)' : 'var(--border)'};background:var(--bg);${cancelled ? 'opacity:0.65;' : ''}">
+            <button type="button" data-session-btn="${esc(s.id)}" style="text-align:left;flex:1;min-width:0;border:none;background:none;padding:0;color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <strong style="${cancelled ? 'text-decoration:line-through;' : ''}">${esc(s.name)}</strong>
+                <div class="small muted">${fmtSessionRange(s.starts_at, s.ends_at)}${s.mat ? ` · ${esc(s.mat)}` : ''}</div>
+              </div>
+              <span class="time-badge ${badgeCls}">${badgeText}</span>
+            </button>
+            ${excBtn}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-session-btn]').forEach((btn) => {
+        const s = sessionsCache.find((x) => x.id === btn.dataset.sessionBtn);
+        if (s) btn.addEventListener('click', () => selectSession(s));
+      });
+      listEl.querySelectorAll('[data-cancel-session]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          toggleSessionCancelled(btn.dataset.cancelSession, btn.dataset.cancelNext === '1', btn);
+        });
+      });
+    }
+
+    document.getElementById('sessions-view-cal').addEventListener('click', () => {
+      sessionsViewMode = 'calendar';
+      try { localStorage.setItem('tbt_sessions_view_mode', 'calendar'); } catch {}
+      renderSessionsSchedule();
+    });
+    document.getElementById('sessions-view-list').addEventListener('click', () => {
+      sessionsViewMode = 'list';
+      try { localStorage.setItem('tbt_sessions_view_mode', 'list'); } catch {}
+      renderSessionsSchedule();
+    });
+    document.getElementById('cal-prev-week').addEventListener('click', async () => {
+      calWeekOffset -= 1;
+      const baseMonday = getMondayOfWeekYmd(viennaDateKey(new Date()));
+      const weekMonday = addDaysYmd(baseMonday, calWeekOffset * 7);
+      await ensureSessionsRangeLoaded(addDaysYmd(weekMonday, -28), addDaysYmd(weekMonday, 14));
+      renderSessionsSchedule();
+    });
+    document.getElementById('cal-today-week').addEventListener('click', () => { calWeekOffset = 0; renderSessionsSchedule(); });
+    document.getElementById('cal-next-week').addEventListener('click', () => { calWeekOffset += 1; renderSessionsSchedule(); });
+    document.getElementById('show-cancelled-sessions').addEventListener('change', () => renderSessionsSchedule());
+
+    document.getElementById('ns-mode-recurring').addEventListener('click', () => { sessionFormMode = 'recurring'; applySessionFormModeUI(); });
+    document.getElementById('ns-mode-single').addEventListener('click', () => { sessionFormMode = 'single'; applySessionFormModeUI(); });
+    document.querySelectorAll('#ns-weekdays-pills [data-weekday]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const w = Number(btn.dataset.weekday);
+        if (selectedWeekdays.has(w)) selectedWeekdays.delete(w);
+        else selectedWeekdays.add(w);
+        renderWeekdayPillsUI();
+      });
+    });
+    document.getElementById('ns-days-weekdays').addEventListener('click', () => {
+      selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+      renderWeekdayPillsUI();
+    });
+    document.getElementById('ns-days-all').addEventListener('click', () => {
+      selectedWeekdays = new Set([0, 1, 2, 3, 4, 5, 6]);
+      renderWeekdayPillsUI();
+    });
+    document.querySelectorAll('[data-range-weeks]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const weeks = Number(btn.dataset.rangeWeeks) || 8;
+        const sd = document.getElementById('ns-rec-start-date').value || viennaDateKey(new Date());
+        document.getElementById('ns-rec-end-date').value = addDaysYmd(sd, weeks * 7 - 1);
+      });
+    });
+    document.getElementById('ns-preset-kids').addEventListener('click', () => {
+      sessionFormMode = 'recurring';
+      applySessionFormModeUI();
+      selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+      renderWeekdayPillsUI();
+      selectClassTypeByKeywords(['kids', 'kinder']);
+      document.getElementById('ns-rec-start-time').value = '18:00';
+      document.getElementById('ns-rec-end-time').value = '19:00';
+      initSessionDateDefaults();
+    });
+    document.getElementById('ns-preset-adults').addEventListener('click', () => {
+      sessionFormMode = 'recurring';
+      applySessionFormModeUI();
+      selectedWeekdays = new Set([1, 2, 3, 4, 5]);
+      renderWeekdayPillsUI();
+      selectClassTypeByKeywords(['erwachsene', 'adults', 'all levels']);
+      document.getElementById('ns-rec-start-time').value = '19:00';
+      document.getElementById('ns-rec-end-time').value = '20:00';
+      initSessionDateDefaults();
+    });
+    applySessionFormModeUI();
+    renderWeekdayPillsUI();
 
     async function loadPayments() {
       const year = new Date().getFullYear();
@@ -3475,7 +4446,7 @@
       `;
     }
 
-    function syncThemeFormInputs() {
+    function syncThemeFormInputs(applyPreview = true) {
       const fields = ['bg', 'surface', 'surfaceAlt', 'text', 'accent', 'border', 'chrome'];
       fields.forEach((f) => {
         const inp = document.getElementById(`theme-${f}`);
@@ -3488,20 +4459,9 @@
       document.querySelectorAll('.theme-preset-card').forEach((card) => {
         card.classList.toggle('is-selected', card.dataset.presetId === currentThemeDraft.preset);
       });
-      const mobMode = currentThemeDraft.mobileStyle === 'old-school' ? 'old-school' : 'modern';
-      document.querySelectorAll('[data-mob-style-btn]').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.dataset.mobStyleBtn === mobMode);
-      });
       updateContrastIndicator(currentThemeDraft);
-      applyThemeLivePreview(currentThemeDraft);
+      if (applyPreview) applyThemeLivePreview(currentThemeDraft);
     }
-
-    document.querySelectorAll('[data-mob-style-btn]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        currentThemeDraft.mobileStyle = btn.dataset.mobStyleBtn === 'old-school' ? 'old-school' : 'modern';
-        syncThemeFormInputs();
-      });
-    });
 
     function renderThemePresets() {
       const grid = document.getElementById('theme-preset-grid');
@@ -3559,7 +4519,7 @@
       if (d.theme) {
         currentThemeDraft = {
           preset: d.theme.preset || 'vintage',
-          mobileStyle: d.theme.mobileStyle === 'old-school' ? 'old-school' : 'modern',
+          mobileStyle: 'modern',
           adminDock: Array.isArray(d.theme.adminDock) && d.theme.adminDock.length
             ? [...d.theme.adminDock]
             : ['members', 'checkin', 'payments', 'turnier'],
@@ -3574,7 +4534,7 @@
         };
       }
       renderThemePresets();
-      syncThemeFormInputs();
+      syncThemeFormInputs(false);
       if (typeof renderDockConfigEditor === 'function') renderDockConfigEditor();
       if (typeof renderAdminDock === 'function') renderAdminDock();
     }
@@ -5008,6 +5968,7 @@
       { id: 'payments', label: 'Zahlungen', sheetLabel: '💳 Zahlungen', ownerOnly: true, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>' },
       { id: 'turnier', label: 'Turnier', sheetLabel: '🏆 Turnier', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
       { id: 'blog', label: 'Blog', sheetLabel: '📝 Blog & Artikel', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' },
+      { id: 'shop', label: 'Shop', sheetLabel: '🛍️ Shop & Lager', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>' },
       { id: 'trainers', label: 'Trainer', sheetLabel: '🥋 Trainerteam', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.2 2.1 6.8L12 16l-6.6 4 2.1-6.8L2 9h7z"/></svg>' },
       { id: 'settings', label: 'Einstellungen', sheetLabel: '⚙️ Einstellungen & Design', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
     ];
@@ -5067,6 +6028,7 @@
         ${isOwnerState ? '<button type="button" class="kab-dock-sheet-btn" id="dock-shortcut-custom">🎛️ Dock-Menü anordnen</button>' : ''}
         <a class="kab-dock-sheet-btn" href="/dashboard">👤 Mein Kabinett</a>
         <a class="kab-dock-sheet-btn" href="/turnier">🏆 Öffentliche Turnier-Tabelle</a>
+        <a class="kab-dock-sheet-btn" href="/#shop">🛍️ Öffentlicher Team-Shop</a>
         <a class="kab-dock-sheet-btn" href="/">🏠 Startseite</a>
       `;
 
@@ -5222,6 +6184,7 @@
       renderAdminDock();
     })();
   </script>
+  <script src="/assets/shop-admin.js?v=20261229b"></script>
   <script src="/assets/collapsible.js?v=1"></script>
 </body>
 </html>

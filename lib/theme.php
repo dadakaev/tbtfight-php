@@ -123,7 +123,7 @@ function tbt_mix_hex(string $hexA, string $hexB, float $t): string
  */
 function tbt_resolve_admin_dock(mixed $raw): array
 {
-    $allowed = ['members', 'checkin', 'payments', 'turnier', 'blog', 'trainers', 'settings'];
+    $allowed = ['members', 'checkin', 'payments', 'turnier', 'blog', 'shop', 'trainers', 'settings'];
     $defaultDock = ['members', 'checkin', 'payments', 'turnier'];
     if (!is_array($raw) || empty($raw)) {
         return $defaultDock;
@@ -150,9 +150,8 @@ function tbt_resolve_theme(mixed $raw): array
     $presets = tbt_theme_presets();
     $base = $presets['vintage'];
 
-    $mobileStyle = is_array($raw) && strtolower(trim((string) ($raw['mobileStyle'] ?? 'modern'))) === 'old-school'
-        ? 'old-school'
-        : 'modern';
+    // Single unified mobile design (modern) — prevents dual-style flashing
+    $mobileStyle = 'modern';
     $adminDock = tbt_resolve_admin_dock(is_array($raw) ? ($raw['adminDock'] ?? null) : null);
 
     if (!is_array($raw) || empty($raw['preset'])) {

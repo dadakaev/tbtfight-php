@@ -9,6 +9,7 @@ require_once __DIR__ . '/lib/theme.php';
 require_once __DIR__ . '/lib/programs.php';
 require_once __DIR__ . '/lib/trainers.php';
 require_once __DIR__ . '/lib/tournament.php';
+require_once __DIR__ . '/lib/shop.php';
 
 function send_json(int $status, array $payload): never
 {
@@ -128,18 +129,14 @@ function serve_html(string $filename): never
     try {
         $activeTheme = tbt_get_active_theme();
         $themeTag = tbt_build_theme_style_tag($activeTheme);
-        $mobClass = tbt_mobile_style_class($activeTheme);
-        $dockJson = $filename === 'admin.html'
-            ? ('window.__TBT_ADMIN_DOCK__=' . json_encode($activeTheme['adminDock'] ?? ['members', 'checkin', 'payments', 'turnier'], JSON_UNESCAPED_SLASHES) . ';')
+        $mobClass = 'tbt-mobile-modern';
+        $dockScript = $filename === 'admin.html'
+            ? ('<script>window.__TBT_ADMIN_DOCK__=' . json_encode($activeTheme['adminDock'] ?? ['members', 'checkin', 'payments', 'turnier'], JSON_UNESCAPED_SLASHES) . ';</script>')
             : '';
-        $mobInitScript = <<<HTML
-<script>(function(){{$dockJson}try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;document.addEventListener('DOMContentLoaded',function(){if(!document.body)return;document.body.classList.remove('tbt-mobile-modern','tbt-mobile-oldschool');document.body.classList.add(cls);});}catch(e){}})();</script>
-HTML;
         if (str_contains($html, '</head>')) {
-            $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . $mobInitScript . "\n</head>";
+            $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . ($dockScript !== '' ? ($dockScript . "\n") : '') . '</head>';
             $html = str_replace('</head>', $inject, $html);
         }
-        $html = preg_replace('/<body\b([^>]*)>/i', '<body$1 data-server-mob="' . $mobClass . '">', $html, 1) ?? $html;
         if (preg_match('/<body\b[^>]*class="([^"]*)"/i', $html) === 1) {
             $html = preg_replace('/(<body\b[^>]*class=")([^"]*)"/i', '$1$2 ' . $mobClass . '"', $html, 1) ?? $html;
         } else {
@@ -149,6 +146,7 @@ HTML;
         // Keep serving page even if theme lookup fails
     }
 
+    $html = tbt_inject_pwa_tags($html);
     $html = tbt_bust_asset_versions($html);
 
     if ($filename === 'index.html') {
@@ -179,6 +177,31 @@ HTML;
             }
         } catch (\Throwable) {
             // Fall back to static fallback HTML if lookup fails
+        }
+        try {
+            $activeTournament = tbt_get_active_home_tournament();
+            $pStart = '<!-- TBT_TOURNAMENT_PILLS_START -->';
+            $pEnd = '<!-- TBT_TOURNAMENT_PILLS_END -->';
+            $pStartPos = strpos($html, $pStart);
+            $pEndPos = strpos($html, $pEnd);
+            if ($pStartPos !== false && $pEndPos !== false && $pEndPos > $pStartPos) {
+                $renderedPills = tbt_render_home_hero_pills_html($activeTournament);
+                $html = substr($html, 0, $pStartPos + strlen($pStart))
+                    . ($renderedPills !== '' ? "\n          " . $renderedPills . "\n          " : "\n          ")
+                    . substr($html, $pEndPos);
+            }
+            $nStart = '<!-- TBT_TOURNAMENT_NEWS_START -->';
+            $nEnd = '<!-- TBT_TOURNAMENT_NEWS_END -->';
+            $nStartPos = strpos($html, $nStart);
+            $nEndPos = strpos($html, $nEnd);
+            if ($nStartPos !== false && $nEndPos !== false && $nEndPos > $nStartPos) {
+                $renderedNews = tbt_render_home_news_card_html($activeTournament);
+                $html = substr($html, 0, $nStartPos + strlen($nStart))
+                    . ($renderedNews !== '' ? "\n        " . $renderedNews . "\n        " : "\n        ")
+                    . substr($html, $nEndPos);
+            }
+        } catch (\Throwable) {
+            // Leave empty if lookup fails so expired tournaments are never shown on the homepage
         }
     }
 
@@ -354,10 +377,29 @@ function serve_blog_post_html(string $slug): never
         // Keep serving blog page even if theme lookup fails
     }
 
+    $html = tbt_inject_pwa_tags($html);
     $html = tbt_bust_asset_versions($html);
 
     echo $html;
     exit;
+}
+
+function tbt_inject_pwa_tags(string $html): string
+{
+    if (!str_contains($html, 'rel="manifest"') && str_contains($html, '</head>')) {
+        $pwaHead = implode("\n  ", [
+            '<link rel="manifest" href="/manifest.json" />',
+            '<meta name="mobile-web-app-capable" content="yes" />',
+            '<meta name="apple-mobile-web-app-capable" content="yes" />',
+            '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+            '<meta name="apple-mobile-web-app-title" content="TBT Fight Club" />',
+        ]);
+        $html = str_replace('</head>', '  ' . $pwaHead . "\n</head>", $html);
+    }
+    if (!str_contains($html, 'assets/pwa-install.js') && str_contains($html, '</body>')) {
+        $html = str_replace('</body>', "  <script src=\"/assets/pwa-install.js\" defer></script>\n</body>", $html);
+    }
+    return $html;
 }
 
 function tbt_bust_asset_versions(string $html): string
@@ -370,6 +412,7 @@ function tbt_bust_asset_versions(string $html): string
         'assets/shop.js',
         'assets/auth.js',
         'assets/collapsible.js',
+        'assets/pwa-install.js',
     ];
     foreach ($assets as $rel) {
         $full = __DIR__ . '/' . $rel;
@@ -499,6 +542,61 @@ function tbt_get_active_mats(?string $gymId = null): array
         return [];
     }
     return tbt_sanitize_mats_list($res['data'][0]['mats']);
+}
+
+function tbt_run_auto_checkout(): void
+{
+    static $ran = false;
+    if ($ran) {
+        return;
+    }
+    $ran = true;
+    try {
+        SupabaseClient::request('POST', '/rest/v1/rpc/auto_checkout_ended_sessions', []);
+    } catch (\Throwable) {
+        // Best-effort: PHP checkout evaluation still guards against stale open rows
+    }
+}
+
+/**
+ * @param array<string, mixed> $row
+ * @return array{checked_out_at: ?string, checkout_reason: ?string, is_checked_in: bool, is_session_ended: bool}
+ */
+function tbt_compute_attendance_checkout(array $row, ?string $sessionEndsAt, int $nowTs): array
+{
+    $status = (string) ($row['status'] ?? 'confirmed');
+    $endTs = ($sessionEndsAt !== null && $sessionEndsAt !== '') ? (strtotime($sessionEndsAt) ?: 0) : 0;
+    $isSessionEnded = $endTs > 0 && $nowTs >= $endTs;
+    $checkedOutAt = isset($row['checked_out_at']) && $row['checked_out_at'] !== ''
+        ? (string) $row['checked_out_at']
+        : null;
+    $checkoutReason = isset($row['checkout_reason']) && $row['checkout_reason'] !== ''
+        ? (string) $row['checkout_reason']
+        : null;
+
+    if ($checkedOutAt === null && $isSessionEnded && $status !== 'rejected') {
+        $checkedOutAt = $sessionEndsAt;
+        $checkoutReason = 'auto';
+    }
+
+    if ($checkedOutAt === null && $status !== 'rejected' && !empty($row['checked_in_at'])) {
+        $inTs = strtotime((string) $row['checked_in_at']) ?: 0;
+        if ($inTs > 0 && tbt_format_vienna($inTs, 'Y-m-d') < tbt_format_vienna($nowTs, 'Y-m-d')) {
+            $checkedOutAt = (new DateTimeImmutable(tbt_format_vienna($inTs, 'Y-m-d') . ' 23:59:59', new DateTimeZone('Europe/Vienna')))
+                ->setTimezone(new DateTimeZone('UTC'))
+                ->format('Y-m-d\TH:i:s\Z');
+            $checkoutReason = 'auto';
+        }
+    }
+
+    $isCheckedIn = ($status !== 'rejected') && $checkedOutAt === null && !$isSessionEnded;
+
+    return [
+        'checked_out_at' => $checkedOutAt,
+        'checkout_reason' => $checkoutReason,
+        'is_checked_in' => $isCheckedIn,
+        'is_session_ended' => $isSessionEnded,
+    ];
 }
 
 function handle_api(string $method, string $pathname): never
@@ -670,11 +768,13 @@ function handle_api(string $method, string $pathname): never
     if ($pathname === '/api/me' && $method === 'GET') {
         $ctx = require_auth();
         $userId = (string) $ctx['user']['id'];
+        tbt_run_auto_checkout();
+        $nowTs = time();
 
         $attRes = SupabaseClient::request(
             'GET',
             '/rest/v1/attendances?profile_id=eq.' . rawurlencode($userId) .
-            '&status=neq.rejected&select=id,checked_in_at,session_id,status,class_sessions(starts_at,location,mat,class_types(name))&order=checked_in_at.desc&limit=100'
+            '&status=neq.rejected&select=id,checked_in_at,checked_out_at,checkout_reason,session_id,status,class_sessions(starts_at,ends_at,location,mat,class_types(name))&order=checked_in_at.desc&limit=100'
         );
         $attendances = ($attRes['ok'] && is_array($attRes['data'])) ? $attRes['data'] : [];
 
@@ -698,17 +798,28 @@ function handle_api(string $method, string $pathname): never
             $totalCount = (int) $m[1];
         }
 
-        $formatted = array_map(static function (array $a): array {
-            return [
+        $activeCheckin = null;
+        $formatted = array_map(static function (array $a) use ($nowTs, &$activeCheckin): array {
+            $endsAt = $a['class_sessions']['ends_at'] ?? null;
+            $co = tbt_compute_attendance_checkout($a, is_string($endsAt) ? $endsAt : null, $nowTs);
+            $item = [
                 'id' => $a['id'] ?? null,
                 'checked_in_at' => $a['checked_in_at'] ?? null,
+                'checked_out_at' => $co['checked_out_at'],
+                'checkout_reason' => $co['checkout_reason'],
+                'is_checked_in' => $co['is_checked_in'],
                 'session_id' => $a['session_id'] ?? null,
                 'status' => $a['status'] ?? 'confirmed',
                 'session_name' => $a['class_sessions']['class_types']['name'] ?? 'Training',
                 'starts_at' => $a['class_sessions']['starts_at'] ?? ($a['checked_in_at'] ?? null),
+                'ends_at' => $endsAt,
                 'location' => $a['class_sessions']['location'] ?? 'Hasnerstraße 76, 1160 Wien',
                 'mat' => $a['class_sessions']['mat'] ?? null,
             ];
+            if ($activeCheckin === null && $co['is_checked_in']) {
+                $activeCheckin = $item;
+            }
+            return $item;
         }, $attendances);
 
         // Subscription & payments (best-effort if tables exist)
@@ -745,6 +856,7 @@ function handle_api(string $method, string $pathname): never
         send_json(200, [
             'profile' => $ctx['profile'],
             'stats' => ['total' => $totalCount, 'thisMonth' => $thisMonth],
+            'activeCheckin' => $activeCheckin,
             'attendances' => $formatted,
             'subscription' => $subscription,
             'payments' => $payments,
@@ -802,6 +914,7 @@ function handle_api(string $method, string $pathname): never
     if ($pathname === '/api/checkin' && $method === 'POST') {
         $ctx = require_auth();
         $userId = (string) $ctx['user']['id'];
+        tbt_run_auto_checkout();
         $body = read_json_body();
         $token = trim((string) ($body['token'] ?? ''));
 
@@ -815,11 +928,14 @@ function handle_api(string $method, string $pathname): never
 
         $sRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,ends_at,location,mat,class_types(name)&limit=1'
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,ends_at,cancelled,location,mat,class_types(name)&limit=1'
         );
         $session = ($sRes['ok'] && is_array($sRes['data']) && !empty($sRes['data'][0])) ? $sRes['data'][0] : null;
         if ($session === null) {
             send_json(404, ['status' => 'no-session', 'error' => 'Trainingseinheit wurde nicht gefunden.']);
+        }
+        if (!empty($session['cancelled'])) {
+            send_json(403, ['status' => 'cancelled', 'error' => 'Diese Trainingseinheit wurde abgesagt.']);
         }
 
         $window = tbt_evaluate_session_window($session, time());
@@ -840,6 +956,8 @@ function handle_api(string $method, string $pathname): never
             'profile_id' => $userId,
             'session_id' => $sessionId,
             'checked_in_by' => $userId,
+            'checked_out_at' => null,
+            'checkout_reason' => null,
             'status' => $checkinStatus,
             'status_reason' => $reviewReason,
         ];
@@ -851,16 +969,45 @@ function handle_api(string $method, string $pathname): never
         if (!$insRes['ok']) {
             $code = is_array($insRes['data']) ? (string) ($insRes['data']['code'] ?? '') : '';
             if ($code === '23505') {
-                send_json(200, [
-                    'status' => 'already',
-                    'message' => 'Du bist für dieses Training bereits eingecheckt.',
-                    'sessionName' => $sessionName,
-                    'startsAt' => $session['starts_at'] ?? null,
-                    'mat' => $session['mat'] ?? null,
-                ]);
+                // Allow re-check-in if previous row was a stale prior-day check-in that was auto-checked out
+                $existingRes = SupabaseClient::request(
+                    'GET',
+                    '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) . '&profile_id=eq.' . rawurlencode($userId) .
+                    '&select=id,checked_in_at,checked_out_at,status&limit=1'
+                );
+                $existing = ($existingRes['ok'] && is_array($existingRes['data']) && !empty($existingRes['data'][0]))
+                    ? $existingRes['data'][0]
+                    : null;
+                $prevInTs = $existing && !empty($existing['checked_in_at']) ? (strtotime((string) $existing['checked_in_at']) ?: 0) : 0;
+                $isPriorDay = $prevInTs > 0 && tbt_format_vienna($prevInTs, 'Y-m-d') < tbt_format_vienna(time(), 'Y-m-d');
+                if ($existing !== null && !empty($existing['checked_out_at']) && $isPriorDay && $window['allowed']) {
+                    $rePatch = [
+                        'checked_in_at' => gmdate('Y-m-d\TH:i:s\Z'),
+                        'checked_in_by' => $userId,
+                        'checked_out_at' => null,
+                        'checkout_reason' => null,
+                        'status' => $checkinStatus,
+                        'status_reason' => $reviewReason,
+                        'confirmed_at' => $checkinStatus === 'confirmed' ? gmdate('Y-m-d\TH:i:s\Z') : null,
+                    ];
+                    SupabaseClient::request(
+                        'PATCH',
+                        '/rest/v1/attendances?id=eq.' . rawurlencode((string) $existing['id']),
+                        $rePatch
+                    );
+                } else {
+                    send_json(200, [
+                        'status' => 'already',
+                        'message' => 'Du bist für dieses Training bereits eingecheckt.',
+                        'sessionName' => $sessionName,
+                        'startsAt' => $session['starts_at'] ?? null,
+                        'mat' => $session['mat'] ?? null,
+                    ]);
+                }
+            } else {
+                $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Check-in fehlgeschlagen.') : 'Check-in fehlgeschlagen.';
+                send_json(500, ['status' => 'error', 'error' => $msg]);
             }
-            $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Check-in fehlgeschlagen.') : 'Check-in fehlgeschlagen.';
-            send_json(500, ['status' => 'error', 'error' => $msg]);
         }
 
         $countRes = SupabaseClient::request(
@@ -918,8 +1065,10 @@ function handle_api(string $method, string $pathname): never
         if ($gym === null) {
             send_json(500, ['error' => 'Gym tbt nicht gefunden']);
         }
+        tbt_run_auto_checkout();
+        $nowTs = time();
 
-        $since = gmdate('Y-m-d\TH:i:s\Z', time() - 7 * 86400);
+        $since = gmdate('Y-m-d\TH:i:s\Z', $nowTs - 90 * 86400);
         $profileSelect = $isOwner
             ? 'id,full_name,email,phone,role,invite_code,created_at'
             : 'id,full_name,email,phone,role,created_at';
@@ -927,7 +1076,7 @@ function handle_api(string $method, string $pathname): never
         $sessionsRes = SupabaseClient::request(
             'GET',
             '/rest/v1/class_sessions?starts_at=gte.' . rawurlencode($since) .
-            '&select=id,starts_at,ends_at,capacity,location,mat,class_type_id,class_types(name,gym_id)&order=starts_at.desc&limit=60'
+            '&select=id,starts_at,ends_at,capacity,location,mat,cancelled,recurring_group_id,class_type_id,class_types(name,gym_id)&order=starts_at.asc&limit=800'
         );
         $profilesRes = SupabaseClient::request(
             'GET',
@@ -936,7 +1085,7 @@ function handle_api(string $method, string $pathname): never
         );
         $allAttRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/attendances?select=id,profile_id,session_id,checked_in_at,performance_points,status&order=checked_in_at.desc&limit=1000'
+            '/rest/v1/attendances?select=id,profile_id,session_id,checked_in_at,checked_out_at,checkout_reason,performance_points,status&order=checked_in_at.desc&limit=1500'
         );
         $classTypesRes = SupabaseClient::request(
             'GET',
@@ -952,7 +1101,13 @@ function handle_api(string $method, string $pathname): never
         $allAtt = ($allAttRes['ok'] && is_array($allAttRes['data'])) ? $allAttRes['data'] : [];
         $classTypes = ($classTypesRes['ok'] && is_array($classTypesRes['data'])) ? $classTypesRes['data'] : [];
 
+        $sessionEndsMap = [];
+        foreach ($sessions as $s) {
+            $sessionEndsMap[(string) ($s['id'] ?? '')] = isset($s['ends_at']) ? (string) $s['ends_at'] : null;
+        }
+
         $countBySession = [];
+        $activeCountBySession = [];
         $pendingBySession = [];
         $countByProfile = [];
         $lastByProfile = [];
@@ -967,6 +1122,10 @@ function handle_api(string $method, string $pathname): never
             $sid = (string) ($a['session_id'] ?? '');
             $pid = (string) ($a['profile_id'] ?? '');
             $countBySession[$sid] = ($countBySession[$sid] ?? 0) + 1;
+            $co = tbt_compute_attendance_checkout($a, $sessionEndsMap[$sid] ?? null, $nowTs);
+            if ($co['is_checked_in']) {
+                $activeCountBySession[$sid] = ($activeCountBySession[$sid] ?? 0) + 1;
+            }
             if ($attStatus === 'pending') {
                 $pendingBySession[$sid] = ($pendingBySession[$sid] ?? 0) + 1;
             }
@@ -977,18 +1136,29 @@ function handle_api(string $method, string $pathname): never
             }
         }
 
-        $sessionList = array_map(static function (array $s) use ($countBySession, $pendingBySession): array {
+        $sessionList = array_map(static function (array $s) use ($countBySession, $activeCountBySession, $pendingBySession, $nowTs): array {
             $sid = (string) ($s['id'] ?? '');
+            $cancelled = !empty($s['cancelled']);
+            $startTs = !empty($s['starts_at']) ? (strtotime((string) $s['starts_at']) ?: 0) : 0;
+            $endTs = !empty($s['ends_at']) ? (strtotime((string) $s['ends_at']) ?: $startTs) : $startTs;
+            $isEnded = $endTs > 0 && $nowTs >= $endTs;
+            $isLive = !$cancelled && $startTs > 0 && $endTs > 0 && $nowTs >= ($startTs - 900) && $nowTs < $endTs;
             return [
                 'id' => $sid,
+                'class_type_id' => $s['class_type_id'] ?? null,
                 'name' => $s['class_types']['name'] ?? 'Training',
                 'starts_at' => $s['starts_at'] ?? null,
                 'ends_at' => $s['ends_at'] ?? null,
                 'capacity' => $s['capacity'] ?? 30,
                 'location' => $s['location'] ?? null,
                 'mat' => $s['mat'] ?? null,
+                'cancelled' => $cancelled,
+                'recurring_group_id' => $s['recurring_group_id'] ?? null,
                 'checkin_count' => $countBySession[$sid] ?? 0,
+                'active_checkin_count' => $activeCountBySession[$sid] ?? 0,
                 'pending_count' => $pendingBySession[$sid] ?? 0,
+                'is_ended' => $isEnded,
+                'is_live' => $isLive,
             ];
         }, $sessions);
 
@@ -1056,6 +1226,7 @@ function handle_api(string $method, string $pathname): never
         send_json(200, [
             'isOwner' => $isOwner,
             'sessions' => $sessionList,
+            'sessionsRangeFrom' => $since,
             'members' => $memberList,
             'classTypes' => $classTypes,
             'mats' => tbt_get_active_mats((string) $gym['id']),
@@ -1614,30 +1785,350 @@ function handle_api(string $method, string $pathname): never
         ]);
     }
 
-    // Create a new training session (staff only)
+    // Staff: get a member's training history with trainer notes and performance points
+    if (preg_match('#^/api/admin/members/([0-9a-fA-F-]+)/history$#', $pathname, $m) === 1 && $method === 'GET') {
+        require_staff();
+        tbt_run_auto_checkout();
+        $nowTs = time();
+        $profileId = $m[1];
+
+        $attRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/attendances?profile_id=eq.' . rawurlencode($profileId) .
+            '&select=id,session_id,checked_in_at,checked_out_at,checkout_reason,status,status_reason,performance_points,performance_note,evaluated_at,class_sessions(id,starts_at,ends_at,mat,location,cancelled,class_types(name))' .
+            '&order=checked_in_at.desc&limit=50'
+        );
+        if (!$attRes['ok']) {
+            send_json(500, ['error' => 'Trainingsverlauf konnte nicht geladen werden.']);
+        }
+        $rows = is_array($attRes['data']) ? $attRes['data'] : [];
+
+        $sessionIds = array_values(array_unique(array_filter(array_map(
+            static fn(array $r): string => (string) ($r['session_id'] ?? ''),
+            $rows
+        ))));
+        $sessionNoteBySid = [];
+        if (!empty($sessionIds)) {
+            $inList = implode(',', array_map('rawurlencode', $sessionIds));
+            $notesRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/session_notes?session_id=in.(' . $inList . ')&select=session_id,plan,updated_at&order=updated_at.desc'
+            );
+            if ($notesRes['ok'] && is_array($notesRes['data'])) {
+                foreach ($notesRes['data'] as $sn) {
+                    $sid = (string) ($sn['session_id'] ?? '');
+                    if ($sid !== '' && !isset($sessionNoteBySid[$sid]) && !empty($sn['plan'])) {
+                        $sessionNoteBySid[$sid] = (string) $sn['plan'];
+                    }
+                }
+            }
+        }
+
+        $totalAttended = 0;
+        $totalPoints = 0;
+        $history = array_map(static function (array $r) use ($nowTs, $sessionNoteBySid, &$totalAttended, &$totalPoints): array {
+            $sid = (string) ($r['session_id'] ?? '');
+            $sess = is_array($r['class_sessions'] ?? null) ? $r['class_sessions'] : [];
+            $endsAt = isset($sess['ends_at']) ? (string) $sess['ends_at'] : null;
+            $co = tbt_compute_attendance_checkout($r, $endsAt, $nowTs);
+            $status = (string) ($r['status'] ?? 'confirmed');
+            $pts = (int) ($r['performance_points'] ?? 0);
+            if ($status !== 'rejected') {
+                $totalAttended++;
+                $totalPoints += $pts;
+            }
+            return [
+                'id' => (string) ($r['id'] ?? ''),
+                'session_id' => $sid,
+                'session_name' => (string) ($sess['class_types']['name'] ?? 'Training'),
+                'starts_at' => $sess['starts_at'] ?? ($r['checked_in_at'] ?? null),
+                'ends_at' => $endsAt,
+                'mat' => $sess['mat'] ?? null,
+                'location' => $sess['location'] ?? null,
+                'checked_in_at' => $r['checked_in_at'] ?? null,
+                'checked_out_at' => $co['checked_out_at'],
+                'checkout_reason' => $co['checkout_reason'],
+                'is_checked_in' => $co['is_checked_in'],
+                'status' => $status,
+                'status_reason' => $r['status_reason'] ?? null,
+                'performance_points' => $pts,
+                'performance_note' => $r['performance_note'] ?? null,
+                'session_focus' => $sessionNoteBySid[$sid] ?? null,
+            ];
+        }, $rows);
+
+        send_json(200, [
+            'ok' => true,
+            'totalAttended' => $totalAttended,
+            'totalPoints' => $totalPoints,
+            'history' => $history,
+        ]);
+    }
+
+    // Staff: list training sessions for an arbitrary date range (for calendar history scrolling)
+    if ($pathname === '/api/admin/sessions' && $method === 'GET') {
+        require_staff();
+        tbt_run_auto_checkout();
+        $nowTs = time();
+        $gym = SupabaseClient::getTbtGym();
+        if ($gym === null) {
+            send_json(500, ['error' => 'Gym tbt nicht gefunden']);
+        }
+        $fromRaw = trim((string) ($_GET['from'] ?? ''));
+        $toRaw = trim((string) ($_GET['to'] ?? ''));
+        $fromTs = $fromRaw !== '' ? (strtotime($fromRaw) ?: ($nowTs - 90 * 86400)) : ($nowTs - 90 * 86400);
+        $toTs = $toRaw !== '' ? (strtotime($toRaw) ?: ($nowTs + 90 * 86400)) : ($nowTs + 90 * 86400);
+
+        $sessionsRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?starts_at=gte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z', $fromTs)) .
+            '&starts_at=lte.' . rawurlencode(gmdate('Y-m-d\TH:i:s\Z', $toTs)) .
+            '&select=id,starts_at,ends_at,capacity,location,mat,cancelled,recurring_group_id,class_type_id,class_types(name,gym_id)&order=starts_at.asc&limit=400'
+        );
+        $rawSessions = ($sessionsRes['ok'] && is_array($sessionsRes['data'])) ? $sessionsRes['data'] : [];
+        $sessions = array_values(array_filter(
+            $rawSessions,
+            static fn(array $s): bool => ($s['class_types']['gym_id'] ?? null) === $gym['id']
+        ));
+
+        $sids = array_values(array_filter(array_map(static fn(array $s): string => (string) ($s['id'] ?? ''), $sessions)));
+        $countBySession = [];
+        $activeCountBySession = [];
+        $pendingBySession = [];
+        $sessionEndsMap = [];
+        foreach ($sessions as $s) {
+            $sessionEndsMap[(string) ($s['id'] ?? '')] = isset($s['ends_at']) ? (string) $s['ends_at'] : null;
+        }
+        if (!empty($sids)) {
+            $inList = implode(',', array_map('rawurlencode', $sids));
+            $attRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/attendances?session_id=in.(' . $inList . ')&select=session_id,checked_in_at,checked_out_at,checkout_reason,status&limit=2000'
+            );
+            $atts = ($attRes['ok'] && is_array($attRes['data'])) ? $attRes['data'] : [];
+            foreach ($atts as $a) {
+                $st = (string) ($a['status'] ?? 'confirmed');
+                if ($st === 'rejected') {
+                    continue;
+                }
+                $sid = (string) ($a['session_id'] ?? '');
+                $countBySession[$sid] = ($countBySession[$sid] ?? 0) + 1;
+                $co = tbt_compute_attendance_checkout($a, $sessionEndsMap[$sid] ?? null, $nowTs);
+                if ($co['is_checked_in']) {
+                    $activeCountBySession[$sid] = ($activeCountBySession[$sid] ?? 0) + 1;
+                }
+                if ($st === 'pending') {
+                    $pendingBySession[$sid] = ($pendingBySession[$sid] ?? 0) + 1;
+                }
+            }
+        }
+
+        $sessionList = array_map(static function (array $s) use ($countBySession, $activeCountBySession, $pendingBySession, $nowTs): array {
+            $sid = (string) ($s['id'] ?? '');
+            $cancelled = !empty($s['cancelled']);
+            $startTs = !empty($s['starts_at']) ? (strtotime((string) $s['starts_at']) ?: 0) : 0;
+            $endTs = !empty($s['ends_at']) ? (strtotime((string) $s['ends_at']) ?: $startTs) : $startTs;
+            $isEnded = $endTs > 0 && $nowTs >= $endTs;
+            $isLive = !$cancelled && $startTs > 0 && $endTs > 0 && $nowTs >= ($startTs - 900) && $nowTs < $endTs;
+            return [
+                'id' => $sid,
+                'class_type_id' => $s['class_type_id'] ?? null,
+                'name' => $s['class_types']['name'] ?? 'Training',
+                'starts_at' => $s['starts_at'] ?? null,
+                'ends_at' => $s['ends_at'] ?? null,
+                'capacity' => $s['capacity'] ?? 30,
+                'location' => $s['location'] ?? null,
+                'mat' => $s['mat'] ?? null,
+                'cancelled' => $cancelled,
+                'recurring_group_id' => $s['recurring_group_id'] ?? null,
+                'checkin_count' => $countBySession[$sid] ?? 0,
+                'active_checkin_count' => $activeCountBySession[$sid] ?? 0,
+                'pending_count' => $pendingBySession[$sid] ?? 0,
+                'is_ended' => $isEnded,
+                'is_live' => $isLive,
+            ];
+        }, $sessions);
+
+        send_json(200, ['ok' => true, 'sessions' => $sessionList]);
+    }
+
+    // Create a single training session OR a recurring weekday series (staff only)
     if ($pathname === '/api/admin/sessions' && $method === 'POST') {
         $ctx = require_staff();
         $body = read_json_body();
         $classTypeId = trim((string) ($body['class_type_id'] ?? ''));
+        if ($classTypeId === '') {
+            send_json(400, ['error' => 'Gruppe fehlt.']);
+        }
+        $mat = tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60);
+        $capacity = max(1, min(200, (int) ($body['capacity'] ?? 30)));
+        $location = trim((string) ($body['location'] ?? '')) ?: 'Hasnerstraße 76, 1160 Wien';
+
+        $isRecurring = (($body['mode'] ?? '') === 'recurring') || (isset($body['weekdays']) && is_array($body['weekdays']));
+        if ($isRecurring) {
+            $tz = new DateTimeZone('Europe/Vienna');
+            $startDateRaw = trim((string) ($body['start_date'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDateRaw)) {
+                $startDateRaw = (new DateTimeImmutable('now', $tz))->format('Y-m-d');
+            }
+            $endDateRaw = trim((string) ($body['end_date'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDateRaw)) {
+                $endDateRaw = (new DateTimeImmutable($startDateRaw, $tz))->modify('+8 weeks')->format('Y-m-d');
+            }
+            if ($endDateRaw < $startDateRaw) {
+                send_json(400, ['error' => 'Enddatum muss nach dem Startdatum liegen.']);
+            }
+
+            $startTimeRaw = trim((string) ($body['start_time'] ?? '18:00'));
+            if (!preg_match('/^\d{2}:\d{2}$/', $startTimeRaw)) {
+                send_json(400, ['error' => 'Ungültige Startzeit (HH:MM).']);
+            }
+            $endTimeRaw = trim((string) ($body['end_time'] ?? ''));
+            $durationMin = max(15, min(300, (int) ($body['duration_min'] ?? 60)));
+            if ($endTimeRaw !== '' && !preg_match('/^\d{2}:\d{2}$/', $endTimeRaw)) {
+                send_json(400, ['error' => 'Ungültige Endzeit (HH:MM).']);
+            }
+            if ($endTimeRaw !== '' && $endTimeRaw <= $startTimeRaw) {
+                send_json(400, ['error' => 'Endzeit muss nach der Startzeit liegen.']);
+            }
+
+            $rawWeekdays = is_array($body['weekdays'] ?? null) ? $body['weekdays'] : [1, 2, 3, 4, 5];
+            $weekdaySet = [];
+            foreach ($rawWeekdays as $w) {
+                $wi = (int) $w;
+                if ($wi >= 0 && $wi <= 6) {
+                    $weekdaySet[$wi] = true;
+                }
+            }
+            if (empty($weekdaySet)) {
+                send_json(400, ['error' => 'Bitte mindestens einen Wochentag wählen.']);
+            }
+
+            $curDay = new DateTimeImmutable($startDateRaw . ' 00:00:00', $tz);
+            $lastDay = new DateTimeImmutable($endDateRaw . ' 00:00:00', $tz);
+            $maxSpanDays = 185;
+            if ((int) $curDay->diff($lastDay)->days > $maxSpanDays) {
+                send_json(400, ['error' => 'Maximaler Zeitraum für eine Serie beträgt 6 Monate.']);
+            }
+
+            $candidateRows = [];
+            $utcTz = new DateTimeZone('UTC');
+            while ($curDay <= $lastDay) {
+                $dow = (int) $curDay->format('w'); // 0=Sun..6=Sat
+                if (isset($weekdaySet[$dow])) {
+                    $dateStr = $curDay->format('Y-m-d');
+                    $startDt = new DateTimeImmutable("{$dateStr} {$startTimeRaw}:00", $tz);
+                    $endDt = $endTimeRaw !== ''
+                        ? new DateTimeImmutable("{$dateStr} {$endTimeRaw}:00", $tz)
+                        : $startDt->modify("+{$durationMin} minutes");
+                    $candidateRows[] = [
+                        'starts_at_utc' => $startDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                        'ends_at_utc' => $endDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                    ];
+                }
+                $curDay = $curDay->modify('+1 day');
+            }
+
+            if (empty($candidateRows)) {
+                send_json(400, ['error' => 'Keine passenden Wochentage im gewählten Zeitraum.']);
+            }
+            if (count($candidateRows) > 200) {
+                send_json(400, ['error' => 'Zu viele Termine auf einmal (max. 200). Bitte Zeitraum kürzen.']);
+            }
+
+            // Skip existing sessions with same class_type_id and exact start time
+            $rangeStartIso = $candidateRows[0]['starts_at_utc'];
+            $rangeEndIso = $candidateRows[count($candidateRows) - 1]['ends_at_utc'];
+            $existingRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/class_sessions?class_type_id=eq.' . rawurlencode($classTypeId) .
+                '&starts_at=gte.' . rawurlencode($rangeStartIso) .
+                '&starts_at=lte.' . rawurlencode($rangeEndIso) .
+                '&select=starts_at'
+            );
+            $existingStarts = [];
+            if ($existingRes['ok'] && is_array($existingRes['data'])) {
+                foreach ($existingRes['data'] as $ex) {
+                    $exTs = !empty($ex['starts_at']) ? strtotime((string) $ex['starts_at']) : false;
+                    if ($exTs !== false) {
+                        $existingStarts[$exTs] = true;
+                    }
+                }
+            }
+
+            $groupId = SupabaseClient::uuidv4();
+            $toInsert = [];
+            $skippedCount = 0;
+            foreach ($candidateRows as $c) {
+                $cTs = strtotime($c['starts_at_utc']) ?: 0;
+                if (isset($existingStarts[$cTs])) {
+                    $skippedCount++;
+                    continue;
+                }
+                $toInsert[] = [
+                    'class_type_id' => $classTypeId,
+                    'coach_id' => $ctx['user']['id'],
+                    'starts_at' => $c['starts_at_utc'],
+                    'ends_at' => $c['ends_at_utc'],
+                    'capacity' => $capacity,
+                    'location' => $location,
+                    'mat' => $mat,
+                    'recurring_group_id' => $groupId,
+                    'cancelled' => false,
+                ];
+            }
+
+            if (empty($toInsert)) {
+                send_json(200, [
+                    'ok' => true,
+                    'createdCount' => 0,
+                    'skippedCount' => $skippedCount,
+                    'recurringGroupId' => $groupId,
+                    'sessions' => [],
+                ]);
+            }
+
+            $insRes = SupabaseClient::request('POST', '/rest/v1/class_sessions', $toInsert, ['Prefer' => 'return=representation']);
+            if (!$insRes['ok'] || !is_array($insRes['data'])) {
+                $msg = is_array($insRes['data']) ? (string) ($insRes['data']['message'] ?? 'Serie konnte nicht erstellt werden.') : 'Serie konnte nicht erstellt werden.';
+                send_json(500, ['error' => $msg]);
+            }
+
+            send_json(201, [
+                'ok' => true,
+                'createdCount' => count($insRes['data']),
+                'skippedCount' => $skippedCount,
+                'recurringGroupId' => $groupId,
+                'sessions' => $insRes['data'],
+            ]);
+        }
+
         $startsAtRaw = trim((string) ($body['starts_at'] ?? ''));
-        if ($classTypeId === '' || $startsAtRaw === '') {
-            send_json(400, ['error' => 'Gruppe und Startzeit fehlen.']);
+        if ($startsAtRaw === '') {
+            send_json(400, ['error' => 'Startzeit fehlt.']);
         }
         $startTs = strtotime($startsAtRaw);
         if ($startTs === false) {
             send_json(400, ['error' => 'Ungültige Startzeit.']);
         }
-        $durationMin = max(15, (int) ($body['duration_min'] ?? 60));
-        $endTs = $startTs + ($durationMin * 60);
-        $mat = tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60);
+        $endAtRaw = trim((string) ($body['ends_at'] ?? ''));
+        if ($endAtRaw !== '' && strtotime($endAtRaw) !== false) {
+            $endTs = (int) strtotime($endAtRaw);
+            if ($endTs <= $startTs) {
+                send_json(400, ['error' => 'Endzeit muss nach der Startzeit liegen.']);
+            }
+        } else {
+            $durationMin = max(15, min(300, (int) ($body['duration_min'] ?? 60)));
+            $endTs = $startTs + ($durationMin * 60);
+        }
 
         $res = SupabaseClient::request('POST', '/rest/v1/class_sessions', [
             'class_type_id' => $classTypeId,
             'coach_id' => $ctx['user']['id'],
             'starts_at' => gmdate('Y-m-d\TH:i:s\Z', $startTs),
             'ends_at' => gmdate('Y-m-d\TH:i:s\Z', $endTs),
-            'capacity' => max(1, (int) ($body['capacity'] ?? 30)),
-            'location' => trim((string) ($body['location'] ?? '')) ?: 'Hasnerstraße 76, 1160 Wien',
+            'capacity' => $capacity,
+            'location' => $location,
             'mat' => $mat,
             'cancelled' => false,
         ], ['Prefer' => 'return=representation']);
@@ -1650,26 +2141,132 @@ function handle_api(string $method, string $pathname): never
         send_json(201, $res['data'][0]);
     }
 
-    // Staff: list all checked-in participants for a specific session (with confirmation status, notes & points)
+    // Staff: cancel or restore a training session (exception toggle)
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/cancel$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $sessionId = $m[1];
+        $body = read_json_body();
+
+        $curRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,cancelled&limit=1'
+        );
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+
+        $nextCancelled = array_key_exists('cancelled', $body)
+            ? (bool) $body['cancelled']
+            : empty($cur['cancelled']);
+
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId),
+            ['cancelled' => $nextCancelled],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
+            send_json(500, ['error' => 'Session-Status konnte nicht aktualisiert werden.']);
+        }
+        send_json(200, ['ok' => true, 'cancelled' => $nextCancelled, 'session' => $patchRes['data'][0]]);
+    }
+
+    // Staff: delete a single unattended session (or future unattended sessions in same recurring series)
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $sessionId = $m[1];
+        $scope = trim((string) ($_GET['scope'] ?? 'single'));
+
+        $curRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,recurring_group_id&limit=1'
+        );
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+
+        if ($scope === 'series' && !empty($cur['recurring_group_id'])) {
+            $groupId = (string) $cur['recurring_group_id'];
+            $startsAt = (string) $cur['starts_at'];
+            $listRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId) .
+                '&starts_at=gte.' . rawurlencode($startsAt) . '&select=id'
+            );
+            $seriesRows = ($listRes['ok'] && is_array($listRes['data'])) ? $listRes['data'] : [];
+            $candidateIds = array_values(array_filter(array_map(static fn(array $r): string => (string) ($r['id'] ?? ''), $seriesRows)));
+            if (empty($candidateIds)) {
+                send_json(200, ['ok' => true, 'deletedCount' => 0]);
+            }
+            $inList = implode(',', array_map('rawurlencode', $candidateIds));
+            $attRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/attendances?session_id=in.(' . $inList . ')&select=session_id'
+            );
+            $hasAtt = [];
+            if ($attRes['ok'] && is_array($attRes['data'])) {
+                foreach ($attRes['data'] as $ar) {
+                    $hasAtt[(string) ($ar['session_id'] ?? '')] = true;
+                }
+            }
+            $deletableIds = array_values(array_filter($candidateIds, static fn(string $id): bool => !isset($hasAtt[$id])));
+            $skippedAttended = count($candidateIds) - count($deletableIds);
+            if (!empty($deletableIds)) {
+                $delIn = implode(',', array_map('rawurlencode', $deletableIds));
+                $delRes = SupabaseClient::request('DELETE', '/rest/v1/class_sessions?id=in.(' . $delIn . ')');
+                if (!$delRes['ok']) {
+                    send_json(500, ['error' => 'Serie konnte nicht gelöscht werden.']);
+                }
+            }
+            send_json(200, [
+                'ok' => true,
+                'deletedCount' => count($deletableIds),
+                'skippedAttended' => $skippedAttended,
+            ]);
+        }
+
+        $attCheck = SupabaseClient::request(
+            'GET',
+            '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) . '&select=id&limit=1'
+        );
+        if ($attCheck['ok'] && is_array($attCheck['data']) && !empty($attCheck['data'])) {
+            send_json(409, ['error' => 'Session hat bereits Anwesenheiten und kann nur abgesagt (nicht gelöscht) werden.']);
+        }
+        $delRes = SupabaseClient::request('DELETE', '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId));
+        if (!$delRes['ok']) {
+            send_json(500, ['error' => 'Session konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true, 'deletedCount' => 1]);
+    }
+
+    // Staff: list all checked-in participants for a specific session (with confirmation status, checkout, notes & points)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/attendees$#', $pathname, $m) === 1 && $method === 'GET') {
         require_staff();
+        tbt_run_auto_checkout();
+        $nowTs = time();
         $sessionId = $m[1];
         $gym = SupabaseClient::getTbtGym();
 
         $sRes = SupabaseClient::request(
             'GET',
             '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) .
-            '&select=id,starts_at,ends_at,location,mat,capacity,class_types(name,gym_id)&limit=1'
+            '&select=id,starts_at,ends_at,cancelled,recurring_group_id,location,mat,capacity,class_types(name,gym_id)&limit=1'
         );
         $session = ($sRes['ok'] && is_array($sRes['data']) && !empty($sRes['data'][0])) ? $sRes['data'][0] : null;
         if ($session === null || ($gym !== null && ($session['class_types']['gym_id'] ?? null) !== $gym['id'])) {
             send_json(404, ['error' => 'Session nicht gefunden.']);
         }
 
+        $sessionEndsAt = isset($session['ends_at']) ? (string) $session['ends_at'] : null;
+        $sessionEndTs = $sessionEndsAt ? (strtotime($sessionEndsAt) ?: 0) : 0;
+        $sessionIsEnded = $sessionEndTs > 0 && $nowTs >= $sessionEndTs;
+
         $attRes = SupabaseClient::request(
             'GET',
             '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) .
-            '&select=id,profile_id,checked_in_at,checked_in_by,status,status_reason,confirmed_at,performance_points,performance_note,evaluated_by,evaluated_at&order=checked_in_at.asc'
+            '&select=id,profile_id,checked_in_at,checked_in_by,checked_out_at,checkout_reason,status,status_reason,confirmed_at,performance_points,performance_note,evaluated_by,evaluated_at&order=checked_in_at.asc'
         );
         if (!$attRes['ok']) {
             send_json(500, ['error' => 'Teilnehmer konnten nicht geladen werden.']);
@@ -1710,14 +2307,18 @@ function handle_api(string $method, string $pathname): never
         $confirmedCount = 0;
         $pendingCount = 0;
         $rejectedCount = 0;
+        $currentlyCheckedIn = 0;
         $attendees = array_map(static function (array $r) use (
             $profileMap,
+            $sessionEndsAt,
+            $nowTs,
             &$plusCount,
             &$minusCount,
             &$netPoints,
             &$confirmedCount,
             &$pendingCount,
-            &$rejectedCount
+            &$rejectedCount,
+            &$currentlyCheckedIn
         ): array {
             $pid = (string) ($r['profile_id'] ?? '');
             $prof = $profileMap[$pid] ?? [];
@@ -1728,6 +2329,11 @@ function handle_api(string $method, string $pathname): never
                 $rejectedCount++;
             } else {
                 $confirmedCount++;
+            }
+
+            $co = tbt_compute_attendance_checkout($r, $sessionEndsAt, $nowTs);
+            if ($co['is_checked_in']) {
+                $currentlyCheckedIn++;
             }
 
             $pts = (int) ($r['performance_points'] ?? 0);
@@ -1746,6 +2352,9 @@ function handle_api(string $method, string $pathname): never
                 'phone' => $prof['phone'] ?? null,
                 'role' => (string) ($prof['role'] ?? 'member'),
                 'checked_in_at' => $r['checked_in_at'] ?? null,
+                'checked_out_at' => $co['checked_out_at'],
+                'checkout_reason' => $co['checkout_reason'],
+                'is_checked_in' => $co['is_checked_in'],
                 'status' => $status,
                 'status_reason' => $r['status_reason'] ?? null,
                 'confirmed_at' => $r['confirmed_at'] ?? null,
@@ -1760,7 +2369,10 @@ function handle_api(string $method, string $pathname): never
                 'id' => (string) $session['id'],
                 'name' => (string) ($session['class_types']['name'] ?? 'Training'),
                 'starts_at' => $session['starts_at'] ?? null,
-                'ends_at' => $session['ends_at'] ?? null,
+                'ends_at' => $sessionEndsAt,
+                'cancelled' => !empty($session['cancelled']),
+                'recurring_group_id' => $session['recurring_group_id'] ?? null,
+                'is_ended' => $sessionIsEnded,
                 'location' => $session['location'] ?? null,
                 'mat' => $session['mat'] ?? null,
                 'capacity' => $session['capacity'] ?? 30,
@@ -1768,6 +2380,7 @@ function handle_api(string $method, string $pathname): never
             'sessionNote' => $sessionNote,
             'summary' => [
                 'totalCheckedIn' => $confirmedCount + $pendingCount,
+                'currentlyCheckedIn' => $currentlyCheckedIn,
                 'confirmedCount' => $confirmedCount,
                 'pendingCount' => $pendingCount,
                 'rejectedCount' => $rejectedCount,
@@ -1872,7 +2485,7 @@ function handle_api(string $method, string $pathname): never
         send_json(200, ['ok' => true, 'session' => $patchRes['data'][0]]);
     }
 
-    // Staff: manually check in a member to a session (or restore a rejected check-in)
+    // Staff: manually check in a member to a session (or restore a rejected/checked-out check-in)
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/checkin$#', $pathname, $m) === 1 && $method === 'POST') {
         $ctx = require_staff();
         $sessionId = $m[1];
@@ -1882,11 +2495,30 @@ function handle_api(string $method, string $pathname): never
             send_json(400, ['error' => 'profile_id fehlt.']);
         }
 
+        $sRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,ends_at,cancelled&limit=1'
+        );
+        $sess = ($sRes['ok'] && is_array($sRes['data']) && !empty($sRes['data'][0])) ? $sRes['data'][0] : null;
+        if ($sess === null) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+        if (!empty($sess['cancelled'])) {
+            send_json(400, ['error' => 'Diese Session ist abgesagt. Bitte zuerst wieder aktivieren.']);
+        }
+        $endTs = !empty($sess['ends_at']) ? (strtotime((string) $sess['ends_at']) ?: 0) : 0;
+        $isEnded = $endTs > 0 && time() >= $endTs;
+
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+        $checkedOutAt = $isEnded ? (string) $sess['ends_at'] : null;
+        $checkoutReason = $isEnded ? 'auto' : null;
+
         $insRes = SupabaseClient::request('POST', '/rest/v1/attendances', [
             'profile_id' => $profileId,
             'session_id' => $sessionId,
             'checked_in_by' => $ctx['user']['id'],
+            'checked_out_at' => $checkedOutAt,
+            'checkout_reason' => $checkoutReason,
             'status' => 'confirmed',
             'status_reason' => null,
             'confirmed_by' => $ctx['user']['id'],
@@ -1896,15 +2528,22 @@ function handle_api(string $method, string $pathname): never
         if (!$insRes['ok']) {
             $code = is_array($insRes['data']) ? (string) ($insRes['data']['code'] ?? '') : '';
             if ($code === '23505') {
+                $patchPayload = [
+                    'status' => 'confirmed',
+                    'status_reason' => null,
+                    'confirmed_by' => $ctx['user']['id'],
+                    'confirmed_at' => $nowIso,
+                    'checked_out_at' => $checkedOutAt,
+                    'checkout_reason' => $checkoutReason,
+                ];
+                if (!$isEnded) {
+                    $patchPayload['checked_in_at'] = $nowIso;
+                    $patchPayload['checked_in_by'] = $ctx['user']['id'];
+                }
                 $patchRes = SupabaseClient::request(
                     'PATCH',
                     '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) . '&profile_id=eq.' . rawurlencode($profileId),
-                    [
-                        'status' => 'confirmed',
-                        'status_reason' => null,
-                        'confirmed_by' => $ctx['user']['id'],
-                        'confirmed_at' => $nowIso,
-                    ],
+                    $patchPayload,
                     ['Prefer' => 'return=representation']
                 );
                 send_json(200, [
@@ -1918,6 +2557,52 @@ function handle_api(string $method, string $pathname): never
         }
 
         send_json(201, ['ok' => true, 'attendance' => is_array($insRes['data']) ? ($insRes['data'][0] ?? null) : null]);
+    }
+
+    // Staff: manually check out a single attendance record
+    if (preg_match('#^/api/admin/attendances/([0-9a-fA-F-]+)/checkout$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $attendanceId = $m[1];
+        $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/attendances?id=eq.' . rawurlencode($attendanceId),
+            [
+                'checked_out_at' => $nowIso,
+                'checkout_reason' => 'manual',
+            ],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok']) {
+            $msg = is_array($patchRes['data']) ? (string) ($patchRes['data']['message'] ?? 'Check-Out fehlgeschlagen.') : 'Check-Out fehlgeschlagen.';
+            send_json(500, ['error' => $msg]);
+        }
+        $rows = is_array($patchRes['data']) ? $patchRes['data'] : [];
+        if (empty($rows[0])) {
+            send_json(404, ['error' => 'Anwesenheit nicht gefunden.']);
+        }
+        send_json(200, ['ok' => true, 'attendance' => $rows[0]]);
+    }
+
+    // Staff: manually check out all currently checked-in participants for a session
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/checkout-all$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $sessionId = $m[1];
+        $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) . '&checked_out_at=is.null&status=neq.rejected',
+            [
+                'checked_out_at' => $nowIso,
+                'checkout_reason' => 'manual',
+            ],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok']) {
+            send_json(500, ['error' => 'Check-Out fehlgeschlagen.']);
+        }
+        $rows = is_array($patchRes['data']) ? $patchRes['data'] : [];
+        send_json(200, ['ok' => true, 'checkedOutCount' => count($rows)]);
     }
 
     // Staff: confirm or reject an attendance check-in (✓ / ✕)
@@ -2316,45 +3001,20 @@ function handle_api(string $method, string $pathname): never
 
     // Public: list visible TBT tournaments
     if ($pathname === '/api/tournaments' && $method === 'GET') {
-        $gymId = tbt_resolve_gym_id();
-        $res = SupabaseClient::request(
-            'GET',
-            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
-            '&is_public=eq.true&status=in.(approved,live,completed)&select=id,slug,name,date,weigh_in_at,starts_at,location,description,status&order=date.desc,created_at.desc&limit=20'
-        );
-        send_json(200, ['tournaments' => ($res['ok'] && is_array($res['data'])) ? $res['data'] : []]);
+        $list = tbt_get_public_tournaments(30);
+        send_json(200, ['tournaments' => $list]);
     }
 
     // Public: fetch the active/upcoming tournament live board in 1 request
     if ($pathname === '/api/tournaments/live' && $method === 'GET') {
-        $gymId = tbt_resolve_gym_id();
-        $res = SupabaseClient::request(
-            'GET',
-            '/rest/v1/tournaments?gym_id=eq.' . rawurlencode($gymId) .
-            '&is_public=eq.true&status=in.(approved,live,completed)&select=id,slug,status,date&order=date.desc,created_at.desc&limit=20'
-        );
-        $list = ($res['ok'] && is_array($res['data'])) ? $res['data'] : [];
+        $list = tbt_get_public_tournaments(30);
         if (empty($list)) {
-            send_json(200, ['tournament' => null]);
+            send_json(200, ['tournament' => null, 'allTournaments' => []]);
         }
-        $chosen = $list[0];
-        foreach ($list as $t) {
-            if (($t['status'] ?? '') === 'live') {
-                $chosen = $t;
-                break;
-            }
-        }
-        if (($chosen['status'] ?? '') !== 'live') {
-            foreach ($list as $t) {
-                if (($t['status'] ?? '') === 'approved') {
-                    $chosen = $t;
-                    break;
-                }
-            }
-        }
+        $chosen = tbt_get_active_home_tournament($list) ?? $list[0];
         $board = tbt_build_tournament_board((string) $chosen['id'], false);
         if ($board === null) {
-            send_json(200, ['tournament' => null]);
+            send_json(200, ['tournament' => null, 'allTournaments' => $list]);
         }
         $board['allTournaments'] = $list;
         send_json(200, $board);
@@ -3128,6 +3788,723 @@ function handle_api(string $method, string $pathname): never
         send_json(200, ['ok' => true]);
     }
 
+    // ── Public Shop API ──────────────────────────────────────────────────────
+    if ($pathname === '/api/shop/products' && $method === 'GET') {
+        $catalog = tbt_shop_load_catalog(true);
+        $publicProducts = [];
+        foreach ($catalog['products'] as $p) {
+            $pid = (string) $p['id'];
+            $publicProducts[] = tbt_shop_public_product($p, $catalog['variantsByProduct'][$pid] ?? []);
+        }
+        $pubCats = array_map(static fn(array $c): array => [
+            'slug' => (string) $c['slug'],
+            'name' => (string) $c['name'],
+        ], $catalog['categories']);
+        send_json(200, [
+            'ok' => true,
+            'categories' => $pubCats,
+            'products' => $publicProducts,
+            'whatsappNumber' => preg_replace('/\D+/', '', TBT_WHATSAPP_NUMBER) ?: '436765712825',
+            'shippingOptions' => [
+                ['id' => 'pickup', 'label' => 'Abholung im Club (Hasnerstraße 76, 1160 Wien)', 'priceCents' => 0],
+                ['id' => 'shipping_standard', 'label' => 'Standard-Versand (AT)', 'priceCents' => 1000],
+                ['id' => 'shipping_express', 'label' => 'Express-Versand (AT)', 'priceCents' => 1000],
+            ],
+        ]);
+    }
+
+    if (preg_match('#^/api/shop/products/([a-zA-Z0-9_-]+)/view$#', $pathname, $m) === 1 && $method === 'POST') {
+        $gymId = tbt_resolve_gym_id();
+        $key = $m[1];
+        $filter = tbt_is_uuid($key) ? 'id=eq.' . rawurlencode($key) : 'slug=eq.' . rawurlencode($key);
+        $pRes = SupabaseClient::request('GET', '/rest/v1/shop_products?gym_id=eq.' . rawurlencode($gymId) . '&' . $filter . '&select=id,view_count&limit=1');
+        if ($pRes['ok'] && is_array($pRes['data']) && !empty($pRes['data'][0])) {
+            $prod = $pRes['data'][0];
+            $pid = (string) $prod['id'];
+            SupabaseClient::request('POST', '/rest/v1/shop_product_views', [
+                'gym_id' => $gymId,
+                'product_id' => $pid,
+            ]);
+            SupabaseClient::request('PATCH', '/rest/v1/shop_products?id=eq.' . rawurlencode($pid), [
+                'view_count' => (int) ($prod['view_count'] ?? 0) + 1,
+            ]);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
+    if ($pathname === '/api/shop/coupon/check' && $method === 'POST') {
+        $body = read_json_body();
+        $code = (string) ($body['code'] ?? '');
+        $subtotal = max(0, (int) ($body['subtotalCents'] ?? 0));
+        $res = tbt_shop_validate_coupon($code, $subtotal);
+        if (!$res['ok']) {
+            send_json(400, ['error' => $res['error'] ?? 'Ungültiger Rabattcode.']);
+        }
+        send_json(200, [
+            'ok' => true,
+            'code' => strtoupper(trim($code)),
+            'discountCents' => $res['discountCents'],
+        ]);
+    }
+
+    if ($pathname === '/api/shop/orders' && $method === 'POST') {
+        $gymId = tbt_resolve_gym_id();
+        $body = read_json_body();
+        $rawItems = is_array($body['items'] ?? null) ? $body['items'] : [];
+        $customerName = trim((string) ($body['customerName'] ?? ''));
+        $customerPhone = trim((string) ($body['customerPhone'] ?? ''));
+        $customerEmail = trim((string) ($body['customerEmail'] ?? ''));
+        $fulfillment = (string) ($body['fulfillmentMethod'] ?? 'pickup');
+        if (!in_array($fulfillment, ['pickup', 'shipping_standard', 'shipping_express'], true)) {
+            $fulfillment = 'pickup';
+        }
+        $shippingAddress = trim((string) ($body['shippingAddress'] ?? ''));
+        $couponCode = strtoupper(trim((string) ($body['couponCode'] ?? '')));
+        $notes = trim((string) ($body['notes'] ?? ''));
+        $paymentMethod = (string) ($body['paymentMethod'] ?? 'cash');
+        if (!in_array($paymentMethod, ['cash', 'transfer', 'card_onsite'], true)) {
+            $paymentMethod = 'cash';
+        }
+
+        if ($customerName === '') {
+            send_json(400, ['error' => 'Bitte gib deinen Namen an.']);
+        }
+        if ($fulfillment !== 'pickup' && $shippingAddress === '') {
+            send_json(400, ['error' => 'Bitte gib eine Lieferadresse für den Versand an.']);
+        }
+        if (empty($rawItems)) {
+            send_json(400, ['error' => 'Der Warenkorb ist leer.']);
+        }
+
+        $catalog = tbt_shop_load_catalog(true);
+        $productsById = [];
+        $productsBySlug = [];
+        foreach ($catalog['products'] as $p) {
+            $productsById[(string) $p['id']] = $p;
+            $productsBySlug[(string) $p['slug']] = $p;
+        }
+
+        $orderItems = [];
+        $subtotalCents = 0;
+        foreach ($rawItems as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $qty = max(0, min(99, (int) ($row['qty'] ?? 0)));
+            if ($qty <= 0) {
+                continue;
+            }
+            $prodKey = (string) ($row['id'] ?? $row['productId'] ?? '');
+            $p = $productsById[$prodKey] ?? $productsBySlug[$prodKey] ?? null;
+            if ($p === null) {
+                send_json(400, ['error' => 'Ein Artikel im Warenkorb ist nicht mehr verfügbar.']);
+            }
+            $pid = (string) $p['id'];
+            $variants = $catalog['variantsByProduct'][$pid] ?? [];
+            $variantId = (string) ($row['variantId'] ?? '');
+            $sizeLabel = (string) ($row['size'] ?? '');
+            $variant = null;
+            foreach ($variants as $v) {
+                if ($variantId !== '' && (string) $v['id'] === $variantId) {
+                    $variant = $v;
+                    break;
+                }
+                if ($sizeLabel !== '' && (string) $v['size_label'] === $sizeLabel) {
+                    $variant = $v;
+                    break;
+                }
+            }
+            if ($variant === null) {
+                send_json(400, ['error' => 'Größe nicht verfügbar für ' . ($p['name'] ?? 'Artikel')]);
+            }
+            $manage = array_key_exists('manage_inventory', $variant) ? (bool) $variant['manage_inventory'] : true;
+            $allowBackorder = !empty($variant['allow_backorder']);
+            $available = max(0, (int) ($variant['stock_qty'] ?? 0) - (int) ($variant['reserved_qty'] ?? 0));
+            if ($manage && !$allowBackorder && $available < $qty) {
+                send_json(409, [
+                    'error' => sprintf(
+                        'Nur noch %d Stk. verfügbar für %s (%s).',
+                        $available,
+                        (string) $p['name'],
+                        (string) $variant['size_label']
+                    ),
+                ]);
+            }
+            $unitPrice = $variant['price_cents'] !== null ? (int) $variant['price_cents'] : (int) ($p['price_cents'] ?? 0);
+            $lineTotal = $unitPrice * $qty;
+            $subtotalCents += $lineTotal;
+            $orderItems[] = [
+                'product_id' => $pid,
+                'variant_id' => (string) $variant['id'],
+                'product_name' => (string) $p['name'],
+                'size_label' => (string) $variant['size_label'],
+                'sku' => (string) ($variant['sku'] ?? ''),
+                'unit_price_cents' => $unitPrice,
+                'quantity' => $qty,
+                'line_total_cents' => $lineTotal,
+            ];
+        }
+
+        if (empty($orderItems)) {
+            send_json(400, ['error' => 'Keine gültigen Artikel im Warenkorb.']);
+        }
+
+        $discountCents = 0;
+        $appliedCoupon = null;
+        if ($couponCode !== '') {
+            $cCheck = tbt_shop_validate_coupon($couponCode, $subtotalCents);
+            if (!$cCheck['ok']) {
+                send_json(400, ['error' => $cCheck['error'] ?? 'Rabattcode ungültig.']);
+            }
+            $discountCents = $cCheck['discountCents'];
+            $appliedCoupon = $cCheck['coupon'] ?? null;
+        }
+
+        $shippingCents = tbt_shop_shipping_cents($fulfillment);
+        $totalCents = max(0, $subtotalCents - $discountCents + $shippingCents);
+        $orderNumber = tbt_shop_generate_order_number();
+
+        $orderRes = SupabaseClient::request('POST', '/rest/v1/shop_orders', [
+            'gym_id' => $gymId,
+            'order_number' => $orderNumber,
+            'status' => 'inquiry',
+            'customer_name' => $customerName,
+            'customer_phone' => $customerPhone,
+            'customer_email' => $customerEmail,
+            'fulfillment_method' => $fulfillment,
+            'shipping_address' => $shippingAddress,
+            'shipping_cents' => $shippingCents,
+            'discount_code' => $appliedCoupon !== null ? (string) $appliedCoupon['code'] : '',
+            'discount_cents' => $discountCents,
+            'subtotal_cents' => $subtotalCents,
+            'total_cents' => $totalCents,
+            'currency' => 'EUR',
+            'payment_method' => $paymentMethod,
+            'payment_status' => 'unpaid',
+            'stock_reserved' => true,
+            'notes' => $notes,
+        ], ['Prefer' => 'return=representation']);
+
+        if (!$orderRes['ok'] || !is_array($orderRes['data']) || empty($orderRes['data'][0])) {
+            send_json(500, ['error' => 'Bestellung konnte nicht gespeichert werden.']);
+        }
+        $order = $orderRes['data'][0];
+        $orderId = (string) $order['id'];
+
+        $itemsPayload = array_map(static function (array $it) use ($orderId): array {
+            $it['order_id'] = $orderId;
+            return $it;
+        }, $orderItems);
+        $itemRes = SupabaseClient::request('POST', '/rest/v1/shop_order_items', $itemsPayload, ['Prefer' => 'return=representation']);
+        if (!$itemRes['ok']) {
+            SupabaseClient::request('DELETE', '/rest/v1/shop_orders?id=eq.' . rawurlencode($orderId));
+            send_json(500, ['error' => 'Bestellpositionen konnten nicht gespeichert werden.']);
+        }
+
+        // Reserve stock & bump coupon usage
+        tbt_shop_apply_stock_change($orderItems, 'reserve');
+        if ($appliedCoupon !== null && !empty($appliedCoupon['id'])) {
+            SupabaseClient::request('PATCH', '/rest/v1/shop_coupons?id=eq.' . rawurlencode((string) $appliedCoupon['id']), [
+                'used_count' => (int) ($appliedCoupon['used_count'] ?? 0) + 1,
+            ]);
+        }
+
+        $waUrl = tbt_shop_whatsapp_url($order, $orderItems);
+        send_json(201, [
+            'ok' => true,
+            'order' => [
+                'id' => $orderId,
+                'orderNumber' => $orderNumber,
+                'subtotalCents' => $subtotalCents,
+                'discountCents' => $discountCents,
+                'shippingCents' => $shippingCents,
+                'totalCents' => $totalCents,
+                'status' => 'inquiry',
+                'whatsappUrl' => $waUrl,
+            ],
+        ]);
+    }
+
+    // ── Admin Shop API ───────────────────────────────────────────────────────
+    if ($pathname === '/api/admin/shop/overview' && $method === 'GET') {
+        require_staff();
+        $gymId = tbt_resolve_gym_id();
+        $catalog = tbt_shop_load_catalog(false);
+        $productsOut = [];
+        $totalViews = 0;
+        $trackedProducts = 0;
+        $lowStockCount = 0;
+        foreach ($catalog['products'] as $p) {
+            $pid = (string) $p['id'];
+            $vars = $catalog['variantsByProduct'][$pid] ?? [];
+            $vc = (int) ($p['view_count'] ?? 0);
+            $totalViews += $vc;
+            if ($vc > 0) {
+                $trackedProducts++;
+            }
+            $totalStock = 0;
+            $totalReserved = 0;
+            foreach ($vars as $v) {
+                $st = (int) ($v['stock_qty'] ?? 0);
+                $rs = (int) ($v['reserved_qty'] ?? 0);
+                $totalStock += $st;
+                $totalReserved += $rs;
+                if ((!array_key_exists('manage_inventory', $v) || $v['manage_inventory']) && ($st - $rs) <= 2) {
+                    $lowStockCount++;
+                }
+            }
+            $p['variants'] = $vars;
+            $p['total_stock'] = $totalStock;
+            $p['total_reserved'] = $totalReserved;
+            $p['total_available'] = max(0, $totalStock - $totalReserved);
+            $productsOut[] = $p;
+        }
+
+        $ordRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/shop_orders?gym_id=eq.' . rawurlencode($gymId) . '&order=created_at.desc&limit=200'
+        );
+        $orders = ($ordRes['ok'] && is_array($ordRes['data'])) ? $ordRes['data'] : [];
+        $itemsByOrder = [];
+        if (!empty($orders)) {
+            $oids = array_map(static fn(array $o): string => (string) $o['id'], $orders);
+            $inOids = implode(',', array_map('rawurlencode', $oids));
+            $oiRes = SupabaseClient::request('GET', '/rest/v1/shop_order_items?order_id=in.(' . $inOids . ')&order=created_at.asc');
+            if ($oiRes['ok'] && is_array($oiRes['data'])) {
+                foreach ($oiRes['data'] as $oi) {
+                    $itemsByOrder[(string) ($oi['order_id'] ?? '')][] = $oi;
+                }
+            }
+        }
+        $openInquiries = 0;
+        $paidRevenueCents = 0;
+        foreach ($orders as &$o) {
+            $o['items'] = $itemsByOrder[(string) $o['id']] ?? [];
+            $o['whatsapp_url'] = tbt_shop_whatsapp_url($o, $o['items']);
+            if (in_array((string) ($o['status'] ?? ''), ['inquiry', 'draft'], true)) {
+                $openInquiries++;
+            }
+            if ((string) ($o['payment_status'] ?? '') === 'paid') {
+                $paidRevenueCents += (int) ($o['total_cents'] ?? 0);
+            }
+        }
+        unset($o);
+
+        $cpRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/shop_coupons?gym_id=eq.' . rawurlencode($gymId) . '&order=created_at.desc'
+        );
+        $coupons = ($cpRes['ok'] && is_array($cpRes['data'])) ? $cpRes['data'] : [];
+
+        send_json(200, [
+            'ok' => true,
+            'categories' => $catalog['categories'],
+            'products' => $productsOut,
+            'orders' => $orders,
+            'coupons' => $coupons,
+            'summary' => [
+                'total_views' => $totalViews,
+                'tracked_products' => $trackedProducts,
+                'product_count' => count($productsOut),
+                'open_inquiries' => $openInquiries,
+                'order_count' => count($orders),
+                'low_stock_count' => $lowStockCount,
+                'paid_revenue_cents' => $paidRevenueCents,
+            ],
+        ]);
+    }
+
+    if ($pathname === '/api/admin/shop/upload' && $method === 'POST') {
+        require_staff();
+        if (empty($_FILES['file']) || !is_array($_FILES['file'])) {
+            send_json(400, ['error' => 'Keine Bilddatei erhalten.']);
+        }
+        $file = $_FILES['file'];
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            send_json(400, ['error' => 'Upload fehlgeschlagen.']);
+        }
+        $size = (int) ($file['size'] ?? 0);
+        if ($size <= 0 || $size > 5 * 1024 * 1024) {
+            send_json(400, ['error' => 'Bild darf maximal 5 MB groß sein.']);
+        }
+        $tmpPath = (string) ($file['tmp_name'] ?? '');
+        $imgInfo = @getimagesize($tmpPath);
+        $allowed = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif',
+        ];
+        $mime = is_array($imgInfo) ? (string) ($imgInfo['mime'] ?? '') : '';
+        if (!isset($allowed[$mime])) {
+            send_json(400, ['error' => 'Nur JPG, PNG, WebP oder GIF erlaubt.']);
+        }
+        $ext = $allowed[$mime];
+        $dir = __DIR__ . '/assets/images/shop';
+        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+            send_json(500, ['error' => 'Upload-Verzeichnis konnte nicht erstellt werden.']);
+        }
+        $filename = 'prod-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
+        if (!move_uploaded_file($tmpPath, $dir . '/' . $filename)) {
+            send_json(500, ['error' => 'Bild konnte nicht gespeichert werden.']);
+        }
+        send_json(201, ['ok' => true, 'url' => 'assets/images/shop/' . $filename]);
+    }
+
+    if ($pathname === '/api/admin/shop/products' && $method === 'POST') {
+        require_staff();
+        $gymId = tbt_resolve_gym_id();
+        $body = read_json_body();
+        $name = trim((string) ($body['name'] ?? ''));
+        if ($name === '') {
+            send_json(400, ['error' => 'Produktname ist erforderlich.']);
+        }
+        $slug = tbt_shop_slugify((string) ($body['slug'] ?? $name));
+        $costUsd = max(0, (float) ($body['cost_usd'] ?? 0));
+        $sampleUsd = max(0, (float) ($body['sample_cost_usd'] ?? 0));
+        $marginPct = max(0, (float) ($body['margin_percent'] ?? 0));
+        $usdToEur = max(0.01, (float) ($body['usd_to_eur'] ?? 0.92));
+        $rounding = (string) ($body['rounding_rule'] ?? 'up_to_5_x.99');
+        if (!in_array($rounding, ['none', 'up_to_5_x.99', 'x.90'], true)) {
+            $rounding = 'up_to_5_x.99';
+        }
+        $calcCents = tbt_shop_calc_target_price_cents($costUsd, $marginPct, $usdToEur, $rounding);
+        $priceCents = array_key_exists('price_cents', $body) && $body['price_cents'] !== ''
+            ? max(0, (int) $body['price_cents'])
+            : $calcCents;
+        $status = (string) ($body['status'] ?? 'draft');
+        if (!in_array($status, ['published', 'draft', 'archived'], true)) {
+            $status = 'draft';
+        }
+        $images = is_array($body['images'] ?? null) ? array_values(array_filter(array_map('trim', $body['images']))) : [];
+        $imageUrl = trim((string) ($body['image_url'] ?? ''));
+        if ($imageUrl !== '' && !in_array($imageUrl, $images, true)) {
+            array_unshift($images, $imageUrl);
+        }
+        if ($imageUrl === '' && !empty($images)) {
+            $imageUrl = $images[0];
+        }
+
+        $res = SupabaseClient::request('POST', '/rest/v1/shop_products', [
+            'gym_id' => $gymId,
+            'category_slug' => trim((string) ($body['category_slug'] ?? 'gear')) ?: 'gear',
+            'slug' => $slug,
+            'code' => strtoupper(trim((string) ($body['code'] ?? ''))),
+            'name' => $name,
+            'subtitle' => trim((string) ($body['subtitle'] ?? '')),
+            'description' => trim((string) ($body['description'] ?? '')),
+            'price_cents' => $priceCents,
+            'currency' => 'EUR',
+            'image_url' => $imageUrl,
+            'images' => $images,
+            'badge' => trim((string) ($body['badge'] ?? '')),
+            'badge_type' => trim((string) ($body['badge_type'] ?? '')),
+            'status' => $status,
+            'sort_order' => (int) ($body['sort_order'] ?? 0),
+            'supplier_name' => trim((string) ($body['supplier_name'] ?? '')),
+            'source_url' => trim((string) ($body['source_url'] ?? '')),
+            'external_id' => trim((string) ($body['external_id'] ?? '')),
+            'cost_usd' => $costUsd,
+            'sample_cost_usd' => $sampleUsd,
+            'margin_percent' => $marginPct,
+            'usd_to_eur' => $usdToEur,
+            'rounding_rule' => $rounding,
+            'calculated_price_cents' => $calcCents,
+        ], ['Prefer' => 'return=representation']);
+
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Produkt konnte nicht angelegt werden (Slug evtl. schon vergeben).']);
+        }
+        $product = $res['data'][0];
+        $pid = (string) $product['id'];
+
+        // Optional starter sizes comma-separated (e.g. "S, M, L, XL")
+        if (!empty($body['initial_sizes']) && is_string($body['initial_sizes'])) {
+            $sizes = array_values(array_filter(array_map('trim', explode(',', $body['initial_sizes']))));
+            $defaultStock = max(0, (int) ($body['initial_stock'] ?? 0));
+            $code = $product['code'] !== '' ? $product['code'] : strtoupper(substr($slug, 0, 3));
+            $rows = [];
+            foreach ($sizes as $idx => $sz) {
+                $skuSuffix = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '', $sz) ?? (string) ($idx + 1));
+                $rows[] = [
+                    'product_id' => $pid,
+                    'size_label' => $sz,
+                    'sku' => "TBT-{$code}-{$skuSuffix}",
+                    'stock_qty' => $defaultStock,
+                    'reserved_qty' => 0,
+                    'manage_inventory' => true,
+                    'allow_backorder' => false,
+                    'is_active' => true,
+                    'sort_order' => $idx + 1,
+                ];
+            }
+            if (!empty($rows)) {
+                SupabaseClient::request('POST', '/rest/v1/shop_variants', $rows);
+            }
+        }
+        send_json(201, ['ok' => true, 'product' => $product]);
+    }
+
+    if (preg_match('#^/api/admin/shop/products/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_staff();
+        $pid = $m[1];
+        $body = read_json_body();
+        $patch = ['updated_at' => gmdate('c')];
+        $stringFields = ['category_slug', 'slug', 'code', 'name', 'subtitle', 'description', 'image_url', 'badge', 'badge_type', 'supplier_name', 'source_url', 'external_id'];
+        foreach ($stringFields as $f) {
+            if (array_key_exists($f, $body)) {
+                $val = trim((string) $body[$f]);
+                if ($f === 'slug') {
+                    $val = tbt_shop_slugify($val);
+                } elseif ($f === 'code') {
+                    $val = strtoupper($val);
+                }
+                $patch[$f] = $val;
+            }
+        }
+        if (array_key_exists('status', $body) && in_array((string) $body['status'], ['published', 'draft', 'archived'], true)) {
+            $patch['status'] = (string) $body['status'];
+        }
+        if (array_key_exists('price_cents', $body)) {
+            $patch['price_cents'] = max(0, (int) $body['price_cents']);
+        }
+        if (array_key_exists('sort_order', $body)) {
+            $patch['sort_order'] = (int) $body['sort_order'];
+        }
+        if (array_key_exists('images', $body) && is_array($body['images'])) {
+            $patch['images'] = array_values(array_filter(array_map('trim', $body['images'])));
+        }
+        if (array_key_exists('cost_usd', $body)) {
+            $patch['cost_usd'] = max(0, (float) $body['cost_usd']);
+        }
+        if (array_key_exists('sample_cost_usd', $body)) {
+            $patch['sample_cost_usd'] = max(0, (float) $body['sample_cost_usd']);
+        }
+        if (array_key_exists('margin_percent', $body)) {
+            $patch['margin_percent'] = max(0, (float) $body['margin_percent']);
+        }
+        if (array_key_exists('usd_to_eur', $body)) {
+            $patch['usd_to_eur'] = max(0.01, (float) $body['usd_to_eur']);
+        }
+        if (array_key_exists('rounding_rule', $body) && in_array((string) $body['rounding_rule'], ['none', 'up_to_5_x.99', 'x.90'], true)) {
+            $patch['rounding_rule'] = (string) $body['rounding_rule'];
+        }
+        if (isset($patch['cost_usd']) || isset($patch['margin_percent']) || isset($patch['usd_to_eur']) || isset($patch['rounding_rule'])) {
+            $curRes = SupabaseClient::request('GET', '/rest/v1/shop_products?id=eq.' . rawurlencode($pid) . '&limit=1');
+            $cur = ($curRes['ok'] && !empty($curRes['data'][0])) ? $curRes['data'][0] : [];
+            $patch['calculated_price_cents'] = tbt_shop_calc_target_price_cents(
+                (float) ($patch['cost_usd'] ?? $cur['cost_usd'] ?? 0),
+                (float) ($patch['margin_percent'] ?? $cur['margin_percent'] ?? 0),
+                (float) ($patch['usd_to_eur'] ?? $cur['usd_to_eur'] ?? 0.92),
+                (string) ($patch['rounding_rule'] ?? $cur['rounding_rule'] ?? 'up_to_5_x.99')
+            );
+        }
+
+        $res = SupabaseClient::request('PATCH', '/rest/v1/shop_products?id=eq.' . rawurlencode($pid), $patch, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Produkt konnte nicht aktualisiert werden.']);
+        }
+        send_json(200, ['ok' => true, 'product' => $res['data'][0]]);
+    }
+
+    if (preg_match('#^/api/admin/shop/products/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_owner();
+        $res = SupabaseClient::request('DELETE', '/rest/v1/shop_products?id=eq.' . rawurlencode($m[1]));
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Produkt konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
+    if (preg_match('#^/api/admin/shop/products/([0-9a-fA-F-]+)/variants$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $pid = $m[1];
+        $body = read_json_body();
+        $sizeLabel = trim((string) ($body['size_label'] ?? ''));
+        if ($sizeLabel === '') {
+            send_json(400, ['error' => 'Größenbezeichnung erforderlich.']);
+        }
+        $payload = [
+            'product_id' => $pid,
+            'size_label' => $sizeLabel,
+            'sku' => strtoupper(trim((string) ($body['sku'] ?? ''))),
+            'price_cents' => (array_key_exists('price_cents', $body) && $body['price_cents'] !== '' && $body['price_cents'] !== null)
+                ? max(0, (int) $body['price_cents'])
+                : null,
+            'stock_qty' => max(0, (int) ($body['stock_qty'] ?? 0)),
+            'reserved_qty' => max(0, (int) ($body['reserved_qty'] ?? 0)),
+            'manage_inventory' => array_key_exists('manage_inventory', $body) ? (bool) $body['manage_inventory'] : true,
+            'allow_backorder' => !empty($body['allow_backorder']),
+            'is_active' => array_key_exists('is_active', $body) ? (bool) $body['is_active'] : true,
+            'sort_order' => (int) ($body['sort_order'] ?? 0),
+        ];
+        $res = SupabaseClient::request('POST', '/rest/v1/shop_variants', $payload, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Variante konnte nicht angelegt werden (Größe evtl. schon vorhanden).']);
+        }
+        send_json(201, ['ok' => true, 'variant' => $res['data'][0]]);
+    }
+
+    if (preg_match('#^/api/admin/shop/variants/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_staff();
+        $vid = $m[1];
+        $body = read_json_body();
+        $patch = ['updated_at' => gmdate('c')];
+        if (array_key_exists('size_label', $body)) {
+            $patch['size_label'] = trim((string) $body['size_label']);
+        }
+        if (array_key_exists('sku', $body)) {
+            $patch['sku'] = strtoupper(trim((string) $body['sku']));
+        }
+        if (array_key_exists('price_cents', $body)) {
+            $patch['price_cents'] = ($body['price_cents'] === '' || $body['price_cents'] === null) ? null : max(0, (int) $body['price_cents']);
+        }
+        if (array_key_exists('stock_qty', $body)) {
+            $patch['stock_qty'] = max(0, (int) $body['stock_qty']);
+        }
+        if (array_key_exists('reserved_qty', $body)) {
+            $patch['reserved_qty'] = max(0, (int) $body['reserved_qty']);
+        }
+        foreach (['manage_inventory', 'allow_backorder', 'is_active'] as $bf) {
+            if (array_key_exists($bf, $body)) {
+                $patch[$bf] = (bool) $body[$bf];
+            }
+        }
+        $res = SupabaseClient::request('PATCH', '/rest/v1/shop_variants?id=eq.' . rawurlencode($vid), $patch, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Variante konnte nicht gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'variant' => $res['data'][0]]);
+    }
+
+    if (preg_match('#^/api/admin/shop/variants/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $res = SupabaseClient::request('DELETE', '/rest/v1/shop_variants?id=eq.' . rawurlencode($m[1]));
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Variante konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
+    if ($pathname === '/api/admin/shop/categories' && $method === 'POST') {
+        require_staff();
+        $gymId = tbt_resolve_gym_id();
+        $body = read_json_body();
+        $name = trim((string) ($body['name'] ?? ''));
+        if ($name === '') {
+            send_json(400, ['error' => 'Kategoriename erforderlich.']);
+        }
+        $slug = tbt_shop_slugify((string) ($body['slug'] ?? $name));
+        $res = SupabaseClient::request('POST', '/rest/v1/shop_categories', [
+            'gym_id' => $gymId,
+            'slug' => $slug,
+            'name' => $name,
+            'sort_order' => (int) ($body['sort_order'] ?? 10),
+            'is_active' => true,
+        ], ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Kategorie konnte nicht erstellt werden.']);
+        }
+        send_json(201, ['ok' => true, 'category' => $res['data'][0]]);
+    }
+
+    if ($pathname === '/api/admin/shop/coupons' && $method === 'POST') {
+        require_staff();
+        $gymId = tbt_resolve_gym_id();
+        $body = read_json_body();
+        $code = strtoupper(trim((string) ($body['code'] ?? '')));
+        if ($code === '') {
+            send_json(400, ['error' => 'Rabattcode erforderlich.']);
+        }
+        $type = ($body['discount_type'] ?? 'percent') === 'fixed' ? 'fixed' : 'percent';
+        $val = max(1, (int) ($body['discount_value'] ?? 10));
+        if ($type === 'percent') {
+            $val = min(100, $val);
+        }
+        $res = SupabaseClient::request('POST', '/rest/v1/shop_coupons', [
+            'gym_id' => $gymId,
+            'code' => $code,
+            'discount_type' => $type,
+            'discount_value' => $val,
+            'min_order_cents' => max(0, (int) ($body['min_order_cents'] ?? 0)),
+            'max_uses' => (isset($body['max_uses']) && $body['max_uses'] !== '' && $body['max_uses'] !== null) ? max(1, (int) $body['max_uses']) : null,
+            'is_active' => true,
+            'expires_at' => !empty($body['expires_at']) ? (string) $body['expires_at'] : null,
+        ], ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Rabattcode konnte nicht angelegt werden.']);
+        }
+        send_json(201, ['ok' => true, 'coupon' => $res['data'][0]]);
+    }
+
+    if (preg_match('#^/api/admin/shop/coupons/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_staff();
+        $body = read_json_body();
+        $patch = [];
+        if (array_key_exists('is_active', $body)) {
+            $patch['is_active'] = (bool) $body['is_active'];
+        }
+        $res = SupabaseClient::request('PATCH', '/rest/v1/shop_coupons?id=eq.' . rawurlencode($m[1]), $patch, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Rabattcode konnte nicht aktualisiert werden.']);
+        }
+        send_json(200, ['ok' => true, 'coupon' => $res['data'][0]]);
+    }
+
+    if (preg_match('#^/api/admin/shop/coupons/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $res = SupabaseClient::request('DELETE', '/rest/v1/shop_coupons?id=eq.' . rawurlencode($m[1]));
+        if (!$res['ok']) {
+            send_json(500, ['error' => 'Rabattcode konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true]);
+    }
+
+    if (preg_match('#^/api/admin/shop/orders/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_staff();
+        $oid = $m[1];
+        $body = read_json_body();
+        $curRes = SupabaseClient::request('GET', '/rest/v1/shop_orders?id=eq.' . rawurlencode($oid) . '&limit=1');
+        if (!$curRes['ok'] || empty($curRes['data'][0])) {
+            send_json(404, ['error' => 'Bestellung nicht gefunden.']);
+        }
+        $cur = $curRes['data'][0];
+        $patch = ['updated_at' => gmdate('c')];
+        $newStatus = isset($body['status']) ? (string) $body['status'] : (string) $cur['status'];
+        if (in_array($newStatus, ['inquiry', 'draft', 'confirmed', 'ready', 'fulfilled', 'cancelled'], true)) {
+            $patch['status'] = $newStatus;
+        }
+        if (isset($body['payment_status']) && in_array((string) $body['payment_status'], ['unpaid', 'paid', 'refunded'], true)) {
+            $patch['payment_status'] = (string) $body['payment_status'];
+        }
+        if (array_key_exists('notes', $body)) {
+            $patch['notes'] = trim((string) $body['notes']);
+        }
+
+        $oldStatus = (string) ($cur['status'] ?? '');
+        $wasReserved = !empty($cur['stock_reserved']);
+        $oiRes = SupabaseClient::request('GET', '/rest/v1/shop_order_items?order_id=eq.' . rawurlencode($oid));
+        $items = ($oiRes['ok'] && is_array($oiRes['data'])) ? $oiRes['data'] : [];
+
+        // Stock state machine
+        if ($newStatus === 'cancelled' && $oldStatus !== 'cancelled' && $wasReserved) {
+            tbt_shop_apply_stock_change($items, 'release');
+            $patch['stock_reserved'] = false;
+        } elseif ($newStatus === 'fulfilled' && $oldStatus !== 'fulfilled' && $wasReserved) {
+            tbt_shop_apply_stock_change($items, 'fulfill');
+            $patch['stock_reserved'] = false;
+        } elseif (in_array($newStatus, ['inquiry', 'draft', 'confirmed', 'ready'], true) && !$wasReserved && $oldStatus === 'cancelled') {
+            tbt_shop_apply_stock_change($items, 'reserve');
+            $patch['stock_reserved'] = true;
+        }
+
+        $res = SupabaseClient::request('PATCH', '/rest/v1/shop_orders?id=eq.' . rawurlencode($oid), $patch, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Bestellung konnte nicht aktualisiert werden.']);
+        }
+        send_json(200, ['ok' => true, 'order' => $res['data'][0]]);
+    }
+
     send_json(404, ['error' => 'API route not found']);
 }
 
@@ -3152,6 +4529,7 @@ $pageRoutes = [
     '/admin/checkin' => 'admin.html',
     '/admin/mitglieder' => 'admin.html',
     '/turnier' => 'turnier.html',
+    '/events' => 'turnier.html',
     '/turnier/anmeldung' => 'turnier-anmeldung.html',
 ];
 
