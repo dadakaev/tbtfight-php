@@ -1632,7 +1632,7 @@ function handle_api(string $method, string $pathname): never
         $finalAmount = ((float) ($row['amount'] ?? 0)) > 0 ? (float) $row['amount'] : (float) ($row['expected_amount'] ?? 0);
         $upd = SupabaseClient::request(
             'PATCH',
-            '/rest/v1/member_payments?id=eq.' . rawurlencode($paymentId),
+            '/rest/v1/member_payments?id=eq.' . rawurlencode($paymentId) . '&status=neq.paid',
             [
                 'status' => 'paid',
                 'amount' => $finalAmount,
@@ -1643,6 +1643,11 @@ function handle_api(string $method, string $pathname): never
             ],
             ['Prefer' => 'return=representation']
         );
+        if ($upd['ok'] && is_array($upd['data']) && empty($upd['data'][0])) {
+            $reget = SupabaseClient::request('GET', '/rest/v1/member_payments?id=eq.' . rawurlencode($paymentId) . '&limit=1');
+            $latest = ($reget['ok'] && !empty($reget['data'][0])) ? $reget['data'][0] : $row;
+            send_json(200, ['ok' => true, 'payment' => $latest, 'alreadyPaid' => true]);
+        }
         if (!$upd['ok']) {
             send_json(500, ['error' => 'Bestätigung fehlgeschlagen']);
         }
