@@ -1,0 +1,18 @@
+# Phase 2 Gap Analysis (Soll-Ist-Vergleich)
+
+Stand: 2026-12-29 · Branch: `feat/club-platform-v2` (Basis: `b8084cd`, Live `main`: `f57f5f0`)
+
+| ID | Bereich | Erwartet (Master Plan) | Ist-Stand | Frontend | Backend | Persistenz | Berechtigung | Teststatus | Fehlend / Nächster Schritt | Prio |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `NAV-001` | Routing | 10 Zielrouten + Legacy-Aliase | Alle 13 Routen in `index.php` | IMPLEMENTED | IMPLEMENTED | — | `require_auth` via Client-Redirect | UNIT_TESTED | Live-Check nach Release | Hoch |
+| `NAV-002` | Navigation | Desktop-Sidebar (5 Gruppen) + Mobile-Dock Default + Custom-Erhalt | `admin-shell.js`, `admin-dock.js`, `lib/theme.php` | IMPLEMENTED | IMPLEMENTED | `localStorage` + `gym_settings` | Rollen-Filter | UNIT_TESTED | Fixture-Browser-Test in Phase 2.5 | Hoch |
+| `DASH-001` | Dashboard | Reale KPIs, Heute-Plan, Aufgaben, Klick-Drill-Down | `#tab-panel-dashboard` + `renderDashboardOverview()` | IMPLEMENTED | PARTIAL (nutzt `overview`) | Echt-Caches | `isOwner` für Finanzen | IMPLEMENTED | Vormonatsvergleich/auslaufende Verträge in Phase 3 | Hoch |
+| `NAV-003` | Globale Suche | Serverseitig, 7 Entitäten, Debounce, Keyboard-Nav, DE/RU | `GET /api/admin/search` + `admin-shell.js` | IMPLEMENTED | IMPLEMENTED | Live-Query | `require_staff()` + RL | UNIT_TESTED | Fixture-Browser-Test in Phase 2.5 | Hoch |
+| `PERM-001/002` | Permissions | `lib/permissions.php` + Integration auf Endpunkten | Helper + 41-Test-Matrix fertig; 64 Endpoints noch auf `require_staff`/`require_owner` | PARTIAL | PARTIAL | Profil-Spalte `role` | Serverseitig aktiv | UNIT_TESTED | Schrittweise Migration der 64 Endpoints auf `require_permission()` (Start in Phase 2b!) | Kritisch |
+| `PERM-003` | Rollen-UI | Grafisches Konzept in Einstellungen → Benutzer & Berechtigungen | Noch nicht als UI-Sektion vorhanden | NOT_STARTED | PARTIAL | Additive Migration nötig | `roles.manage` | NOT_STARTED | Read-only Matrix-Vorschau aus `tbt_role_permissions_map()` in Phase 2b | Mittel |
+| `MEM-001/002` | Mitgliederakte | 8 Tabs, direkte Öffnung, mobile-tauglich | `admin-member-profile.js` (Modal, 8 Tabs, echte Historie) | IMPLEMENTED | PARTIAL (Tab 1/2/3/5/8 echt, 4/6/7 Hinweis) | `profiles`/`subscriptions`/`attendances` | Owner-only Finanzen | IMPLEMENTED | Detail-Audit in `docs/member-profile-audit.md`; URL-Support `/admin/members/{id}` | Hoch |
+| `FIN-001/002` | Finanzen | Eigene `admin-finance.js` | Extrahiert (89 Z.); Barzahlung/Tarif-Form noch in `admin-members.js` | PARTIAL | IMPLEMENTED | `member_payments`, `subscriptions` | `require_owner()` / `cash-payment` staff | IMPLEMENTED | Verbleibende Finanz-UI dokumentiert | Hoch |
+| `TRAIN-001` | Training | `admin-checkin.js` entkoppeln + Zeitraumladen statt `limit=800` | Monolithische 1.484 Z. Datei | IMPLEMENTED | IMPLEMENTED | `class_sessions`, `attendances`, `session_notes` | `require_staff()` | IMPLEMENTED | Aufteilung + Zeitraumfenster in Phase 2b | Hoch |
+| `TEAM-001` | Team & Trainer | Eigene `admin-team.js` | Extrahiert (281 Z.) | IMPLEMENTED | IMPLEMENTED | `gym_settings` | `require_staff()` | IMPLEMENTED | Fixture-Browser-Test | Mittel |
+| `SET-001` | Einstellungen | Reorganisierte Kategorien ohne leere Platzhalter | 3 Subtabs (`site`, `angebot`, `saal`) | PARTIAL | IMPLEMENTED | `gym_settings` | `require_owner()` für Theme | IMPLEMENTED | Read-only Berechtigungs-Matrix + DE/RU-Check | Mittel |
+| `I18N-001` | DE/RU | Vollständige Übersetzungen für neue UI | Startseite/Login/Turnier/Dashboard DE/RU; neue Admin-Shell überwiegend DE | PARTIAL | — | `assets/i18n.js` | — | NOT_STARTED | DE/RU-Wörterbuch + Prüfskript | Mittel |

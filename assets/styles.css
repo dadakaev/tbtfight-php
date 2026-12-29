@@ -2789,3 +2789,21 @@ body.admin-page {
   flex-direction: column;
   gap: 3px;
 }
+
+
+/* ── Mobile Fullscreen Sheet for Member Profile (MEM-002) ── */
+@media (max-width: 640px) {
+  .mp-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+  .mp-dialog {
+    max-width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+  .mp-header { padding: 14px 14px 12px; }
+  .mp-body { flex: 1; padding: 14px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+}

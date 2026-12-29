@@ -840,7 +840,7 @@ function handle_api(string $method, string $pathname): never
 
     // Server-side permission-aware global search for Club-Panel (rate-limited, bounded results)
     if ($pathname === '/api/admin/search' && $method === 'GET') {
-        $ctx = require_staff();
+        $ctx = require_permission('members.read');
         tbt_rate_limit('admin_search', 60, 60);
         $isOwner = SupabaseClient::isOwner($ctx['profile']);
         $q = trim((string) ($_GET['q'] ?? ''));
@@ -1467,7 +1467,7 @@ function handle_api(string $method, string $pathname): never
 
     // Owner: payments & open dues dashboard for a given year
     if ($pathname === '/api/admin/payments' && $method === 'GET') {
-        require_owner();
+        require_permission('finance.read');
         $year = isset($_GET['year']) ? (int) $_GET['year'] : (int) gmdate('Y');
         if ($year < 2020 || $year > 2100) {
             $year = (int) gmdate('Y');
@@ -1535,7 +1535,7 @@ function handle_api(string $method, string $pathname): never
 
     // Owner: create or update a payment (cash / bank transfer / card / SEPA)
     if ($pathname === '/api/admin/payments' && $method === 'POST') {
-        $ctx = require_owner();
+        $ctx = require_permission('finance.create');
         $body = read_json_body();
         $profileId = trim((string) ($body['profile_id'] ?? ''));
         if ($profileId === '') {
@@ -1618,7 +1618,7 @@ function handle_api(string $method, string $pathname): never
 
     // Owner: confirm awaiting payment (cash from trainer or bank transfer)
     if (preg_match('#^/api/admin/payments/([0-9a-fA-F-]+)/confirm$#', $pathname, $m) === 1 && $method === 'POST') {
-        $ctx = require_owner();
+        $ctx = require_permission('finance.confirm');
         $paymentId = $m[1];
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
         $getRes = SupabaseClient::request('GET', '/rest/v1/member_payments?id=eq.' . rawurlencode($paymentId) . '&limit=1');
@@ -1648,7 +1648,7 @@ function handle_api(string $method, string $pathname): never
 
     // Owner: reject awaiting payment back to overdue/pending
     if (preg_match('#^/api/admin/payments/([0-9a-fA-F-]+)/reject$#', $pathname, $m) === 1 && $method === 'POST') {
-        require_owner();
+        require_permission('finance.confirm');
         $paymentId = $m[1];
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
         $body = read_json_body();
@@ -1785,7 +1785,7 @@ function handle_api(string $method, string $pathname): never
 
     // Create a new member (with optional email or phone for kids/members without email) + single-use invite code
     if ($pathname === '/api/admin/members' && $method === 'POST') {
-        require_owner();
+        require_permission('members.create');
         $body = read_json_body();
         $fullName = trim((string) ($body['full_name'] ?? ''));
         $emailRaw = strtolower(trim((string) ($body['email'] ?? '')));
@@ -1891,7 +1891,7 @@ function handle_api(string $method, string $pathname): never
 
     // Update member profile fields (full_name, phone, email, role) - owner/developer only
     if (preg_match('#^/api/admin/members/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
-        $ctx = require_owner();
+        $ctx = require_permission('members.update');
         $profileId = $m[1];
         $body = read_json_body();
 
@@ -2016,7 +2016,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: get a member's training history with trainer notes and performance points
     if (preg_match('#^/api/admin/members/([0-9a-fA-F-]+)/history$#', $pathname, $m) === 1 && $method === 'GET') {
-        require_staff();
+        require_permission('attendance.read');
         tbt_run_auto_checkout();
         $nowTs = time();
         $profileId = $m[1];
@@ -3239,8 +3239,19 @@ function handle_api(string $method, string $pathname): never
     }
 
     // Owner: read or update site theme (presets + custom colors)
+    // Read-only role/permission matrix preview for PERM-003 UI (settings.manage)
+    if ($pathname === '/api/admin/permissions' && $method === 'GET') {
+        $ctx = require_permission('settings.manage');
+        send_json(200, [
+            'ok' => true,
+            'currentRoles' => tbt_profile_roles($ctx['profile']),
+            'currentPermissions' => tbt_profile_permissions($ctx['profile']),
+            'matrix' => tbt_role_permissions_map(),
+        ]);
+    }
+
     if ($pathname === '/api/admin/theme' && $method === 'GET') {
-        require_owner();
+        require_permission('settings.manage');
         send_json(200, [
             'theme' => tbt_get_active_theme(),
             'presets' => array_values(tbt_theme_presets()),
@@ -3248,7 +3259,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/theme' && $method === 'POST') {
-        require_owner();
+        require_permission('settings.manage');
         $body = read_json_body();
         $resolved = tbt_resolve_theme($body);
         if (!tbt_save_active_theme($resolved)) {
