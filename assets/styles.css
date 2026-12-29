@@ -3067,3 +3067,66 @@ body.admin-page #sessions-card {
   min-width: 0;
   overflow-x: auto;
 }
+
+/* ── Mobile Nachbesserung (fix/mobile-club-panel) ── */
+/* 1. + Mitglied primary quick button: guaranteed #b41f1a/#fff contrast in all themes (6.66:1) */
+body.admin-page .club-qbtn.is-primary,
+body.admin-page .club-qbtn.is-primary:hover,
+body.admin-page .club-qbtn.is-primary:focus-visible,
+body.admin-page .club-qbtn.is-primary:active {
+  background: #b41f1a !important;
+  color: #ffffff !important;
+  border-color: #8f1612 !important;
+}
+body.admin-page .club-qbtn.is-primary:focus-visible {
+  outline: 2px solid #f3ead8;
+  outline-offset: 2px;
+}
+
+/* 2. Attendee controls wrap cleanly on mobile so 'Wieder einchecken' never clips off-screen */
+body.admin-page .att-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  body.admin-page .att-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  body.admin-page .att-controls [data-recheckin-pid] {
+    flex: 1 1 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  body.admin-page .att-controls .btn-sm,
+  body.admin-page .att-controls .att-pts-btn,
+  body.admin-page .att-controls .att-status-btn {
+    min-height: 40px;
+  }
+  /* 3. Mobile sub-pages: show KPI overview + quick-bar ONLY on Dashboard (desktop untouched) */
+  body.admin-page:not(:has(#tab-panel-dashboard.is-active)) .admin-kpi-grid,
+  body.admin-page:not(:has(#tab-panel-dashboard.is-active)) #club-quick-bar {
+    display: none !important;
+  }
+  /* 4. Align Dashboard search and cards on identical horizontal grid edges */
+  body.admin-page #tab-panel-dashboard .card {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* 5. Month picker calendar icon legible on dark surfaces */
+body.admin-page input[type="month"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.9;
+  filter: invert(0.85) sepia(0.15) saturate(0.4);
+}
+@media (prefers-color-scheme: light) {
+  body.admin-page:not([data-theme="dark"]) input[type="month"]::-webkit-calendar-picker-indicator {
+    filter: none;
+  }
+}

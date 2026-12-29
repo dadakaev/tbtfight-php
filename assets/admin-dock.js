@@ -55,10 +55,10 @@
       if (!meta) return '';
       const bCnt = Number(badges[id] || 0);
       const cls = ['kab-dock-item'];
-      if (activeId === id || (id === 'training' && activeId === 'checkin')) cls.push('is-active');
+      if (activeId === id) cls.push('is-active');
       if (meta.isPrimaryCta) cls.push('is-center-cta');
       return `
-        <button type="button" class="${cls.join(' ')}" data-dock-tab="${id === 'training' ? 'checkin' : id}">
+        <button type="button" class="${cls.join(' ')}" ${activeId === id ? 'aria-current="page"' : ''} data-dock-tab="${id === 'training' ? 'checkin' : id}">
           ${meta.svg}
           <span class="kab-dock-lbl">${meta.label}</span>
           ${bCnt > 0 ? `<span class="kab-dock-badge">${bCnt}</span>` : ''}
