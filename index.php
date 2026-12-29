@@ -3302,7 +3302,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/programs' && $method === 'POST') {
-        require_staff();
+        require_permission('training.update');
         $body = read_json_body();
         $rawList = $body['programs'] ?? null;
         if (!is_array($rawList) || empty($rawList)) {
@@ -3316,7 +3316,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/upload' && $method === 'POST') {
-        require_staff();
+        require_permission('training.update');
         $body = read_json_body();
         $rawB64 = (string) ($body['dataBase64'] ?? '');
         if ($rawB64 === '') {
@@ -3369,7 +3369,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/trainers' && $method === 'POST') {
-        require_staff();
+        require_permission('training.update');
         $body = read_json_body();
         $rawList = $body['trainers'] ?? null;
         if (!is_array($rawList) || empty($rawList)) {
