@@ -224,68 +224,127 @@
     const results = document.getElementById('admin-global-search-results');
     if (!input || !results) return;
 
-    const close = () => { results.style.display = 'none'; results.innerHTML = ''; };
+    let timer = null;
+    let activeIdx = -1;
+    let flatHits = [];
+    let reqSeq = 0;
 
-    const run = () => {
-      const q = (input.value || '').trim().toLowerCase();
-      if (q.length < 2) { close(); return; }
-      const hits = [];
+    const close = () => {
+      results.style.display = 'none';
+      results.innerHTML = '';
+      activeIdx = -1;
+      flatHits = [];
+    };
 
-      const members = Array.isArray(typeof allMembersCache !== 'undefined' ? allMembersCache : null) ? allMembersCache : [];
-      members.filter((m) =>
-        `${m.full_name || ''} ${m.email || ''} ${m.phone || ''} ${m.invite_code || ''}`.toLowerCase().includes(q)
-      ).slice(0, 5).forEach((m) => {
-        hits.push({ type: 'Mitglied', title: m.full_name || 'Ohne Namen', sub: m.phone || m.email || '', tab: 'members', memberQ: m.full_name || '' });
-      });
-
-      const sessions = Array.isArray(typeof sessionsCache !== 'undefined' ? sessionsCache : null) ? sessionsCache : [];
-      sessions.filter((s) =>
-        `${s.class_name || s.class_types?.name || ''} ${s.mat || ''} ${s.location || ''}`.toLowerCase().includes(q)
-      ).slice(0, 3).forEach((s) => {
-        hits.push({ type: 'Training', title: s.class_name || s.class_types?.name || 'Training', sub: s.mat || '', tab: 'checkin', sessionId: s.id });
-      });
-
-      const posts = Array.isArray(typeof adminBlogPosts !== 'undefined' ? adminBlogPosts : null) ? adminBlogPosts : [];
-      posts.filter((p) => `${p.title || ''} ${p.slug || ''}`.toLowerCase().includes(q)).slice(0, 3).forEach((p) => {
-        hits.push({ type: 'Artikel', title: p.title || 'Beitrag', sub: p.published ? 'Veröffentlicht' : 'Entwurf', tab: 'blog' });
-      });
-
-      if (!hits.length) {
-        results.innerHTML = '<div class="gsearch-empty">Keine Treffer.</div>';
-      } else {
-        results.innerHTML = hits.map((h, i) => `
-          <button type="button" class="gsearch-item" data-gs-idx="${i}">
-            <span class="gsearch-type">${safeEsc(h.type)}</span>
-            <span class="gsearch-main"><strong>${safeEsc(h.title)}</strong>${h.sub ? ` <span class="muted small">${safeEsc(h.sub)}</span>` : ''}</span>
-          </button>
-        `).join('');
-        results.querySelectorAll('[data-gs-idx]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const h = hits[Number(btn.dataset.gsIdx)];
-            close();
-            if (!h) return;
-            if (typeof setAdminTab === 'function') setAdminTab(h.tab);
-            if (h.memberQ) {
-              const ms = document.getElementById('members-search');
-              if (ms) { ms.value = h.memberQ; ms.dispatchEvent(new Event('input')); }
-            }
-            if (h.sessionId && typeof selectSession === 'function') {
-              const target = sessions.find((x) => String(x.id) === String(h.sessionId));
-              if (target) selectSession(target);
-            }
-          });
-        });
+    const activate = (h) => {
+      close();
+      if (!h) return;
+      if (typeof setAdminTab === 'function') setAdminTab(h.tab);
+      if (h.query) {
+        const ms = document.getElementById('members-search');
+        if (ms) { ms.value = h.query; ms.dispatchEvent(new Event('input')); }
       }
+      if (h.sessionId && typeof selectSession === 'function') {
+        const sessions = Array.isArray(typeof sessionsCache !== 'undefined' ? sessionsCache : null) ? sessionsCache : [];
+        const target = sessions.find((x) => String(x.id) === String(h.sessionId));
+        if (target) selectSession(target);
+      }
+    };
+
+    const renderGroups = (groups) => {
+      flatHits = [];
+      activeIdx = -1;
+      if (!groups.length) {
+        results.innerHTML = '<div class="gsearch-empty">Keine Treffer.</div>';
+        results.style.display = 'block';
+        return;
+      }
+      let idx = 0;
+      results.innerHTML = groups.map((g) => `
+        <div class="gsearch-group-lbl">${safeEsc(g.label)}</div>
+        ${(g.items || []).map((it) => {
+          flatHits.push(it);
+          const myIdx = idx++;
+          return `
+            <button type="button" class="gsearch-item" data-gs-idx="${myIdx}">
+              <span class="gsearch-type">${safeEsc(g.label)}</span>
+              <span class="gsearch-main"><strong>${safeEsc(it.title)}</strong>${it.subtitle ? ` <span class="muted small">${safeEsc(it.subtitle)}</span>` : ''}</span>
+            </button>
+          `;
+        }).join('')}
+      `).join('');
+      results.querySelectorAll('[data-gs-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => activate(flatHits[Number(btn.dataset.gsIdx)]));
+      });
       results.style.display = 'block';
     };
 
-    input.addEventListener('input', run);
-    input.addEventListener('focus', run);
+    const runLocalFallback = (q) => {
+      const ql = q.toLowerCase();
+      const groups = [];
+      const members = Array.isArray(typeof allMembersCache !== 'undefined' ? allMembersCache : null) ? allMembersCache : [];
+      const mh = members.filter((m) =>
+        `${m.full_name || ''} ${m.email || ''} ${m.phone || ''} ${m.invite_code || ''}`.toLowerCase().includes(ql)
+      ).slice(0, 5).map((m) => ({
+        title: m.full_name || 'Ohne Namen', subtitle: m.phone || m.email || '', tab: 'members', query: m.full_name || '',
+      }));
+      if (mh.length) groups.push({ label: 'Mitglieder', items: mh });
+      renderGroups(groups);
+    };
+
+    const runSearch = async () => {
+      const q = (input.value || '').trim();
+      if (q.length < 2) { close(); return; }
+      const seq = ++reqSeq;
+      results.innerHTML = '<div class="gsearch-empty">Suche…</div>';
+      results.style.display = 'block';
+      try {
+        const res = await window.TBTAuth.apiFetch(`/api/admin/search?q=${encodeURIComponent(q)}`);
+        if (seq !== reqSeq) return;
+        if (!res.ok) { runLocalFallback(q); return; }
+        const data = await res.json().catch(() => ({}));
+        if (seq !== reqSeq) return;
+        renderGroups(Array.isArray(data.groups) ? data.groups : []);
+      } catch {
+        if (seq === reqSeq) runLocalFallback(q);
+      }
+    };
+
+    const updateFocus = () => {
+      results.querySelectorAll('.gsearch-item').forEach((el, i) => {
+        el.classList.toggle('is-focused', i === activeIdx);
+      });
+    };
+
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(runSearch, 280);
+    });
+    input.addEventListener('focus', () => {
+      if ((input.value || '').trim().length >= 2) runSearch();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (!flatHits.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % flatHits.length;
+        updateFocus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + flatHits.length) % flatHits.length;
+        updateFocus();
+      } else if (e.key === 'Enter' && activeIdx >= 0) {
+        e.preventDefault();
+        activate(flatHits[activeIdx]);
+      } else if (e.key === 'Escape') {
+        close();
+      }
+    });
     document.addEventListener('click', (e) => {
       if (!results.contains(e.target) && e.target !== input) close();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) {
         e.preventDefault();
         input.focus();
       } else if (e.key === 'Escape') {

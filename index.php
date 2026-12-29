@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/supabase.php';
+require_once __DIR__ . '/lib/permissions.php';
 require_once __DIR__ . '/lib/checkin.php';
 require_once __DIR__ . '/lib/sheets.php';
 require_once __DIR__ . '/lib/theme.php';
@@ -835,6 +836,161 @@ function handle_api(string $method, string $pathname): never
         tbt_log_login_to_sheet('Login', 'invite_code', $sessionUser, null);
 
         send_json(200, ['ok' => true, 'session' => $verifyRes['data']]);
+    }
+
+    // Server-side permission-aware global search for Club-Panel (rate-limited, bounded results)
+    if ($pathname === '/api/admin/search' && $method === 'GET') {
+        $ctx = require_staff();
+        tbt_rate_limit('admin_search', 60, 60);
+        $isOwner = SupabaseClient::isOwner($ctx['profile']);
+        $q = trim((string) ($_GET['q'] ?? ''));
+        if (mb_strlen($q) < 2) {
+            send_json(200, ['ok' => true, 'q' => $q, 'groups' => []]);
+        }
+        $qLower = mb_strtolower($q);
+        $pat = '*' . str_replace(['*', '%', ','], ['', '', ' '], $q) . '*';
+        $encPat = rawurlencode($pat);
+        $gymId = tbt_resolve_gym_id();
+        $groups = [];
+
+        // Members (never expose invite_code or internal payment notes to non-owners)
+        $memRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/profiles?or=(full_name.ilike.' . $encPat . ',email.ilike.' . $encPat . ',phone.ilike.' . $encPat . ')' .
+            '&select=id,full_name,email,phone,role&limit=5'
+        );
+        if ($memRes['ok'] && is_array($memRes['data']) && !empty($memRes['data'])) {
+            $groups[] = [
+                'key' => 'members',
+                'label' => 'Mitglieder',
+                'items' => array_map(static fn (array $r): array => [
+                    'id' => (string) ($r['id'] ?? ''),
+                    'title' => (string) ($r['full_name'] ?? 'Ohne Namen'),
+                    'subtitle' => trim((string) (($r['phone'] ?? '') ?: ($r['email'] ?? ''))),
+                    'tab' => 'members',
+                    'query' => (string) ($r['full_name'] ?? ''),
+                ], $memRes['data']),
+            ];
+        }
+
+        // Trainers (from active config cache)
+        $trainers = tbt_get_active_trainers();
+        $tHits = [];
+        foreach ($trainers as $tr) {
+            $hay = mb_strtolower((string) (($tr['name'] ?? '') . ' ' . ($tr['role'] ?? '')));
+            if (str_contains($hay, $qLower)) {
+                $tHits[] = [
+                    'id' => (string) ($tr['name'] ?? ''),
+                    'title' => (string) ($tr['name'] ?? 'Trainer'),
+                    'subtitle' => (string) ($tr['role'] ?? ''),
+                    'tab' => 'trainers',
+                ];
+                if (count($tHits) >= 5) break;
+            }
+        }
+        if (!empty($tHits)) {
+            $groups[] = ['key' => 'trainers', 'label' => 'Team & Trainer', 'items' => $tHits];
+        }
+
+        // Training sessions
+        $sessRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?select=id,starts_at,mat,location,class_types(name)&order=starts_at.desc&limit=40'
+        );
+        if ($sessRes['ok'] && is_array($sessRes['data'])) {
+            $sHits = [];
+            foreach ($sessRes['data'] as $s) {
+                $cname = (string) ($s['class_types']['name'] ?? 'Training');
+                $hay = mb_strtolower($cname . ' ' . ($s['mat'] ?? '') . ' ' . ($s['location'] ?? ''));
+                if (str_contains($hay, $qLower)) {
+                    $sHits[] = [
+                        'id' => (string) ($s['id'] ?? ''),
+                        'title' => $cname,
+                        'subtitle' => trim((string) (($s['starts_at'] ?? '') ? substr((string) $s['starts_at'], 0, 10) : '') . (!empty($s['mat']) ? ' · ' . $s['mat'] : '')),
+                        'tab' => 'checkin',
+                        'sessionId' => (string) ($s['id'] ?? ''),
+                    ];
+                    if (count($sHits) >= 5) break;
+                }
+            }
+            if (!empty($sHits)) {
+                $groups[] = ['key' => 'training', 'label' => 'Trainings', 'items' => $sHits];
+            }
+        }
+
+        // Tournaments
+        $tourRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/tournaments?name=ilike.' . $encPat . '&select=id,name,date,status&limit=5'
+        );
+        if ($tourRes['ok'] && is_array($tourRes['data']) && !empty($tourRes['data'])) {
+            $groups[] = [
+                'key' => 'tournaments',
+                'label' => 'Turniere',
+                'items' => array_map(static fn (array $r): array => [
+                    'id' => (string) ($r['id'] ?? ''),
+                    'title' => (string) ($r['name'] ?? 'Turnier'),
+                    'subtitle' => trim((string) ($r['date'] ?? '')),
+                    'tab' => 'turnier',
+                ], $tourRes['data']),
+            ];
+        }
+
+        // Shop products
+        $prodRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/shop_products?gym_id=eq.' . rawurlencode($gymId) . '&name=ilike.' . $encPat . '&select=id,name,slug,active&limit=5'
+        );
+        if ($prodRes['ok'] && is_array($prodRes['data']) && !empty($prodRes['data'])) {
+            $groups[] = [
+                'key' => 'products',
+                'label' => 'Shop-Produkte',
+                'items' => array_map(static fn (array $r): array => [
+                    'id' => (string) ($r['id'] ?? ''),
+                    'title' => (string) ($r['name'] ?? 'Produkt'),
+                    'subtitle' => !empty($r['active']) ? 'Aktiv' : 'Inaktiv',
+                    'tab' => 'shop',
+                ], $prodRes['data']),
+            ];
+        }
+
+        // Shop orders (owner/staff order number/name search — email only for owner)
+        $ordRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/shop_orders?gym_id=eq.' . rawurlencode($gymId) . '&or=(order_number.ilike.' . $encPat . ',customer_name.ilike.' . $encPat . ')&select=id,order_number,customer_name,status&limit=5'
+        );
+        if ($ordRes['ok'] && is_array($ordRes['data']) && !empty($ordRes['data'])) {
+            $groups[] = [
+                'key' => 'orders',
+                'label' => 'Shop-Bestellungen',
+                'items' => array_map(static fn (array $r): array => [
+                    'id' => (string) ($r['id'] ?? ''),
+                    'title' => trim(((string) ($r['order_number'] ?? '')) . ' · ' . ((string) ($r['customer_name'] ?? ''))),
+                    'subtitle' => (string) ($r['status'] ?? ''),
+                    'tab' => 'shop',
+                ], $ordRes['data']),
+            ];
+        }
+
+        // Blog posts
+        $blogRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/blog_posts?or=(title.ilike.' . $encPat . ',slug.ilike.' . $encPat . ')&select=id,title,slug,published&limit=5'
+        );
+        if ($blogRes['ok'] && is_array($blogRes['data']) && !empty($blogRes['data'])) {
+            $groups[] = [
+                'key' => 'blog',
+                'label' => 'Artikel',
+                'items' => array_map(static fn (array $r): array => [
+                    'id' => (string) ($r['id'] ?? ''),
+                    'title' => (string) ($r['title'] ?? 'Artikel'),
+                    'subtitle' => !empty($r['published']) ? 'Veröffentlicht' : 'Entwurf',
+                    'tab' => 'blog',
+                ], $blogRes['data']),
+            ];
+        }
+
+        send_json(200, ['ok' => true, 'q' => $q, 'isOwner' => $isOwner, 'groups' => $groups]);
     }
 
     // Current member profile & attendance stats

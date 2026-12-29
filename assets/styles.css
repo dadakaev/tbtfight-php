@@ -2664,3 +2664,27 @@ body.admin-page {
   cursor: pointer;
 }
 .dash-mini-tile strong { font-size: 1.4rem; line-height: 1.1; }
+
+
+/* ── Central Check-in CTA in Mobile Bottom-Dock ── */
+.kab-dock-item.is-center-cta {
+  background: var(--red);
+  color: #fff;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(201, 32, 23, 0.38);
+  transform: translateY(-2px);
+}
+.kab-dock-item.is-center-cta svg { color: #fff; }
+.kab-dock-item.is-center-cta .kab-dock-lbl { color: #fff; font-weight: 800; }
+.gsearch-group-lbl {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 8px 12px 4px;
+  background: rgba(255,255,255,0.03);
+}
+.gsearch-item.is-focused {
+  background: rgba(201, 32, 23, 0.16);
+}
