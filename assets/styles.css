@@ -2688,3 +2688,104 @@ body.admin-page {
 .gsearch-item.is-focused {
   background: rgba(201, 32, 23, 0.16);
 }
+
+
+/* ── Digital Member Profile Modal (MEM-001) ── */
+.mp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.mp-dialog {
+  width: 100%;
+  max-width: 680px;
+  max-height: 88vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.mp-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.mp-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(201, 162, 75, 0.2);
+  color: var(--gold);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.mp-head-copy { flex: 1; min-width: 0; }
+.mp-head-copy h3 { margin: 0 0 4px; font-size: 1.12rem; }
+.mp-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mp-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.mp-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border-strong);
+  scrollbar-width: none;
+}
+.mp-tabs::-webkit-scrollbar { display: none; }
+.mp-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.mp-tab.is-active {
+  background: rgba(201, 32, 23, 0.16);
+  border-color: rgba(201, 32, 23, 0.45);
+  color: var(--text);
+}
+.mp-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+}
+.mp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.mp-field {
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

@@ -244,6 +244,9 @@
         const ms = document.getElementById('members-search');
         if (ms) { ms.value = h.query; ms.dispatchEvent(new Event('input')); }
       }
+      if (h.tab === 'members' && h.id && typeof window.openMemberProfile === 'function') {
+        setTimeout(() => window.openMemberProfile(h.id), 40);
+      }
       if (h.sessionId && typeof selectSession === 'function') {
         const sessions = Array.isArray(typeof sessionsCache !== 'undefined' ? sessionsCache : null) ? sessionsCache : [];
         const target = sessions.find((x) => String(x.id) === String(h.sessionId));
