@@ -3350,7 +3350,7 @@
     }
 
     function applyThemeLivePreview(t) {
-      let styleEl = document.getElementById('tbt-custom-theme');
+      let styleEl = document.getElementById('tbt-custom-theme-preview');
       if (t.preset === 'vintage' && !t.grayscalePhotos) {
         const presetV = themePresetsCache.find((p) => p.id === 'vintage');
         const unchanged = presetV &&
@@ -3369,7 +3369,7 @@
 
       if (!styleEl) {
         styleEl = document.createElement('style');
-        styleEl.id = 'tbt-custom-theme';
+        styleEl.id = 'tbt-custom-theme-preview';
         document.head.appendChild(styleEl);
       }
 
@@ -3475,7 +3475,7 @@
       `;
     }
 
-    function syncThemeFormInputs() {
+    function syncThemeFormInputs(applyPreview = true) {
       const fields = ['bg', 'surface', 'surfaceAlt', 'text', 'accent', 'border', 'chrome'];
       fields.forEach((f) => {
         const inp = document.getElementById(`theme-${f}`);
@@ -3493,7 +3493,7 @@
         btn.classList.toggle('is-active', btn.dataset.mobStyleBtn === mobMode);
       });
       updateContrastIndicator(currentThemeDraft);
-      applyThemeLivePreview(currentThemeDraft);
+      if (applyPreview) applyThemeLivePreview(currentThemeDraft);
     }
 
     document.querySelectorAll('[data-mob-style-btn]').forEach((btn) => {
@@ -3574,7 +3574,7 @@
         };
       }
       renderThemePresets();
-      syncThemeFormInputs();
+      syncThemeFormInputs(false);
       if (typeof renderDockConfigEditor === 'function') renderDockConfigEditor();
       if (typeof renderAdminDock === 'function') renderAdminDock();
     }
