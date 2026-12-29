@@ -1288,7 +1288,7 @@ function handle_api(string $method, string $pathname): never
 
     // Admin overview: sessions, members (with invite_code for owner), check-ins
     if ($pathname === '/api/admin/overview' && $method === 'GET') {
-        $ctx = require_staff();
+        $ctx = require_permission('members.read');
         $isOwner = SupabaseClient::isOwner($ctx['profile']);
         $gym = SupabaseClient::getTbtGym();
         if ($gym === null) {
@@ -2111,7 +2111,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: list training sessions for an arbitrary date range (for calendar history scrolling)
     if ($pathname === '/api/admin/sessions' && $method === 'GET') {
-        require_staff();
+        require_permission('training.read');
         tbt_run_auto_checkout();
         $nowTs = time();
         $gym = SupabaseClient::getTbtGym();
@@ -3294,7 +3294,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/programs' && $method === 'GET') {
-        require_staff();
+        require_permission('training.read');
         send_json(200, [
             'programs' => tbt_get_active_programs(),
             'defaults' => tbt_default_programs(),
@@ -3361,7 +3361,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/admin/trainers' && $method === 'GET') {
-        require_staff();
+        require_permission('training.read');
         send_json(200, [
             'trainers' => tbt_get_active_trainers(),
             'defaults' => tbt_default_trainers(),
@@ -3622,7 +3622,7 @@ function handle_api(string $method, string $pathname): never
 
     // Staff: list all tournaments for TBT gym
     if ($pathname === '/api/admin/tournaments' && $method === 'GET') {
-        require_staff();
+        require_permission('tournaments.manage');
         $gymId = tbt_resolve_gym_id();
         $res = SupabaseClient::request(
             'GET',
