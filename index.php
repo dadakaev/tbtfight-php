@@ -951,7 +951,7 @@ function handle_api(string $method, string $pathname): never
         $sessionsRes = SupabaseClient::request(
             'GET',
             '/rest/v1/class_sessions?starts_at=gte.' . rawurlencode($since) .
-            '&select=id,starts_at,ends_at,capacity,location,mat,class_type_id,class_types(name,gym_id)&order=starts_at.desc&limit=60'
+            '&select=id,starts_at,ends_at,capacity,location,mat,class_type_id,cancelled,recurring_group_id,class_types(name,gym_id)&order=starts_at.desc&limit=200'
         );
         $profilesRes = SupabaseClient::request(
             'GET',
@@ -1005,12 +1005,15 @@ function handle_api(string $method, string $pathname): never
             $sid = (string) ($s['id'] ?? '');
             return [
                 'id' => $sid,
+                'class_type_id' => $s['class_type_id'] ?? null,
                 'name' => $s['class_types']['name'] ?? 'Training',
                 'starts_at' => $s['starts_at'] ?? null,
                 'ends_at' => $s['ends_at'] ?? null,
                 'capacity' => $s['capacity'] ?? 30,
                 'location' => $s['location'] ?? null,
                 'mat' => $s['mat'] ?? null,
+                'cancelled' => !empty($s['cancelled']),
+                'recurring_group_id' => $s['recurring_group_id'] ?? null,
                 'checkin_count' => $countBySession[$sid] ?? 0,
                 'pending_count' => $pendingBySession[$sid] ?? 0,
             ];
@@ -1824,6 +1827,233 @@ function handle_api(string $method, string $pathname): never
         }
 
         send_json(201, $res['data'][0]);
+    }
+
+    // Staff: cancel or restore a training session (single, future, or whole series)
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/cancel$#', $pathname, $m) === 1 && $method === 'POST') {
+        require_staff();
+        $sessionId = $m[1];
+        $body = read_json_body();
+        $scope = trim((string) ($body['scope'] ?? 'single'));
+
+        $curRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,cancelled,recurring_group_id&limit=1'
+        );
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+
+        $nextCancelled = array_key_exists('cancelled', $body)
+            ? (bool) $body['cancelled']
+            : empty($cur['cancelled']);
+
+        $groupId = (string) ($cur['recurring_group_id'] ?? '');
+        if ($groupId !== '' && in_array($scope, ['future', 'series'], true)) {
+            $filter = '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId);
+            if ($scope === 'future' && !empty($cur['starts_at'])) {
+                $filter .= '&starts_at=gte.' . rawurlencode((string) $cur['starts_at']);
+            }
+            $patchRes = SupabaseClient::request(
+                'PATCH',
+                $filter,
+                ['cancelled' => $nextCancelled],
+                ['Prefer' => 'return=representation']
+            );
+            if (!$patchRes['ok'] || !is_array($patchRes['data'])) {
+                send_json(500, ['error' => 'Serie konnte nicht aktualisiert werden.']);
+            }
+            send_json(200, [
+                'ok' => true,
+                'cancelled' => $nextCancelled,
+                'updatedCount' => count($patchRes['data']),
+            ]);
+        }
+
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId),
+            ['cancelled' => $nextCancelled],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
+            send_json(500, ['error' => 'Session-Status konnte nicht aktualisiert werden.']);
+        }
+        send_json(200, [
+            'ok' => true,
+            'cancelled' => $nextCancelled,
+            'updatedCount' => 1,
+            'session' => $patchRes['data'][0],
+        ]);
+    }
+
+    // Staff: edit a training session or series (time, date, duration, group, mat)
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_staff();
+        $sessionId = $m[1];
+        $body = read_json_body();
+        $scope = trim((string) ($body['scope'] ?? 'single'));
+
+        $curRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,ends_at,class_type_id,mat,cancelled,recurring_group_id&limit=1'
+        );
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+
+        $classTypeId = array_key_exists('class_type_id', $body)
+            ? trim((string) $body['class_type_id'])
+            : (string) ($cur['class_type_id'] ?? '');
+        if ($classTypeId === '') {
+            send_json(400, ['error' => 'Gruppe fehlt.']);
+        }
+        $mat = array_key_exists('mat', $body)
+            ? tbt_clean_short_text(isset($body['mat']) ? (string) $body['mat'] : null, 60)
+            : ($cur['mat'] ?? null);
+        $durationMin = max(15, min(300, (int) ($body['duration_min'] ?? 60)));
+
+        $groupId = (string) ($cur['recurring_group_id'] ?? '');
+        if ($groupId !== '' && in_array($scope, ['future', 'series'], true)) {
+            $startTimeRaw = trim((string) ($body['start_time'] ?? ''));
+            if ($startTimeRaw !== '' && !preg_match('/^\d{2}:\d{2}$/', $startTimeRaw)) {
+                send_json(400, ['error' => 'Ungültige Startzeit (HH:MM).']);
+            }
+            $filter = '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId);
+            if ($scope === 'future' && !empty($cur['starts_at'])) {
+                $filter .= '&starts_at=gte.' . rawurlencode((string) $cur['starts_at']);
+            }
+            $listRes = SupabaseClient::request('GET', $filter . '&select=id,starts_at,ends_at');
+            $rows = ($listRes['ok'] && is_array($listRes['data'])) ? $listRes['data'] : [];
+            $tz = new DateTimeZone('Europe/Vienna');
+            $utcTz = new DateTimeZone('UTC');
+            $updated = 0;
+            foreach ($rows as $row) {
+                $rid = (string) ($row['id'] ?? '');
+                $rStartRaw = (string) ($row['starts_at'] ?? '');
+                if ($rid === '' || $rStartRaw === '') {
+                    continue;
+                }
+                $startDt = (new DateTimeImmutable($rStartRaw))->setTimezone($tz);
+                if ($startTimeRaw !== '') {
+                    $dateStr = $startDt->format('Y-m-d');
+                    $startDt = new DateTimeImmutable("{$dateStr} {$startTimeRaw}:00", $tz);
+                }
+                $endDt = $startDt->modify("+{$durationMin} minutes");
+                $pRes = SupabaseClient::request(
+                    'PATCH',
+                    '/rest/v1/class_sessions?id=eq.' . rawurlencode($rid),
+                    [
+                        'class_type_id' => $classTypeId,
+                        'starts_at' => $startDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                        'ends_at' => $endDt->setTimezone($utcTz)->format('Y-m-d\TH:i:s\Z'),
+                        'mat' => $mat,
+                    ]
+                );
+                if ($pRes['ok']) {
+                    $updated++;
+                }
+            }
+            send_json(200, ['ok' => true, 'updatedCount' => $updated]);
+        }
+
+        $startsAtRaw = trim((string) ($body['starts_at'] ?? (string) ($cur['starts_at'] ?? '')));
+        $startTs = strtotime($startsAtRaw);
+        if ($startTs === false) {
+            send_json(400, ['error' => 'Ungültige Startzeit.']);
+        }
+        $endTs = $startTs + ($durationMin * 60);
+
+        $patchData = [
+            'class_type_id' => $classTypeId,
+            'starts_at' => gmdate('Y-m-d\TH:i:s\Z', $startTs),
+            'ends_at' => gmdate('Y-m-d\TH:i:s\Z', $endTs),
+            'mat' => $mat,
+        ];
+        if (array_key_exists('cancelled', $body)) {
+            $patchData['cancelled'] = (bool) $body['cancelled'];
+        }
+
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId),
+            $patchData,
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok'] || !is_array($patchRes['data']) || empty($patchRes['data'][0])) {
+            send_json(500, ['error' => 'Session konnte nicht gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'updatedCount' => 1, 'session' => $patchRes['data'][0]]);
+    }
+
+    // Staff: delete a single unattended session (or future/all unattended sessions in same recurring series)
+    if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
+        require_staff();
+        $sessionId = $m[1];
+        $scope = trim((string) ($_GET['scope'] ?? 'single'));
+
+        $curRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId) . '&select=id,starts_at,recurring_group_id&limit=1'
+        );
+        $cur = ($curRes['ok'] && is_array($curRes['data']) && !empty($curRes['data'][0])) ? $curRes['data'][0] : null;
+        if ($cur === null) {
+            send_json(404, ['error' => 'Session nicht gefunden.']);
+        }
+
+        $groupId = (string) ($cur['recurring_group_id'] ?? '');
+        if ($groupId !== '' && in_array($scope, ['future', 'series'], true)) {
+            $filter = '/rest/v1/class_sessions?recurring_group_id=eq.' . rawurlencode($groupId);
+            if ($scope === 'future' && !empty($cur['starts_at'])) {
+                $filter .= '&starts_at=gte.' . rawurlencode((string) $cur['starts_at']);
+            }
+            $listRes = SupabaseClient::request('GET', $filter . '&select=id');
+            $seriesRows = ($listRes['ok'] && is_array($listRes['data'])) ? $listRes['data'] : [];
+            $candidateIds = array_values(array_filter(array_map(static fn(array $r): string => (string) ($r['id'] ?? ''), $seriesRows)));
+            if (empty($candidateIds)) {
+                send_json(200, ['ok' => true, 'deletedCount' => 0, 'skippedAttended' => 0]);
+            }
+            $inList = implode(',', array_map('rawurlencode', $candidateIds));
+            $attRes = SupabaseClient::request(
+                'GET',
+                '/rest/v1/attendances?session_id=in.(' . $inList . ')&select=session_id'
+            );
+            $hasAtt = [];
+            if ($attRes['ok'] && is_array($attRes['data'])) {
+                foreach ($attRes['data'] as $ar) {
+                    $hasAtt[(string) ($ar['session_id'] ?? '')] = true;
+                }
+            }
+            $deletableIds = array_values(array_filter($candidateIds, static fn(string $id): bool => !isset($hasAtt[$id])));
+            $skippedAttended = count($candidateIds) - count($deletableIds);
+            if (!empty($deletableIds)) {
+                $delIn = implode(',', array_map('rawurlencode', $deletableIds));
+                $delRes = SupabaseClient::request('DELETE', '/rest/v1/class_sessions?id=in.(' . $delIn . ')');
+                if (!$delRes['ok']) {
+                    send_json(500, ['error' => 'Serie konnte nicht gelöscht werden.']);
+                }
+            }
+            send_json(200, [
+                'ok' => true,
+                'deletedCount' => count($deletableIds),
+                'skippedAttended' => $skippedAttended,
+            ]);
+        }
+
+        $attCheck = SupabaseClient::request(
+            'GET',
+            '/rest/v1/attendances?session_id=eq.' . rawurlencode($sessionId) . '&select=id&limit=1'
+        );
+        if ($attCheck['ok'] && is_array($attCheck['data']) && !empty($attCheck['data'])) {
+            send_json(409, ['error' => 'Session hat bereits Anwesenheiten und kann nur abgesagt (nicht gelöscht) werden.']);
+        }
+        $delRes = SupabaseClient::request('DELETE', '/rest/v1/class_sessions?id=eq.' . rawurlencode($sessionId));
+        if (!$delRes['ok']) {
+            send_json(500, ['error' => 'Session konnte nicht gelöscht werden.']);
+        }
+        send_json(200, ['ok' => true, 'deletedCount' => 1]);
     }
 
     // Staff: list all checked-in participants for a specific session (with confirmation status, notes & points)

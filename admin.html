@@ -378,6 +378,49 @@
           </form>
         </div>
 
+        <!-- Edit Session / Recurring Series Card -->
+        <div class="card card-accent-gold" id="edit-session-card" data-no-collapse="1" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <h3 id="es-title">Trainingseinheit bearbeiten</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="close-edit-session-btn">Schließen</button>
+          </div>
+          <form id="edit-session-form" class="admin-form-grid">
+            <div id="es-scope-wrap" style="grid-column:1 / -1; display:none;">
+              <label class="small muted" for="es-scope">Änderung anwenden auf</label>
+              <select id="es-scope" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
+                <option value="single">Nur diesen Termin</option>
+                <option value="future">Diesen + alle zukünftigen der Serie</option>
+                <option value="series">Ganze Serie</option>
+              </select>
+            </div>
+            <div>
+              <label class="small muted" for="es-type">Gruppe</label>
+              <select id="es-type" required style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
+            </div>
+            <div id="es-datetime-wrap">
+              <label class="small muted" for="es-start">Datum &amp; Uhrzeit</label>
+              <input id="es-start" type="datetime-local" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div id="es-time-wrap" style="display:none;">
+              <label class="small muted" for="es-start-time">Neue Startzeit</label>
+              <input id="es-start-time" type="time" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="es-duration">Dauer (Min.)</label>
+              <input id="es-duration" type="number" value="60" min="15" max="300" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div>
+              <label class="small muted" for="es-mat">Matte / Bereich (optional)</label>
+              <input id="es-mat" type="text" list="ns-mat-list" maxlength="60" placeholder="Optional (z. B. Hauptmatte)" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+            </div>
+            <div style="grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button class="btn btn-red" type="submit" id="es-save-btn">Änderungen speichern</button>
+              <button class="btn btn-ghost" type="button" id="es-toggle-cancel-btn">Als ausgefallen markieren</button>
+              <button class="btn btn-ghost" type="button" id="es-delete-btn" style="color:var(--red-text);">Löschen</button>
+            </div>
+          </form>
+        </div>
+
         <!-- Checked-in Participants, Confirmation (✓ / ✕), Focus Note & Performance Points (+1 / -1) -->
         <div class="card card-accent-gold" id="session-attendees-card" data-no-collapse="1">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
@@ -2787,28 +2830,45 @@
       const typeSelect = document.getElementById('ns-type');
       typeSelect.innerHTML = (data.classTypes || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
+      const esTypeSelect = document.getElementById('es-type');
+      if (esTypeSelect) {
+        esTypeSelect.innerHTML = (data.classTypes || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+      }
+
       const listEl = document.getElementById('sessions-list');
       const sessions = data.sessions || [];
       if (!sessions.length) {
         listEl.innerHTML = '<p class="muted small">Keine aktuellen Sessions gefunden.</p>';
       } else {
         listEl.innerHTML = sessions.map((s) => `
-          <button type="button" data-session-btn="${esc(s.id)}" style="text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1px solid ${s.id === selectedSessionId ? 'var(--gold)' : 'var(--border)'};background:var(--bg);color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-            <div>
-              <strong>${esc(s.name)}</strong>
-              <div class="small muted">${fmtSessionRange(s.starts_at, s.ends_at)}${s.mat ? ` · ${esc(s.mat)}` : ''}</div>
+          <div class="session-row-card ${s.id === selectedSessionId ? 'is-selected' : ''} ${s.cancelled ? 'is-cancelled' : ''}">
+            <button type="button" class="session-row-main" data-session-btn="${esc(s.id)}">
+              <div>
+                <strong class="session-row-title">${esc(s.name)}</strong>
+                ${s.cancelled ? ' <span class="time-badge red">Fällt aus</span>' : ''}
+                ${s.recurring_group_id ? ' <span class="time-badge">Serie</span>' : ''}
+                <div class="small muted">${fmtSessionRange(s.starts_at, s.ends_at)}${s.mat ? ` · ${esc(s.mat)}` : ''}</div>
+              </div>
+              <span class="time-badge ${s.pending_count > 0 ? 'red' : 'gold'}">${s.pending_count > 0 ? `${s.checkin_count} da · ${s.pending_count} offen` : `${s.checkin_count} da`}</span>
+            </button>
+            <div class="session-row-actions">
+              <button type="button" class="session-act-btn" data-session-edit="${esc(s.id)}">Bearbeiten</button>
+              <button type="button" class="session-act-btn ${s.cancelled ? '' : 'is-danger'}" data-session-cancel="${esc(s.id)}">${s.cancelled ? 'Reaktivieren' : 'Fällt aus'}</button>
+              <button type="button" class="session-act-btn is-danger" data-session-delete="${esc(s.id)}">Löschen</button>
             </div>
-            <span class="time-badge ${s.pending_count > 0 ? 'red' : 'gold'}">${s.pending_count > 0 ? `${s.checkin_count} da · ${s.pending_count} offen` : `${s.checkin_count} da`}</span>
-          </button>
+          </div>
         `).join('');
         sessions.forEach((s) => {
           listEl.querySelector(`[data-session-btn="${s.id}"]`).addEventListener('click', () => selectSession(s));
+          listEl.querySelector(`[data-session-edit="${s.id}"]`).addEventListener('click', () => openEditSession(s));
+          listEl.querySelector(`[data-session-cancel="${s.id}"]`).addEventListener('click', () => toggleCancelSession(s, 'single'));
+          listEl.querySelector(`[data-session-delete="${s.id}"]`).addEventListener('click', () => deleteSession(s, 'single'));
         });
         if (!selectedSessionId && !skipAutoSelect) {
           const nowMs = Date.now();
           const activeOrUpcoming = [...sessions]
             .reverse()
-            .find((s) => new Date(s.ends_at || s.starts_at).getTime() >= nowMs - 2 * 3600 * 1000);
+            .find((s) => !s.cancelled && new Date(s.ends_at || s.starts_at).getTime() >= nowMs - 2 * 3600 * 1000);
           selectSession(activeOrUpcoming || sessions[0]);
         }
       }
@@ -2992,6 +3052,143 @@
         await loadOverview();
       } else {
         showStatus(d.error || 'Fehler beim Erstellen', 'error');
+      }
+    });
+
+    let editingSession = null;
+
+    function isoToViennaLocalInput(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Vienna',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hour12: false,
+        }).formatToParts(d);
+        const get = (t) => parts.find((p) => p.type === t)?.value || '00';
+        const hh = get('hour') === '24' ? '00' : get('hour');
+        return `${get('year')}-${get('month')}-${get('day')}T${hh}:${get('minute')}`;
+      } catch {
+        return '';
+      }
+    }
+
+    function applyEditScopeUI() {
+      const scope = document.getElementById('es-scope').value;
+      const isMulti = scope === 'future' || scope === 'series';
+      document.getElementById('es-datetime-wrap').style.display = isMulti ? 'none' : 'block';
+      document.getElementById('es-time-wrap').style.display = isMulti ? 'block' : 'none';
+      const btnCancel = document.getElementById('es-toggle-cancel-btn');
+      if (btnCancel && editingSession) {
+        const label = editingSession.cancelled ? 'Wiederherstellen' : 'Absagen';
+        btnCancel.textContent = scope === 'series' ? `Ganze Serie ${label.toLowerCase()}` : scope === 'future' ? `Zukünftige ${label.toLowerCase()}` : `Als ${editingSession.cancelled ? 'aktiv' : 'ausgefallen'} markieren`;
+      }
+      const btnDel = document.getElementById('es-delete-btn');
+      if (btnDel) {
+        btnDel.textContent = scope === 'series' ? 'Ganze Serie löschen' : scope === 'future' ? 'Zukünftige löschen' : 'Löschen';
+      }
+    }
+
+    function openEditSession(s) {
+      editingSession = s;
+      const card = document.getElementById('edit-session-card');
+      const isSeries = Boolean(s.recurring_group_id);
+      document.getElementById('es-title').textContent = isSeries ? 'Termin oder Serie bearbeiten' : 'Trainingseinheit bearbeiten';
+      document.getElementById('es-scope-wrap').style.display = isSeries ? 'block' : 'none';
+      document.getElementById('es-scope').value = 'single';
+      if (s.class_type_id) document.getElementById('es-type').value = s.class_type_id;
+      const localDt = isoToViennaLocalInput(s.starts_at);
+      document.getElementById('es-start').value = localDt;
+      document.getElementById('es-start-time').value = localDt ? localDt.slice(11, 16) : '18:00';
+      const startMs = new Date(s.starts_at).getTime();
+      const endMs = new Date(s.ends_at || s.starts_at).getTime();
+      const dur = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs ? Math.round((endMs - startMs) / 60000) : 60;
+      document.getElementById('es-duration').value = String(dur);
+      document.getElementById('es-mat').value = s.mat || '';
+      applyEditScopeUI();
+      card.style.display = 'flex';
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function toggleCancelSession(s, scope = 'single') {
+      const nextCancelled = !s.cancelled;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(s.id)}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ cancelled: nextCancelled, scope }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const count = d.updatedCount || 1;
+        showStatus(nextCancelled ? `${count} Termin(e) als ausgefallen markiert.` : `${count} Termin(e) wiederhergestellt.`);
+        document.getElementById('edit-session-card').style.display = 'none';
+        await loadOverview(true);
+      } else {
+        showStatus(d.error || 'Status konnte nicht geändert werden.', 'error');
+      }
+    }
+
+    async function deleteSession(s, scope = 'single') {
+      const msg = scope === 'series'
+        ? 'Ganze Serie wirklich löschen? (Termine mit Anwesenheiten werden übersprungen.)'
+        : scope === 'future'
+          ? 'Diesen und alle zukünftigen Termine der Serie löschen?'
+          : 'Diese Trainingseinheit wirklich löschen?';
+      if (!confirm(msg)) return;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(s.id)}?scope=${encodeURIComponent(scope)}`, {
+        method: 'DELETE',
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        if (selectedSessionId === s.id) selectedSessionId = null;
+        const skipTxt = d.skippedAttended > 0 ? ` (${d.skippedAttended} mit Anwesenheit übersprungen)` : '';
+        showStatus(`${d.deletedCount || 0} Termin(e) gelöscht${skipTxt}.`);
+        document.getElementById('edit-session-card').style.display = 'none';
+        await loadOverview(false);
+      } else {
+        showStatus(d.error || 'Session konnte nicht gelöscht werden.', 'error');
+      }
+    }
+
+    document.getElementById('close-edit-session-btn').addEventListener('click', () => {
+      document.getElementById('edit-session-card').style.display = 'none';
+    });
+    document.getElementById('es-scope').addEventListener('change', applyEditScopeUI);
+    document.getElementById('es-toggle-cancel-btn').addEventListener('click', () => {
+      if (editingSession) toggleCancelSession(editingSession, document.getElementById('es-scope').value);
+    });
+    document.getElementById('es-delete-btn').addEventListener('click', () => {
+      if (editingSession) deleteSession(editingSession, document.getElementById('es-scope').value);
+    });
+    document.getElementById('edit-session-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!editingSession) return;
+      const scope = document.getElementById('es-scope').value;
+      const class_type_id = document.getElementById('es-type').value;
+      const duration_min = Number(document.getElementById('es-duration').value) || 60;
+      const mat = document.getElementById('es-mat').value.trim();
+      const payload = { scope, class_type_id, duration_min, mat };
+      if (scope === 'future' || scope === 'series') {
+        payload.start_time = document.getElementById('es-start-time').value;
+      } else {
+        const startsRaw = document.getElementById('es-start').value;
+        if (!startsRaw) return;
+        payload.starts_at = new Date(startsRaw).toISOString();
+      }
+      const btn = document.getElementById('es-save-btn');
+      if (btn) btn.disabled = true;
+      const r = await window.TBTAuth.apiFetch(`/api/admin/sessions/${encodeURIComponent(editingSession.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (btn) btn.disabled = false;
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        showStatus(`${d.updatedCount || 1} Termin(e) aktualisiert.`);
+        document.getElementById('edit-session-card').style.display = 'none';
+        await loadOverview(true);
+      } else {
+        showStatus(d.error || 'Änderungen konnten nicht gespeichert werden.', 'error');
       }
     });
 
@@ -3644,7 +3841,11 @@
         .admin-page input::placeholder, .admin-page textarea::placeholder { color: ${muted} !important; opacity: 1 !important; }
         .admin-page .admin-tab-btn { background: ${t.surface} !important; color: ${t.text} !important; border-color: ${t.border} !important; }
         .admin-page .admin-tab-btn.is-active, .admin-page .members-view-btn.is-active, .admin-page .weekday-pill.is-active { background: ${t.accent} !important; color: ${accentText} !important; border-color: ${accentHover} !important; }
-        .admin-page .weekday-pill:not(.is-active), .admin-page .cal-exc-btn { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
+        .admin-page .weekday-pill:not(.is-active), .admin-page .cal-exc-btn, .admin-page .session-act-btn { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${borderStrong} !important; }
+        .admin-page .session-row-card { background: ${t.surfaceAlt} !important; color: ${t.text} !important; border-color: ${t.border} !important; }
+        .admin-page .session-row-card.is-selected { border-color: ${goldSignal} !important; }
+        .admin-page .session-row-actions { border-top-color: ${t.border} !important; }
+        .admin-page .session-act-btn.is-danger { color: ${redTextSignal} !important; border-color: ${redTextSignal} !important; }
         .admin-page .admin-tab-badge { background: ${darkBtnBg} !important; color: ${darkBtnText} !important; }
         .admin-page .admin-tab-btn.is-active .admin-tab-badge { background: ${badgeActiveBg} !important; color: ${badgeActiveColor} !important; }
         .admin-page .members-view-btn { color: ${t.text} !important; border-right-color: ${t.border} !important; }
