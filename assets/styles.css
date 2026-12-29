@@ -3140,6 +3140,7 @@ body.admin-page .session-time-range {
 /* Ensure bottom-most controls ('Wieder einchecken', tournament submit) always scroll above fixed dock */
 @media (max-width: 960px) {
   body.admin-page main {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    /* 84px + dock bottom offset (max(12px, safe-area)) = 96px on devices without safe area, no double counting */
+    padding-bottom: calc(84px + max(12px, env(safe-area-inset-bottom, 0px))) !important;
   }
 }
