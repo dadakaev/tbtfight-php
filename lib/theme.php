@@ -123,7 +123,7 @@ function tbt_mix_hex(string $hexA, string $hexB, float $t): string
  */
 function tbt_resolve_admin_dock(mixed $raw): array
 {
-    $allowed = ['dashboard', 'members', 'checkin', 'training', 'payments', 'turnier', 'blog', 'shop', 'trainers', 'settings'];
+    $allowed = ['dashboard', 'members', 'checkin', 'training', 'payments', 'turnier', 'blog', 'shop', 'trainers', 'analytics', 'settings'];
     $defaultDock = ['dashboard', 'members', 'checkin', 'training'];
     if (!is_array($raw) || empty($raw)) {
         return $defaultDock;

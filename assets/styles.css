@@ -2926,3 +2926,79 @@ body.admin-page .sb-title { color: #f3ead8 !important; }
     white-space: normal;
   }
 }
+
+
+/* ── Phase 2.6 Nachbesserung: Root-cause visual fixes ── */
+body.admin-page .sb-group-lbl {
+  color: #b8ad9a !important;
+  font-size: 0.68rem !important;
+  letter-spacing: 0.08em;
+}
+body.admin-page .sb-collapse-btn,
+body.admin-page #sb-collapse-btn {
+  color: #e6dcc7 !important;
+  border-color: #4a4237 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+body.admin-page .card,
+body.admin-page .card.card-accent-gold,
+body.admin-page .card.card-accent-red,
+body.admin-page #tab-panel-dashboard .card {
+  background: #faf5ea !important;
+  border: 1px solid #d6c9ae !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+body.admin-page .admin-kpi-tile .kpi-tile-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+body.admin-page .admin-kpi-tile .admin-kpi-label {
+  line-height: 1.2;
+}
+body.admin-page .admin-kpi-tile .admin-kpi-val {
+  line-height: 1.05;
+}
+.dock-sheet-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.dock-sheet-svg {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.dock-sheet-svg svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 640px) {
+  body.admin-page #tab-panel-dashboard .card {
+    padding: 12px !important;
+  }
+  body.admin-page #tab-panel-dashboard .flat-list-row {
+    padding: 8px 0 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  body.admin-page #tab-panel-dashboard .flat-list-row .btn {
+    width: auto !important;
+    flex-shrink: 0;
+    padding: 6px 10px !important;
+    font-size: 0.75rem !important;
+  }
+  body.admin-page #tab-panel-dashboard .card h3 {
+    margin-bottom: 6px !important;
+    font-size: 0.96rem !important;
+  }
+}

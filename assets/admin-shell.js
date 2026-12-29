@@ -158,7 +158,7 @@
       tasks.push({ label: `${awaitingNum} Überweisung(en) zur Prüfung`, tab: 'payments', urgent: true });
     }
     if (tournPending > 0) {
-      tasks.push({ label: `${tournPending} offene Turnier-Anmeldung(en)`, tab: 'turnier', urgent: true });
+      tasks.push({ label: tournPending === 1 ? '1 offene Turnieranmeldung' : `${tournPending} offene Turnieranmeldungen`, tab: 'turnier', urgent: true });
     }
     if (shopOpen > 0) {
       tasks.push({ label: `${shopOpen} offene Shop-Bestellung(en)`, tab: 'shop', urgent: false });
@@ -181,7 +181,7 @@
             <div class="flat-list-row" style="gap:10px;">
               <div>
                 <strong>${safeEsc(timeStr)} · ${safeEsc(name)}${cancelled ? ' (Abgesagt)' : ''}</strong>
-                <div class="small muted">${cnt} Check-In(s)${mat}</div>
+                <div class="small muted">${cnt === 1 ? '1 Check-in' : `${cnt} Check-ins`}${mat}</div>
               </div>
               <button type="button" class="btn btn-ghost btn-sm" data-dash-session="${safeEsc(s.id)}">Öffnen</button>
             </div>
