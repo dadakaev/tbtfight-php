@@ -2807,3 +2807,25 @@ body.admin-page {
   .mp-header { padding: 14px 14px 12px; }
   .mp-body { flex: 1; padding: 14px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 }
+
+
+/* ── Hide mobile dock on desktop where sidebar is active ── */
+@media (min-width: 961px) {
+  .kab-dock,
+  .kab-dock-sheet,
+  .kab-dock-backdrop {
+    display: none !important;
+  }
+  body.admin-page {
+    padding-bottom: 24px !important;
+  }
+}
+
+
+/* ── UX-001 Visual Fixes: Member Profile z-index, wrapping & card height ── */
+.mp-backdrop { z-index: 2500; }
+.mp-body { align-content: start; }
+.mp-field { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+@media (max-width: 480px) {
+  .mp-grid { grid-template-columns: minmax(0, 1fr); }
+}
