@@ -128,5 +128,22 @@ check('CSS enthält keine old-school-/Switcher-Reste',
 check('mobile-modern.css bleibt strukturell intakt',
     substr_count($cssMobile, '{') === substr_count($cssMobile, '}'));
 
+// 11. Alle Seiten laden Fonts selbst gehostet
+$googlePages = [];
+$fontlessPages = [];
+foreach (glob(__DIR__ . '/../*.html') ?: [] as $htmlFile) {
+    $markup = (string) file_get_contents($htmlFile);
+    if (str_contains($markup, 'fonts.googleapis.com') || str_contains($markup, 'fonts.gstatic.com')) {
+        $googlePages[] = basename($htmlFile);
+    }
+    if (!str_contains($markup, '/assets/fonts.css')) {
+        $fontlessPages[] = basename($htmlFile);
+    }
+}
+check('keine Seite lädt Fonts von fonts.googleapis.com', $googlePages === [], implode(', ', $googlePages));
+check('jede Seite bindet /assets/fonts.css ein', $fontlessPages === [], implode(', ', $fontlessPages));
+$fontsCss = (string) file_get_contents(__DIR__ . '/../assets/fonts.css');
+check('Inter deckt 400–800 ab (Unterseiten nutzen Inter 800)', str_contains($fontsCss, 'font-weight: 400 800;'));
+
 echo "\nSUMMARY: {$pass} passed, {$fail} failed\n";
 exit($fail > 0 ? 1 : 0);
