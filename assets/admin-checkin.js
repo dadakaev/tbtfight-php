@@ -211,6 +211,43 @@
       return addDaysYmd(ymd, diff);
     }
 
+    function T(key, fallback) {
+      const core = window.TBTAdminCore;
+      if (core && typeof core.t === 'function') {
+        const v = core.t(key);
+        if (v && v !== key) return v;
+      }
+      return fallback;
+    }
+
+    function fmtDateTimeFullVienna(iso) {
+      if (!iso) return 'k. A.';
+      try {
+        return new Intl.DateTimeFormat('de-AT', {
+          timeZone: 'Europe/Vienna',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(iso));
+      } catch {
+        return String(iso);
+      }
+    }
+
+    // A timestamp is only "off-day" when its Vienna calendar day lies outside the
+    // session's Vienna day span (start day .. end day), so overnight sessions keep
+    // a legitimate check-out on the following day.
+    function isOtherDayThanSession(session, iso) {
+      if (!session || !iso) return false;
+      const startDay = viennaDateKey(session.starts_at);
+      const endDay = viennaDateKey(session.ends_at || session.starts_at);
+      const tsDay = viennaDateKey(iso);
+      if (!startDay || !endDay || !tsDay) return false;
+      return tsDay < startDay || tsDay > endDay;
+    }
+
     function fmtTimeOnlyVienna(iso) {
       if (!iso) return '–';
       try {
@@ -436,7 +473,7 @@
       } else if (sessionEnded) {
         countPill.textContent = `${total} teilgenommen · ausgecheckt`;
       } else {
-        countPill.textContent = `${currentlyCheckedIn.length} eingecheckt`;
+        countPill.textContent = `${currentlyCheckedIn.length} aktuell anwesend`;
       }
       if (checkoutAllBtn) {
         checkoutAllBtn.style.display = (!sessionCancelled && !sessionEnded && currentlyCheckedIn.length > 0) ? 'inline-flex' : 'none';
@@ -543,14 +580,25 @@
         const isNoteOpen = openNoteId === a.id;
         const rowCls = isPending ? 'att-row-pending' : (isRejected ? 'att-row-rejected' : '');
         const statusBadge = isPending
-          ? `<span class="pill pill-red">Offen</span>`
+          ? `<span class="pill pill-red">${esc(T('ck.pill_pending', 'Offen'))}</span>`
           : (isRejected
-            ? `<span class="pill pill-red">Abgelehnt</span>`
+            ? `<span class="pill pill-red">${esc(T('ck.pill_rejected', 'Abgelehnt'))}</span>`
             : (isCheckedOut
-              ? `<span class="pill pill-gold">✓ Gezählt · Ausgecheckt</span>`
-              : `<span class="pill pill-green">✓ Eingecheckt</span>`));
+              ? `<span class="pill pill-gold">${esc(T('ck.pill_out', '✓ Gezählt · Ausgecheckt'))}</span>`
+              : `<span class="pill pill-green">${esc(T('ck.pill_in', '✓ Eingecheckt'))}</span>`));
+        const ciOffDay = isOtherDayThanSession(selectedSessionData, a.checked_in_at);
+        const coIso = a.checked_out_at || (isCheckedOut ? selectedSessionData?.ends_at : null);
+        const coOffDay = isOtherDayThanSession(selectedSessionData, a.checked_out_at) || (!a.checked_out_at && isOtherDayThanSession(selectedSessionData, coIso));
+        const ciText = a.checked_in_at
+          ? (ciOffDay ? fmtDateTimeFullVienna(a.checked_in_at) : window.TBTAuth.fmtDateTime(a.checked_in_at))
+          : 'k. A.';
+        const ciHint = ciOffDay ? ` <span class="att-dayhint">${esc(T('ck.other_day_in', 'Check-in an einem anderen Tag'))}</span>` : '';
+        const coText = coIso
+          ? (coOffDay ? fmtDateTimeFullVienna(coIso) : window.TBTAuth.fmtDateTime(coIso))
+          : '';
+        const coHint = coOffDay ? ` <span class="att-dayhint">${esc(T('ck.other_day_out', 'Check-Out an einem anderen Tag'))}</span>` : '';
         const checkoutMeta = (!isRejected && isCheckedOut)
-          ? ` · Check-Out: ${window.TBTAuth.fmtDateTime(a.checked_out_at || selectedSessionData?.ends_at)} (${a.checkout_reason === 'manual' ? 'Manuell' : 'Auto'})`
+          ? ` · Check-Out: ${coText} (${a.checkout_reason === 'manual' ? 'Manuell' : 'Auto'})${coHint}`
           : '';
 
         return `
@@ -561,15 +609,15 @@
                 ${statusBadge}
               </div>
               <div class="small muted" style="margin-top:2px;">
-                Check-In: ${a.checked_in_at ? window.TBTAuth.fmtDateTime(a.checked_in_at) : 'k. A.'}${checkoutMeta}
+                Check-In: ${ciText}${ciHint}${checkoutMeta}
                 ${a.status_reason && isPending ? ` · <span style="color:var(--red-text);font-weight:600;">${esc(a.status_reason)}</span>` : ''}
                 ${a.performance_note ? ` · <span style="color:var(--text);">${esc(a.performance_note)}</span>` : ''}
               </div>
               ${isNoteOpen && !isRejected ? `
                 <form class="att-note-form" data-note-form="${esc(a.id)}">
                   <input type="text" maxlength="300" placeholder="Kurze Notiz (z. B. starke Guard, unkonzentriert)" value="${esc(a.performance_note || '')}" />
-                  <button type="submit" class="btn btn-gold btn-sm">Speichern</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-note-cancel="${esc(a.id)}">Abbrechen</button>
+                  <button type="submit" class="btn btn-gold btn-sm">${esc(T('ck.save', 'Speichern'))}</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-note-cancel="${esc(a.id)}">${esc(T('ck.cancel', 'Abbrechen'))}</button>
                 </form>
               ` : ''}
             </div>
@@ -581,12 +629,12 @@
               ` : (isRejected ? `
                 <button type="button" class="att-status-btn is-confirm" data-status-id="${esc(a.id)}" data-status-val="confirmed" aria-label="${esc(a.full_name)} wieder bestätigen">✓ Wiederherstellen</button>
               ` : `
-                <button type="button" class="btn btn-ghost btn-sm" data-note-toggle="${esc(a.id)}" aria-label="Notiz für ${esc(a.full_name)}">${a.performance_note ? 'Notiz ✎' : '+ Notiz'}</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-note-toggle="${esc(a.id)}" aria-label="Notiz für ${esc(a.full_name)}">${a.performance_note ? `${esc(T('ck.note', 'Notiz'))} ✎` : esc(T('ck.note_add', '+ Notiz'))}</button>
                 <button type="button" class="att-pts-btn is-minus" data-pts-id="${esc(a.id)}" data-pts-delta="-1" aria-label="Minus Punkt für ${esc(a.full_name)}">−1</button>
                 <span class="att-score ${scoreCls}" data-score-for="${esc(a.id)}">${fmtPoints(pts)}</span>
                 <button type="button" class="att-pts-btn is-plus" data-pts-id="${esc(a.id)}" data-pts-delta="1" aria-label="Plus Punkt für ${esc(a.full_name)}">+1</button>
-                ${isLiveCheckedIn ? `<button type="button" class="btn btn-ghost btn-sm" data-checkout-id="${esc(a.id)}">Check-Out</button>` : ''}
-                ${(!sessionEnded && a.checked_out_at) ? `<button type="button" class="btn btn-ghost btn-sm" data-recheckin-pid="${esc(a.profile_id)}" data-recheckin-name="${esc(a.full_name)}">Wieder einchecken</button>` : ''}
+                ${isLiveCheckedIn ? `<button type="button" class="btn btn-ghost btn-sm" data-checkout-id="${esc(a.id)}">${esc(T('ck.checkout', 'Check-Out'))}</button>` : ''}
+                ${(!sessionEnded && a.checked_out_at) ? `<button type="button" class="btn btn-ghost btn-sm" data-recheckin-pid="${esc(a.profile_id)}" data-recheckin-name="${esc(a.full_name)}">${esc(T('ck.recheckin', 'Wieder einchecken'))}</button>` : ''}
                 <button type="button" class="att-status-btn is-reject" data-status-id="${esc(a.id)}" data-status-val="rejected" aria-label="Check-In von ${esc(a.full_name)} ablehnen">✕</button>
               `)}
             </div>
@@ -1501,3 +1549,8 @@ if (typeof startTicker === 'function') {
 if (typeof loadOverview === 'function') {
   loadOverview();
 }
+
+// Re-render translated attendance strings after a language switch (keeps the selected session).
+window.addEventListener('tbt:langchange', () => {
+  if (selectedSessionId && typeof renderSessionAttendees === 'function') renderSessionAttendees();
+});

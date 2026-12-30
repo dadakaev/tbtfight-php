@@ -47,6 +47,44 @@
       'role.trainer': 'Trainer',
       'role.member': 'Mitglied',
       'nav.analytics': 'Statistiken',
+      'nav.overview': 'Übersicht',
+      'nav.checkin_short': 'Check-In',
+      'nav.training_short': 'Training',
+      'nav.team_short': 'Team',
+      'search.members_ph': 'Mitglied suchen',
+      'search.members_aria': 'Mitglied suchen (Name, Telefon oder Code)',
+      'search.attendees_ph': 'Teilnehmer suchen',
+      'search.attendees_aria': 'Teilnehmer suchen (Name oder Telefon)',
+      'search.tourn_ph': 'Name oder Club suchen…',
+      'kpi.checkins_all': 'Check-Ins (gesamt)',
+      'ck.checkins_all': 'Check-Ins gesamt',
+      'ck.checkins_all_tpl': '{n} Check-Ins gesamt',
+      'ck.checkout': 'Check-Out',
+      'ck.recheckin': 'Wieder einchecken',
+      'ck.note': 'Notiz',
+      'ck.note_add': '+ Notiz',
+      'ck.save': 'Speichern',
+      'ck.cancel': 'Abbrechen',
+      'ck.pill_in': '✓ Eingecheckt',
+      'ck.pill_out': '✓ Gezählt · Ausgecheckt',
+      'ck.pill_pending': 'Offen',
+      'ck.pill_rejected': 'Abgelehnt',
+      'ck.other_day_in': 'Check-in an einem anderen Tag',
+      'ck.other_day_out': 'Check-Out an einem anderen Tag',
+      'tourn.ready': '✓ Bereit',
+      'tourn.status_checked_in': 'Eingecheckt',
+      'tourn.status_approved': 'Gemeldet',
+      'tourn.status_no_show': 'No-Show',
+      'tourn.state.loading': 'Turnier-Board wird geladen …',
+      'tourn.state.empty': 'Kein Turnier vorhanden',
+      'tourn.state.forbidden': 'Keine Berechtigung für Turniere.',
+      'tourn.state.error': 'Turnier konnte nicht geladen werden.',
+      'tourn.state.retry': 'Erneut versuchen',
+      'tourn.weighed_in': 'Eingewogen',
+      'tourn.not_weighed': 'Nicht eingewogen',
+      'tourn.no_class': 'Ohne Klasse',
+      'tourn.entry_search_aria': 'Turnier-Teilnehmer suchen',
+      'tourn.enter_btn': 'Teilnehmer eintragen',
     },
     ru: {
       'nav.dashboard': 'Обзор',
@@ -94,6 +132,44 @@
       'role.trainer': 'Тренер',
       'role.member': 'Участник',
       'nav.analytics': 'Статистика',
+      'nav.overview': 'Обзор',
+      'nav.checkin_short': 'Отметка',
+      'nav.training_short': 'Тренировки',
+      'nav.team_short': 'Команда',
+      'search.members_ph': 'Поиск участника',
+      'search.members_aria': 'Поиск участника (имя, телефон или код)',
+      'search.attendees_ph': 'Поиск участника',
+      'search.attendees_aria': 'Поиск участника (имя или телефон)',
+      'search.tourn_ph': 'Имя или клуб…',
+      'kpi.checkins_all': 'Посещения (всего)',
+      'ck.checkins_all': 'Посещения всего',
+      'ck.checkins_all_tpl': '{n} посещений всего',
+      'ck.checkout': 'Выход',
+      'ck.recheckin': 'Отметить снова',
+      'ck.note': 'Заметка',
+      'ck.note_add': '+ Заметка',
+      'ck.save': 'Сохранить',
+      'ck.cancel': 'Отмена',
+      'ck.pill_in': '✓ Отмечен',
+      'ck.pill_out': '✓ Учтён · Вышел',
+      'ck.pill_pending': 'Ожидает',
+      'ck.pill_rejected': 'Отклонён',
+      'ck.other_day_in': 'Отметка в другой день',
+      'ck.other_day_out': 'Выход в другой день',
+      'tourn.ready': '✓ Готов',
+      'tourn.status_checked_in': 'Регистрация на месте пройдена',
+      'tourn.status_approved': 'Заявлен',
+      'tourn.status_no_show': 'Неявка',
+      'tourn.state.loading': 'Загрузка турнирной сетки …',
+      'tourn.state.empty': 'Турниров пока нет',
+      'tourn.state.forbidden': 'Нет прав на турниры.',
+      'tourn.state.error': 'Не удалось загрузить турнир.',
+      'tourn.state.retry': 'Повторить',
+      'tourn.weighed_in': 'Взвешен',
+      'tourn.not_weighed': 'Не взвешен',
+      'tourn.no_class': 'Без класса',
+      'tourn.entry_search_aria': 'Поиск участника турнира',
+      'tourn.enter_btn': 'Добавить участника',
     },
   };
 
@@ -131,11 +207,52 @@
     }
   }
 
+  function applyI18n(root) {
+    const scope = root || document;
+    if (!scope || !scope.querySelectorAll) return;
+    scope.querySelectorAll('[data-i18n]').forEach((el) => {
+      const v = t(el.getAttribute('data-i18n'));
+      if (v && v !== el.getAttribute('data-i18n')) el.textContent = v;
+    });
+    scope.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+      const v = t(el.getAttribute('data-i18n-ph'));
+      if (v) el.setAttribute('placeholder', v);
+    });
+    scope.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      const v = t(el.getAttribute('data-i18n-aria'));
+      if (v) el.setAttribute('aria-label', v);
+    });
+    scope.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const v = t(el.getAttribute('data-i18n-title'));
+      if (v) el.setAttribute('title', v);
+    });
+  }
+
+  function setLang(lang) {
+    const next = String(lang || 'de').toLowerCase().startsWith('ru') ? 'ru' : 'de';
+    try {
+      localStorage.setItem('tbt_lang', next);
+      document.documentElement.lang = next;
+    } catch { /* ignore */ }
+    applyI18n(document);
+    if (typeof window.renderAdminDock === 'function') {
+      try { window.renderAdminDock(); } catch { /* ignore */ }
+    }
+    try { window.dispatchEvent(new CustomEvent('tbt:langchange', { detail: { lang: next } })); } catch { /* ignore */ }
+    return next;
+  }
+
   function toast(msg, type = 'ok') {
     if (typeof window.showStatus === 'function') {
       window.showStatus(msg, type);
     }
   }
 
-  window.TBTAdminCore = { I18N, getLang, t, escHtml, fmtEur, fmtDate, toast };
+  window.TBTAdminCore = { I18N, getLang, setLang, t, applyI18n, escHtml, fmtEur, fmtDate, toast };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => applyI18n(document));
+  } else {
+    applyI18n(document);
+  }
 })();

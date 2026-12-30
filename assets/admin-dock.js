@@ -14,6 +14,33 @@
   { id: 'settings', label: 'Einstellungen', sheetLabel: 'Einstellungen & Design', ownerOnly: false, svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
   ];
 
+  const DOCK_I18N = {
+    dashboard: 'nav.overview',
+    members: 'nav.members',
+    checkin: 'nav.checkin_short',
+    training: 'nav.training_short',
+    payments: 'nav.finance',
+    turnier: 'nav.tournaments',
+    blog: 'nav.communication',
+    shop: 'nav.shop',
+    trainers: 'nav.team_short',
+    analytics: 'nav.analytics',
+    settings: 'nav.settings',
+  };
+
+  function dockLabel(meta) {
+    const key = DOCK_I18N[meta.id];
+    if (key && window.TBTAdminCore && typeof window.TBTAdminCore.t === 'function') {
+      const v = window.TBTAdminCore.t(key);
+      if (v && v !== key) return v;
+    }
+    return meta.label;
+  }
+
+  function dockSheetLabel(meta) {
+    return dockLabel(meta);
+  }
+
   function getDockBadges() {
     const base = window.__tbtDockBadges || { turnier: 0, payments: 0, shop: 0 };
     const shopBadge = document.getElementById('tab-badge-shop-open');
@@ -60,20 +87,20 @@
       return `
         <button type="button" class="${cls.join(' ')}" ${activeId === id ? 'aria-current="page"' : ''} data-dock-tab="${id === 'training' ? 'checkin' : id}">
           ${meta.svg}
-          <span class="kab-dock-lbl">${meta.label}</span>
+          <span class="kab-dock-lbl">${dockLabel(meta)}</span>
           ${bCnt > 0 ? `<span class="kab-dock-badge">${bCnt}</span>` : ''}
         </button>
       `;
     }).join('') + `
       <button type="button" class="kab-dock-item ${!directSet.has(activeId) ? 'is-active' : ''}" id="admin-dock-more-btn" aria-expanded="false" aria-controls="admin-dock-sheet">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-        <span class="kab-dock-lbl">Mehr</span>
+        <span class="kab-dock-lbl">${(window.TBTAdminCore && window.TBTAdminCore.t) ? window.TBTAdminCore.t('nav.more') : 'Mehr'}</span>
       </button>
     `;
 
     const sheetBtnsHtml = sheetItems.map((meta) => {
       const bCnt = Number(badges[meta.id] || 0);
-      return `<button type="button" class="kab-dock-sheet-btn ${activeId === meta.id ? 'is-active' : ''}" data-dock-tab="${meta.id}"><span class="dock-sheet-item"><span class="dock-sheet-svg" aria-hidden="true">${meta.svg || ''}</span><span>${meta.sheetLabel || meta.label}</span></span>${bCnt > 0 ? ` <span class="pill pill-red" style="margin-left:auto;">${bCnt}</span>` : ''}</button>`;
+      return `<button type="button" class="kab-dock-sheet-btn ${activeId === meta.id ? 'is-active' : ''}" data-dock-tab="${meta.id}"><span class="dock-sheet-item"><span class="dock-sheet-svg" aria-hidden="true">${meta.svg || ''}</span><span>${dockSheetLabel(meta)}</span></span>${bCnt > 0 ? ` <span class="pill pill-red" style="margin-left:auto;">${bCnt}</span>` : ''}</button>`;
     }).join('');
 
     sheetEl.innerHTML = sheetBtnsHtml + `

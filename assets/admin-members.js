@@ -565,7 +565,7 @@
           ? `<span class="mcl-open-tag">${fmtEur(openAmt)} offen</span>`
           : '';
 
-        const subParts = [formatTariffShort(m), `${m.checkin_count || 0}×`];
+        const subParts = [formatTariffShort(m)];
         if (m.invite_code) subParts.push(`Code: ${m.invite_code}`);
 
         let detailsHtml = '';
@@ -639,7 +639,7 @@
                   <span class="mcl-sub-line">${esc(subParts.join(' · '))}</span>
                 </span>
                 <span class="mcl-right-meta">
-                  <span class="mcl-count-tag">${m.checkin_count || 0}×</span>
+                  <span class="mcl-count-tag" title="Trainings gesamt" aria-label="${m.checkin_count || 0} Trainings gesamt">${m.checkin_count || 0}×</span>
                   <span class="mcl-chev" aria-hidden="true">${isExpanded ? '▴' : '▾'}</span>
                 </span>
               </button>
@@ -998,7 +998,11 @@
       document.getElementById('kpi-tile-awaiting').style.display = isOwner ? 'flex' : 'none';
       document.getElementById('th-open').style.display = isOwner ? '' : 'none';
       document.getElementById('only-open-wrap').style.display = isOwner ? 'inline-flex' : 'none';
-      document.getElementById('total-checkins-pill').textContent = `${data.totalCheckins || 0} Check-Ins`;
+      const ckPill = document.getElementById('total-checkins-pill');
+      if (ckPill) {
+        const tpl = (window.TBTAdminCore && window.TBTAdminCore.t) ? window.TBTAdminCore.t('ck.checkins_all_tpl') : '{n} Check-Ins gesamt';
+        ckPill.textContent = tpl.includes('{n}') ? tpl.replace('{n}', String(data.totalCheckins || 0)) : `${data.totalCheckins || 0} ${tpl}`;
+      }
 
       const allMembers = data.members || [];
       allMembersCache = allMembers;
@@ -1204,3 +1208,8 @@
     });
     applyMembersViewModeUI();
 
+
+// Re-render translated member strings after a language switch (keeps search/filter inputs).
+window.addEventListener('tbt:langchange', () => {
+  if (typeof renderMembersTable === 'function') renderMembersTable();
+});
