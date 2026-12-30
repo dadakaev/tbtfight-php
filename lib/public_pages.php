@@ -492,22 +492,30 @@ function tbt_public_render_blog_line_html(): string
 /**
  * Compact tournament hint (live or upcoming) — a single line, no big card.
  */
-function tbt_public_render_tournament_line_html(): string
+function tbt_public_render_tournament_line_html(?array $tournament = null): string
 {
-    $tournament = tbt_get_active_home_tournament();
+    $tournament = $tournament ?? tbt_get_active_home_tournament();
     if ($tournament === null) {
         return '';
     }
-    $isLive = ($tournament['status'] ?? '') === 'live';
+    $status = (string) ($tournament['status'] ?? '');
+    if ($status !== 'live' && $status !== 'approved') {
+        return '';
+    }
+    $isLive = $status === 'live';
     $name = trim((string) ($tournament['name'] ?? ''));
     $date = tbt_format_tournament_date($tournament, false);
-    $label = $isLive
-        ? 'Turnier läuft: ' . ($name !== '' ? $name : 'TBT Fight Club')
-        : ('Turnier' . ($name !== '' ? ' ' . $name : '') . ($date !== '' ? ' · ' . $date : ''));
+    // Only the fixed prefix is translated; the tournament name stays as entered.
+    $labelKey = $isLive ? 'home.tournamentLive' : 'home.tournamentUpcoming';
+    $labelDe = $isLive ? 'Turnier läuft:' : 'Turnier';
+    $labelTail = $isLive
+        ? ' ' . ($name !== '' ? $name : 'TBT Fight Club')
+        : ($name !== '' ? ' ' . $name : '') . ($date !== '' ? ' · ' . $date : '');
     $href = $isLive ? '/turnier' : '/turnier/anmeldung';
     return '<a class="pub-hint" href="' . tbt_public_e($href) . '">'
         . '<span class="pub-hint__dot" aria-hidden="true"></span>'
-        . '<span class="pub-hint__text">' . tbt_public_e($label) . '</span>'
+        . '<span class="pub-hint__text"><span data-i18n="' . tbt_public_e($labelKey) . '">' . tbt_public_e($labelDe) . '</span>'
+        . tbt_public_e($labelTail) . '</span>'
         . ($isLive ? '<span class="pub-hint__badge" data-i18n="home.live">LIVE</span>' : '')
         . '</a>';
 }

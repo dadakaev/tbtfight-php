@@ -270,6 +270,30 @@ p2 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", place_probe],
 check("Schedule rows share one location when identical and keep per-row places otherwise",
       p2.returncode == 0 and p2.stdout.strip() == "same-ok diff-ok", p2.stdout.strip() or p2.stderr.strip()[:80])
 
+# 10. Tournament hint: only the fixed prefix comes from the dictionary, the name stays verbatim
+hint_php = r'''<?php
+require "/var/www/html/lib/tournament.php";
+require "/var/www/html/lib/public_pages.php";
+$live = tbt_public_render_tournament_line_html(["name" => "Test Cup <b>", "status" => "live", "date" => "2026-12-29"]);
+$soon = tbt_public_render_tournament_line_html(["name" => "Test Cup", "status" => "approved", "date" => "2027-01-13"]);
+$none = tbt_public_render_tournament_line_html(["name" => "", "status" => "draft", "date" => null]);
+echo str_contains($live, 'data-i18n="home.tournamentLive"') ? "live-key-ok " : "live-key-FAIL ";
+echo (str_contains($live, "Test Cup &lt;b&gt;") && !str_contains($live, "<b>")) ? "escape-ok " : "escape-FAIL ";
+echo (str_contains($live, "home.live") && str_contains($live, 'href="/turnier"')) ? "live-row-ok " : "live-row-FAIL ";
+echo (str_contains($soon, 'data-i18n="home.tournamentUpcoming"') && str_contains($soon, 'href="/turnier/anmeldung"')) ? "soon-ok " : "soon-FAIL ";
+echo ($none === "") ? "none-ok" : "none-FAIL";
+'''
+p3 = subprocess.run(["docker", "exec", "-i", "tbt-stg-php", "php"], input=hint_php,
+                    capture_output=True, text=True, timeout=60)
+check("Tournament hint translates the fixed prefix only and keeps name, badge and link",
+      p3.returncode == 0 and p3.stdout.strip() == "live-key-ok escape-ok live-row-ok soon-ok none-ok",
+      p3.stdout.strip() or p3.stderr.strip()[:90])
+
+_, i18n_js = html_of("/assets/i18n.js")
+check("Dictionary carries the Russian tournament hint text",
+      "'home.tournamentLive': 'Идёт турнир:'" in i18n_js and "'home.tournamentUpcoming': 'Турнир'" in i18n_js,
+      "home.tournamentLive / home.tournamentUpcoming")
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY
