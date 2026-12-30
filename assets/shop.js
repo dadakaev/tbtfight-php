@@ -404,17 +404,98 @@ function openQuickView(id) {
   }
 }
 
-function openCart() {
-  document.querySelector('[data-cart]')?.classList.add('open');
+// Element that opened the cart, so Escape/closing returns the focus there.
+let cartReturnFocus = null;
+
+function cartFocusables(root) {
+  return Array.from(
+    root.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter((el) => el.getClientRects().length > 0 && el.offsetParent !== null);
+}
+
+function openCart(trigger) {
+  const drawer = document.querySelector('[data-cart]');
+  if (!drawer) return;
+  const alreadyOpen = drawer.classList.contains('open');
+  if (!alreadyOpen) {
+    const active = document.activeElement;
+    const origin = trigger || (active && active !== document.body ? active : null);
+    cartReturnFocus = origin instanceof HTMLElement ? origin : document.querySelector('[data-cart-open]');
+  }
+  drawer.classList.add('open');
   document.querySelector('[data-cart-backdrop]')?.classList.add('open');
+  if (alreadyOpen) return;
+  // Land on a visible, meaningful control - never on a text input.
+  const entry = drawer.querySelector('[data-cart-close]') || cartFocusables(drawer)[0];
+  if (entry) entry.focus({ preventScroll: true });
 }
 
 function closeCart() {
-  document.querySelector('[data-cart]')?.classList.remove('open');
+  const drawer = document.querySelector('[data-cart]');
+  if (!drawer) return;
+  const wasOpen = drawer.classList.contains('open');
+  drawer.classList.remove('open');
   document.querySelector('[data-cart-backdrop]')?.classList.remove('open');
+  if (!wasOpen) return;
+  const target =
+    cartReturnFocus && document.contains(cartReturnFocus) && cartReturnFocus.getClientRects().length > 0
+      ? cartReturnFocus
+      : document.querySelector('[data-cart-open]');
+  cartReturnFocus = null;
+  if (target) target.focus({ preventScroll: true });
 }
 
-function addToCart(id, explicitVariantId) {
+// Keep Tab/Shift+Tab inside the open drawer.
+function trapCartFocus(e) {
+  const drawer = document.querySelector('[data-cart].open');
+  if (!drawer) return;
+  const items = cartFocusables(drawer);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (!drawer.contains(active)) {
+    e.preventDefault();
+    first.focus({ preventScroll: true });
+    return;
+  }
+  if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus({ preventScroll: true });
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus({ preventScroll: true });
+  }
+}
+
+// Re-renders replace the markup: remember which control had the focus and put
+// it back, or fall back to the drawer's close button.
+function captureCartFocus() {
+  const a = document.activeElement;
+  if (!(a instanceof HTMLElement)) return null;
+  const drawer = document.querySelector('[data-cart]');
+  if (!drawer || !drawer.contains(a)) return null;
+  for (const attr of ['data-cart-remove', 'data-inc', 'data-dec', 'data-cart-clear', 'data-cart-close', 'id']) {
+    const v = a.getAttribute(attr);
+    if (v) return { attr, value: v };
+  }
+  return null;
+}
+
+function restoreCartFocus(saved) {
+  const drawer = document.querySelector('[data-cart]');
+  if (!drawer || !drawer.classList.contains('open')) return;
+  let el = null;
+  if (saved) {
+    el = drawer.querySelector(`[${saved.attr}="${CSS.escape(saved.value)}"]`);
+  }
+  if (!el) el = drawer.querySelector('[data-cart-close]');
+  if (el) el.focus({ preventScroll: true });
+}
+
+function addToCart(id, explicitVariantId, trigger) {
   const p = findProduct(id);
   if (!p) return;
   const select = document.querySelector(`select[data-size="${id}"]`);
@@ -441,7 +522,7 @@ function addToCart(id, explicitVariantId) {
   lastOrder = null;
   saveCart();
   showToast(tr('shop.added', { name: p.name, size: v.size }) || `${p.name} (${v.size}) hinzugefügt`);
-  openCart();
+  openCart(trigger || select || document.querySelector('[data-cart-open]'));
 }
 
 function cartSubtotalCents() {
@@ -715,6 +796,12 @@ async function submitOrder() {
 }
 
 function renderCart() {
+  const savedFocus = captureCartFocus();
+  renderCartContent();
+  restoreCartFocus(savedFocus);
+}
+
+function renderCartContent() {
   ensureCheckoutUI();
   const countEl = document.querySelector('[data-cart-count]');
   const itemsEl = document.querySelector('[data-cart-items]');
@@ -892,12 +979,12 @@ document.addEventListener('click', (e) => {
 
   const addBtn = target.closest('[data-add]');
   if (addBtn) {
-    addToCart(addBtn.getAttribute('data-add'));
+    addToCart(addBtn.getAttribute('data-add'), undefined, addBtn);
     return;
   }
 
   if (target.closest('[data-cart-open]')) {
-    openCart();
+    openCart(target.closest('[data-cart-open]'));
     return;
   }
   if (target.closest('[data-cart-close]') || target.closest('[data-cart-backdrop]')) {
@@ -961,6 +1048,10 @@ if (window.TBTI18n) {
 }
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    trapCartFocus(e);
+    return;
+  }
   if (e.key === 'Escape') {
     closeCart();
     document.getElementById('shop-quickview-modal')?.classList.remove('open');

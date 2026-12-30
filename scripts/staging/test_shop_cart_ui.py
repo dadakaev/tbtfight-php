@@ -417,6 +417,43 @@ def main():
         goto("/shop?v=focus", wait=3.0)
         time.sleep(0.4)
 
+        # focus handling of the cart drawer
+        js("document.querySelector('[data-cart-open]').focus()")
+        open_cart()
+        time.sleep(0.5)
+        f = js(FOCUS_STATE)
+        check("focus lands on the close button when the cart opens",
+              f["open"] and f["inDrawer"] and f["attr"] == "close", json.dumps(f))
+        for _ in range(30):
+            tab()
+        f = js(FOCUS_STATE)
+        check("Tab stays inside the open cart", f["inDrawer"] and f["open"], json.dumps(f))
+        for _ in range(3):
+            tab(shift=True)
+        f = js(FOCUS_STATE)
+        check("Shift+Tab stays inside the open cart", f["inDrawer"] and f["open"], json.dumps(f))
+        key("Escape", "Escape", 27)
+        time.sleep(0.5)
+        f = js(FOCUS_STATE)
+        check("Escape closes the cart and returns focus to the trigger",
+              not f["open"] and f["cls"].find("shop-cart-btn") >= 0, json.dumps(f))
+        # focus survives a quantity change and a removed position
+        js("document.querySelector('[data-cart-open]').click()")
+        time.sleep(0.6)
+        js("""(() => { const b = document.querySelector('[data-inc]'); b.focus(); b.click(); })()""")
+        time.sleep(0.5)
+        f = js(FOCUS_STATE)
+        check("focus stays in the cart after a quantity change",
+              f["inDrawer"] and f["attr"] == "inc", json.dumps(f))
+        js("""(() => { const b = document.querySelector('[data-cart-remove]');
+               if (b) { b.focus(); b.click(); } })()""")
+        time.sleep(0.6)
+        f = js(FOCUS_STATE)
+        check("focus stays in the cart after removing a position",
+              f["inDrawer"], json.dumps(f))
+        js("document.querySelector('[data-cart-close]').click()")
+        time.sleep(0.4)
+
         check("price and add button align across a row with a long size",
               aligned["prices"] == 1 and aligned["buttons"] == 1, json.dumps(aligned))
 
