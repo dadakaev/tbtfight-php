@@ -164,8 +164,14 @@ OPTIONS = """(() => {
     note: (note || {}).textContent || '',
     noteHidden: !!(note || {}).hidden,
     total: (document.querySelector('[data-cart-total]') || {}).textContent,
+    ship: (document.querySelector('[data-cart-shipping]') || {}).textContent,
+    selected: sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent.trim() : '',
   };
 })()"""
+
+
+def cents(text):
+    return int(round(float(money(text).replace("\u20ac", "").replace(".", "").replace(",", ".").strip()) * 100))
 
 # Intercepts only the catalog request: the payload is replaced by a synthetic
 # one, the app itself still runs its normal load path.
@@ -291,6 +297,28 @@ def main():
         check("drawer does not overflow horizontally", state["overflow"] <= 0, str(state["overflow"]))
         check("pickup address is shown in full", state["note"] == "Hasnerstra\u00dfe 76, 1160 Wien", str(state["note"]))
 
+        # fee per case, read from the same cart state
+        import urllib.request
+        api = json.loads(urllib.request.urlopen(BASE + "/api/shop/products", timeout=20).read())
+        fees = {o["id"]: o["priceCents"] for o in api["shippingOptions"]}
+        subtotal_cents = 19200
+        for opt_id, label in (("pickup", "pickup"), ("shipping_standard", "standard"), ("shipping_express", "express")):
+            js("""(() => { const s = document.getElementById('shop-fulfillment');
+                   s.value = '%s'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""" % opt_id)
+            time.sleep(0.4)
+            st = js(OPTIONS)
+            fee = fees[opt_id]
+            ok = (
+                js("document.getElementById('shop-fulfillment').value") == opt_id
+                and cents(st["ship"]) == fee
+                and cents(st["total"]) == subtotal_cents + fee
+            )
+            check("fee case %s: %d cents" % (label, fee), ok,
+                  json.dumps({"id": opt_id, "ship": st["ship"], "total": st["total"], "note": st["note"]}, ensure_ascii=False))
+        js("""(() => { const s = document.getElementById('shop-fulfillment');
+               s.value = 'pickup'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""")
+        time.sleep(0.4)
+
         # remove the second position, e.g. the shorts
         js("Array.from(document.querySelectorAll('[data-cart-remove]'))[1].click()")
         time.sleep(0.6)
@@ -396,9 +424,28 @@ def main():
                s.value = 'shipping_standard'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""")
         time.sleep(0.5)
         opts = js(OPTIONS)
-        check("shipping option hides the pickup address and adds its fee",
-              opts["noteHidden"] and money(opts["total"]) == "\u20ac 159,34",
-              json.dumps({"note": opts["note"], "hidden": opts["noteHidden"], "total": opts["total"]}, ensure_ascii=False))
+        check("shipping option replaces the address with its fee",
+              money(opts["note"]) == "\u0414\u043e\u0441\u0442\u0430\u0432\u043a\u0430 \u20ac 12,34"
+              and money(opts["total"]) == "\u20ac 159,34",
+              json.dumps({"note": opts["note"], "total": opts["total"]}, ensure_ascii=False))
+        # the amount follows the selected API option, also across a language switch
+        switch_lang("de")
+        time.sleep(0.5)
+        opts = js(OPTIONS)
+        check("fee line survives the language switch",
+              money(opts["note"]) == "Versand \u20ac 12,34" and money(opts["total"]) == "\u20ac 159,34"
+              and money(opts["selected"]) == "Standard-Versand (AT)",
+              json.dumps({"note": opts["note"], "total": opts["total"], "selected": opts["selected"]}, ensure_ascii=False))
+        js("""(() => { const s = document.getElementById('shop-fulfillment');
+               s.value = 'custom_delivery'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""")
+        time.sleep(0.5)
+        opts = js(OPTIONS)
+        check("changed option shows its own fee",
+              money(opts["total"]) == "\u20ac 152,00" and opts["noteHidden"]
+              and money(opts["selected"]) == "Sonderlieferung (nach Absprache) (+\u20ac 5,00)",
+              json.dumps({"note": opts["note"], "total": opts["total"]}, ensure_ascii=False))
+        switch_lang("ru")
+        time.sleep(0.5)
         js("""(() => { const s = document.getElementById('shop-fulfillment');
                s.value = 'pickup'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""")
         time.sleep(0.4)

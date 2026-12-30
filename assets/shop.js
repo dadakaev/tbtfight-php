@@ -543,12 +543,29 @@ function shippingCents() {
 }
 
 // The select truncates long labels on small screens: show the full detail of
-// the chosen option directly below it.
+// the chosen option directly below it - the pickup address or the fee.
+function fulfillmentNoteText(o) {
+  if (!o) return '';
+  if (o.detail) return String(o.detail);
+  const fee = Number(o.priceCents);
+  if (fee > 0 && FULFILLMENT_SHORT_KEYS[o.id]) {
+    return tr('shop.fulfillmentFee', { amount: fmt(fee) }) || `Versand ${fmt(fee)}`;
+  }
+  return '';
+}
+
+// Short field label stays readable; the hint underneath carries the details.
+function syncAddressHint() {
+  const hint = document.querySelector('[data-address-hint]');
+  if (!hint) return;
+  hint.hidden = selectedFulfillment === 'pickup';
+}
+
 function syncFulfillmentNote() {
   const note = document.querySelector('[data-fulfillment-note]');
   if (!note) return;
   const opt = SHIPPING_OPTIONS.find((o) => o.id === selectedFulfillment);
-  const text = (opt && opt.detail) || '';
+  const text = fulfillmentNoteText(opt);
   note.textContent = text;
   note.hidden = !text;
 }
@@ -592,16 +609,21 @@ function renderFulfillmentOptions() {
   const sel = document.querySelector('#shop-fulfillment');
   if (!sel) return;
   const free = tr('shop.free') || 'Gratis';
-  sel.innerHTML = SHIPPING_OPTIONS.map(
-    (o) =>
-      `<option value="${esc(o.id)}">${esc(fulfillmentLabel(o))}${
-        Number(o.priceCents) > 0
-          ? ` (+${fmt(o.priceCents)})`
-          : Number(o.priceCents) === 0
-            ? ` (${esc(free)})`
-            : ''
-      }</option>`
-  ).join('');
+  sel.innerHTML = SHIPPING_OPTIONS.map((o) => {
+    const known = !!FULFILLMENT_SHORT_KEYS[o.id];
+    const fee = Number(o.priceCents);
+    // Known options keep the select short: the fee is shown as a full line
+    // below it. Custom options keep their own wording, fee included.
+    let suffix = '';
+    if (known) {
+      if (fee === 0) suffix = ` (${esc(free)})`;
+    } else if (fee > 0) {
+      suffix = ` (+${fmt(fee)})`;
+    } else if (fee === 0) {
+      suffix = ` (${esc(free)})`;
+    }
+    return `<option value="${esc(o.id)}">${esc(fulfillmentLabel(o))}${suffix}</option>`;
+  }).join('');
   sel.value = selectedFulfillment;
 }
 
@@ -640,7 +662,8 @@ function ensureCheckoutUI() {
       <p class="shop-fulfillment-note small muted" data-fulfillment-note hidden></p>
       <input type="text" id="shop-cust-name" placeholder="${esc(tr('shop.custName') || 'Dein Name *')}" data-i18n-ph="shop.custName" autocomplete="name" />
       <input type="tel" id="shop-cust-phone" placeholder="${esc(tr('shop.custPhone') || 'Telefon / WhatsApp')}" data-i18n-ph="shop.custPhone" autocomplete="tel" />
-      <input type="text" id="shop-cust-address" placeholder="${esc(tr('shop.custAddress') || 'Lieferadresse (Straße, PLZ, Ort) *')}" data-i18n-ph="shop.custAddress" style="display:none;" />
+      <input type="text" id="shop-cust-address" placeholder="${esc(tr('shop.custAddress') || 'Lieferadresse *')}" data-i18n-ph="shop.custAddress" autocomplete="street-address" style="display:none;" />
+      <p class="shop-fulfillment-note small muted" data-address-hint hidden data-i18n="shop.custAddressHint">${esc(tr('shop.custAddressHint') || 'Straße, PLZ, Ort')}</p>
       <input type="text" id="shop-cust-notes" placeholder="${esc(tr('shop.custNotes') || 'Notiz (optional)')}" data-i18n-ph="shop.custNotes" />
     </div>
     <div class="shop-totals">
@@ -664,10 +687,12 @@ function ensureCheckoutUI() {
   if (fulSel) {
     renderFulfillmentOptions();
     syncFulfillmentNote();
+    syncAddressHint();
     fulSel.addEventListener('change', () => {
       selectedFulfillment = fulSel.value;
       const addr = foot.querySelector('#shop-cust-address');
       if (addr) addr.style.display = selectedFulfillment === 'pickup' ? 'none' : 'block';
+      syncAddressHint();
       syncFulfillmentNote();
       renderCart();
     });
@@ -922,6 +947,7 @@ async function loadCatalog() {
     renderCart();
     renderFulfillmentOptions();
     syncFulfillmentNote();
+    syncAddressHint();
   }
 }
 
