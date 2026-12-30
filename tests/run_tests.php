@@ -100,5 +100,18 @@ check('login method unknown falls back to password', tbt_login_method('google; d
 check('login method non-string falls back to password', tbt_login_method(['oauth']) === 'password');
 check('index.php log-login uses tbt_login_method', str_contains($idxSrc, 'tbt_login_method($loginBody'));
 
+// 9. Design ist fest auf Noir Dunkel (nur ein Preset, keine Farb-Anpassung)
+$presets = tbt_theme_presets();
+check('only one theme preset exists', array_keys($presets) === ['mono-dark'], implode(',', array_keys($presets)));
+$resolved = tbt_resolve_theme(['preset' => 'vintage', 'bg' => '#FFFFFF', 'accent' => '#000000', 'grayscalePhotos' => true, 'adminDock' => ['members', 'checkin']]);
+check('resolve theme ignores stored preset and colours',
+    $resolved['preset'] === 'mono-dark' && $resolved['bg'] === '#09090B' && $resolved['accent'] === '#F4F4F5' && $resolved['grayscalePhotos'] === false,
+    json_encode($resolved));
+check('resolve theme keeps admin dock order', $resolved['adminDock'] === ['members', 'checkin'], json_encode($resolved['adminDock'] ?? null));
+check('resolve theme without data falls back to mono-dark', tbt_resolve_theme(null)['bg'] === '#09090B');
+$themeTag = tbt_build_theme_style_tag(tbt_resolve_theme(null));
+check('theme style tag always emitted with Noir Dunkel colours',
+    str_contains($themeTag, '--bg: #09090B') && str_contains($themeTag, '#F4F4F5'));
+
 echo "\nSUMMARY: {$pass} passed, {$fail} failed\n";
 exit($fail > 0 ? 1 : 0);
