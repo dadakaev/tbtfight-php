@@ -194,6 +194,38 @@ function tbt_shop_ru_payload_state(array $body, array $fields): string
  *
  * @return array{categories: array<int, array<string, mixed>>, products: array<int, array<string, mixed>>, variantsByProduct: array<string, array<int, array<string, mixed>>>}
  */
+/**
+ * Public shop switch stored in gym_settings.data->shop_enabled.
+ *
+ * Missing, unreadable or malformed setting means "enabled": a failed lookup
+ * must never hide the shop for visitors.
+ */
+function tbt_shop_enabled(): bool
+{
+    static $enabled = null;
+    if ($enabled !== null) {
+        return $enabled;
+    }
+    $enabled = true;
+    try {
+        $gymId = tbt_resolve_gym_id();
+        $res = SupabaseClient::request(
+            'GET',
+            '/rest/v1/gym_settings?gym_id=eq.' . rawurlencode($gymId) . '&select=data&limit=1'
+        );
+        if ($res['ok'] && is_array($res['data']) && isset($res['data'][0]['data']) && is_array($res['data'][0]['data'])) {
+            $data = $res['data'][0]['data'];
+            if (array_key_exists('shop_enabled', $data) && $data['shop_enabled'] !== null) {
+                $parsed = filter_var($data['shop_enabled'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                $enabled = $parsed ?? true;
+            }
+        }
+    } catch (\Throwable) {
+        $enabled = true;
+    }
+    return $enabled;
+}
+
 function tbt_shop_load_catalog(bool $publicOnly = true): array
 {
     $gymId = tbt_resolve_gym_id();

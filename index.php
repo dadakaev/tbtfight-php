@@ -221,6 +221,11 @@ HTML;
     $html = tbt_inject_pwa_tags($html);
     $html = tbt_bust_asset_versions($html);
 
+    // A closed shop must not stay reachable through hard-coded links in older pages.
+    if (!tbt_shop_enabled()) {
+        $html = preg_replace('#<a\b[^>]*href=["\']/shop["\'][^>]*>.*?</a>#is', '', $html) ?? $html;
+    }
+
     $shellPages = ['index.html', 'training.html', 'mitgliedschaft.html', 'ueber-uns.html', 'kontakt.html', 'shop.html'];
     if (in_array($filename, $shellPages, true)) {
         try {
@@ -5126,6 +5131,12 @@ $pageRoutes = [
 ];
 
 if (isset($pageRoutes[$pathname])) {
+    // Shop switch (gym_settings.data->shop_enabled): keep the catalogue data,
+    // only the public page is closed until the club reopens it.
+    if ($pathname === '/shop' && !tbt_shop_enabled()) {
+        header('Location: /', true, 302);
+        exit;
+    }
     serve_html($pageRoutes[$pathname]);
 }
 

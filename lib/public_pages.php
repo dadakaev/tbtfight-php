@@ -20,7 +20,7 @@ function tbt_public_e(string $value): string
  */
 function tbt_public_nav_items(): array
 {
-    return [
+    $items = [
         ['href' => '/', 'key' => 'nav.start', 'label' => 'Start'],
         ['href' => '/training', 'key' => 'nav.training', 'label' => 'Training'],
         ['href' => '/mitgliedschaft', 'key' => 'nav.membership', 'label' => 'Mitgliedschaft'],
@@ -30,6 +30,15 @@ function tbt_public_nav_items(): array
         ['href' => '/shop', 'key' => 'nav.shop', 'label' => 'Shop'],
         ['href' => '/kontakt', 'key' => 'nav.contact', 'label' => 'Kontakt'],
     ];
+
+    if (function_exists('tbt_shop_enabled') && !tbt_shop_enabled()) {
+        $items = array_values(array_filter(
+            $items,
+            static fn(array $item): bool => $item['href'] !== '/shop'
+        ));
+    }
+
+    return $items;
 }
 
 /**
