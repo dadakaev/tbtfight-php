@@ -133,6 +133,94 @@ check("Self-registration duplicate returns 409 and does not add a second row",
 http_req(f"{gw}/rest/v1/tournament_registrations?tournament_id=eq.{sr_tid}", "DELETE", {"apikey": svc, "Authorization": f"Bearer {svc}"}, None)
 http_req(f"{gw}/rest/v1/tournaments?id=eq.{sr_tid}", "DELETE", {"apikey": svc, "Authorization": f"Bearer {svc}"}, None)
 
+# 7. Public shell: navigation consistency and schedule selection ("Heute im Club")
+import datetime, re
+svc_h = {"apikey": svc, "Authorization": f"Bearer {svc}", "Content-Type": "application/json", "Prefer": "return=representation"}
+
+def html_of(path):
+    r = urllib.request.Request(php + path, headers={"User-Agent": "tbt-staging-test"})
+    try:
+        with urllib.request.urlopen(r, timeout=20) as resp:
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+
+c_home, home = html_of("/")
+dock_items = re.findall(r'data-pub-dock="([a-z]+)"', home)
+check("Homepage renders the public shell exactly once", c_home == 200 and home.count('class="pub-dock"') == 1 and home.count('class="pub-header"') == 1, f"HTTP {c_home}, docks={home.count('class=\"pub-dock\"')}")
+check("Public dock keeps the five entries (start, training, middle, events, more)", dock_items == ["start", "training", "middle", "events", "more"], ",".join(dock_items))
+
+menu_hrefs = re.findall(r'class="pub-menu__link[^"]*" href="([^"]+)"', home)
+primary_hrefs = re.findall(r'class="pub-header__link[^"]*" href="([^"]+)"', home)
+footer_block = re.search(r'class="pub-footer__links".*?</ul>', home, re.S)
+footer_hrefs = re.findall(r'href="([^"]+)"', footer_block.group(0)) if footer_block else []
+expected_nav = ["/", "/training", "/mitgliedschaft", "/ueber-uns", "/turnier", "/blog", "/shop", "/kontakt"]
+check("Menu, dock targets and footer share one navigation source", menu_hrefs == expected_nav and footer_hrefs == expected_nav and set(primary_hrefs) <= set(expected_nav),
+      f"menu={len(menu_hrefs)}, footer={len(footer_hrefs)}, primary={primary_hrefs}")
+
+nav_codes = [html_of(h)[0] for h in expected_nav]
+check("Every public navigation target answers 200", all(c == 200 for c in nav_codes), str(nav_codes))
+
+c_admin, admin_html = html_of("/admin")
+c_login, login_html = html_of("/login")
+c_tourn, _ = html_of("/turnier")
+check("Admin, login and tournament views carry no public dock",
+      c_admin == 200 and c_login == 200 and c_tourn == 200 and 'class="pub-dock"' not in admin_html and 'class="pub-dock"' not in login_html,
+      f"admin={c_admin}, login={c_login}, turnier={c_tourn}")
+
+# Schedule states with synthetic sessions (always cleaned up by id)
+tz_vienna = datetime.timezone(datetime.timedelta(hours=1))
+tz_utc = datetime.timezone.utc
+now_utc = datetime.datetime.now(tz_utc)
+sess_ids = ["dddd7001-0000-4000-8000-000000000001", "dddd7002-0000-4000-8000-000000000002", "dddd7003-0000-4000-8000-000000000003"]
+gym_id = "aaaaaaaa-0000-4000-8000-000000000001"
+ctype_id = "bbbbbbbb-0000-4000-8000-000000000001"
+
+def iso(dt):
+    return dt.astimezone(tz_utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def cleanup_sessions():
+    for sid in sess_ids:
+        http_req(f"{gw}/rest/v1/class_sessions?id=eq.{sid}", "DELETE", {"apikey": svc, "Authorization": f"Bearer {svc}"}, None)
+
+cleanup_sessions()
+try:
+    # a) running session + cancelled session today
+    rows_today = [
+        {"id": sess_ids[0], "gym_id": gym_id, "class_type_id": ctype_id, "name": "Shell Test Laufend",
+         "starts_at": iso(now_utc - datetime.timedelta(minutes=20)), "ends_at": iso(now_utc + datetime.timedelta(minutes=40)),
+         "location": "Hasnerstraße 76, 1160 Wien", "cancelled": False},
+        {"id": sess_ids[1], "gym_id": gym_id, "class_type_id": ctype_id, "name": "Shell Test Abgesagt",
+         "starts_at": iso(now_utc + datetime.timedelta(minutes=60)), "ends_at": iso(now_utc + datetime.timedelta(minutes=120)),
+         "location": "Hasnerstraße 76, 1160 Wien", "cancelled": True},
+    ]
+    http_req(f"{gw}/rest/v1/class_sessions", "POST", svc_h, rows_today)
+    _, home_today = html_of("/")
+    check("Homepage shows a running session under 'Heute im Club'", "Heute im Club" in home_today and "Kinder Grappling" in home_today and "Shell Test Abgesagt" not in home_today,
+          "cancelled session hidden")
+
+    # b) no session left today -> next training with weekday and date
+    cleanup_sessions()
+    tomorrow = (now_utc + datetime.timedelta(days=1)).replace(hour=16, minute=30, second=0, microsecond=0)
+    http_req(f"{gw}/rest/v1/class_sessions", "POST", svc_h, [
+        {"id": sess_ids[2], "gym_id": gym_id, "class_type_id": ctype_id, "name": "Shell Test Morgen",
+         "starts_at": iso(tomorrow), "ends_at": iso(tomorrow + datetime.timedelta(hours=1)),
+         "location": "Hasnerstraße 76, 1160 Wien", "cancelled": False},
+    ])
+    _, home_next = html_of("/")
+    local_day = tomorrow.astimezone(tz_vienna)
+    check("Homepage falls back to 'Nächstes Training' with weekday and date",
+          "Nächstes Training" in home_next and "Heute im Club" not in home_next and local_day.strftime("%d.%m") in home_next,
+          local_day.strftime("%a %d.%m.%Y"))
+
+    # c) no sessions at all -> understandable empty state with plan link
+    cleanup_sessions()
+    _, home_empty = html_of("/")
+    check("Without sessions the homepage shows the empty state and the plan link",
+          "Aktuell sind keine Einheiten veröffentlicht" in home_empty and "/training#plan" in home_empty, "empty state")
+finally:
+    cleanup_sessions()
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY
