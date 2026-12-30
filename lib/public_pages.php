@@ -217,11 +217,10 @@ function tbt_public_sessions_state(int $limit = 8, ?DateTimeImmutable $now = nul
 
     $res = SupabaseClient::request(
         'GET',
-        '/rest/v1/class_sessions?gym_id=eq.' . rawurlencode(tbt_resolve_gym_id()) .
-        '&cancelled=eq.false&ends_at=gte.' . rawurlencode($from) .
+        // Only columns the live schema really has: no gym_id (single-gym deployment) and no
+        // class_sessions.name (PostgREST 400 / 42703). The course name comes from the join.
+        '/rest/v1/class_sessions?cancelled=eq.false&ends_at=gte.' . rawurlencode($from) .
         '&order=starts_at.asc&limit=' . max(1, $limit) .
-        // No class_sessions.name: the live schema has no such column (PostgREST 400). The
-        // course name always comes from the joined class type.
         '&select=id,starts_at,ends_at,location,mat,class_types(name)'
     );
     if (!($res['ok'] ?? false) || !is_array($res['data'] ?? null)) {

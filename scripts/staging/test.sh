@@ -298,7 +298,8 @@ check("Dictionary carries the Russian tournament hint text",
 col_probe = (
     '$src = file_get_contents("/var/www/html/lib/public_pages.php");'
     'echo str_contains($src, "select=id,starts_at,ends_at,location,mat,class_types(name)")'
-    '  && !str_contains($src, "select=id,name,starts_at") ? "columns-ok" : "columns-FAIL";'
+    '  && !str_contains($src, "select=id,name,starts_at")'
+    '  && !str_contains($src, "class_sessions?gym_id=eq.") ? "columns-ok" : "columns-FAIL";'
 )
 p4 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", col_probe],
                     capture_output=True, text=True, timeout=60)
