@@ -377,6 +377,45 @@ check("Public shop path works on the staging shop contract (fresh and upgraded)"
       p8.returncode == 0 and "8 passed, 0 failed" in p8.stdout,
       (p8.stdout.strip().splitlines() or [""])[-1] or p8.stderr.strip()[:80])
 
+# 14. Admin global search: shop products are found by name and carry their status
+svc = {"apikey": env["SERVICE_ROLE_KEY"], "Authorization": "Bearer " + env["SERVICE_ROLE_KEY"],
+       "Content-Type": "application/json", "Prefer": "return=representation"}
+_, gym_rows = http_req(f"{gw}/rest/v1/gyms?slug=eq.tbt&select=id&limit=1", "GET", svc)
+gym_id = gym_rows[0]["id"]
+_, other_gym_row = http_req(f"{gw}/rest/v1/gyms", "POST", svc,
+                            {"name": "Suchtest Fremder Club", "slug": "suchtest-other-club"})
+other_gym = (other_gym_row[0]["id"] if isinstance(other_gym_row, list) and other_gym_row else gym_id)
+created_ids = []
+_, prod_pub = http_req(f"{gw}/rest/v1/shop_products", "POST", svc, {
+    "gym_id": gym_id, "slug": "suchtest-pub", "name": "Suchtest Shirt Veröffentlicht",
+    "price_cents": 1000, "status": "published"})
+_, prod_draft = http_req(f"{gw}/rest/v1/shop_products", "POST", svc, {
+    "gym_id": gym_id, "slug": "suchtest-draft", "name": "Suchtest Shirt Entwurf",
+    "price_cents": 1000, "status": "draft"})
+_, prod_other = http_req(f"{gw}/rest/v1/shop_products", "POST", svc, {
+    "gym_id": other_gym, "slug": "suchtest-other", "name": "Suchtest Shirt Fremder Club",
+    "price_cents": 1000, "status": "published"})
+for row in (prod_pub, prod_draft, prod_other):
+    if isinstance(row, list) and row and isinstance(row[0], dict):
+        created_ids.append(row[0]["id"])
+code, sres = http_req(f"{php}/api/admin/search?q=Suchtest", "GET",
+                      {"Authorization": "Bearer " + tok_owner})
+prod_group = next((g for g in (sres.get("groups") or []) if g.get("key") == "products"), None) if code == 200 else None
+titles = [i.get("title") for i in (prod_group or {}).get("items", [])]
+subs = [i.get("subtitle") for i in (prod_group or {}).get("items", [])]
+check("Admin search finds shop products and shows their status",
+      code == 200 and prod_group is not None
+      and "Suchtest Shirt Veröffentlicht" in titles and "Suchtest Shirt Entwurf" in titles
+      and "Suchtest Shirt Fremder Club" not in titles
+      and "Veröffentlicht" in subs and "Entwurf" in subs,
+      f"HTTP {code}, titles={titles}, subtitles={subs}")
+code_guest, _ = http_req(f"{php}/api/admin/search?q=Suchtest")
+check("Admin search stays closed for guests", code_guest == 401, f"HTTP {code_guest}")
+for pid in created_ids:
+    http_req(f"{gw}/rest/v1/shop_products?id=eq.{pid}", "DELETE", svc)
+if other_gym != gym_id:
+    http_req(f"{gw}/rest/v1/gyms?id=eq.{other_gym}", "DELETE", svc)
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY

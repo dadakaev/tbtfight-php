@@ -1007,16 +1007,17 @@ function handle_api(string $method, string $pathname): never
         // Shop products
         $prodRes = SupabaseClient::request(
             'GET',
-            '/rest/v1/shop_products?gym_id=eq.' . rawurlencode($gymId) . '&name=ilike.' . $encPat . '&select=id,name,slug,active&limit=5'
+            '/rest/v1/shop_products?gym_id=eq.' . rawurlencode($gymId) . '&name=ilike.' . $encPat . '&select=id,name,slug,status&limit=5'
         );
         if ($prodRes['ok'] && is_array($prodRes['data']) && !empty($prodRes['data'])) {
+            $statusLabels = ['published' => 'Veröffentlicht', 'draft' => 'Entwurf', 'archived' => 'Archiviert'];
             $groups[] = [
                 'key' => 'products',
                 'label' => 'Shop-Produkte',
                 'items' => array_map(static fn (array $r): array => [
                     'id' => (string) ($r['id'] ?? ''),
                     'title' => (string) ($r['name'] ?? 'Produkt'),
-                    'subtitle' => !empty($r['active']) ? 'Aktiv' : 'Inaktiv',
+                    'subtitle' => $statusLabels[(string) ($r['status'] ?? '')] ?? (string) ($r['status'] ?? ''),
                     'tab' => 'shop',
                 ], $prodRes['data']),
             ];
