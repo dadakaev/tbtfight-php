@@ -11,6 +11,7 @@ require_once __DIR__ . '/lib/programs.php';
 require_once __DIR__ . '/lib/trainers.php';
 require_once __DIR__ . '/lib/tournament.php';
 require_once __DIR__ . '/lib/shop.php';
+require_once __DIR__ . '/lib/public_pages.php';
 
 function tbt_send_security_headers(): void
 {
@@ -220,6 +221,71 @@ HTML;
     $html = tbt_inject_pwa_tags($html);
     $html = tbt_bust_asset_versions($html);
 
+    $shellPages = ['index.html', 'training.html', 'mitgliedschaft.html', 'ueber-uns.html', 'kontakt.html', 'shop.html'];
+    if (in_array($filename, $shellPages, true)) {
+        try {
+            $reqPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+            $activeHref = $reqPath === '/' ? '/' : rtrim($reqPath, '/');
+            $html = tbt_public_inject_marker($html, 'TBT_PUBLIC_HEADER', tbt_public_header_html($activeHref));
+            $html = tbt_public_inject_marker($html, 'TBT_PUBLIC_DOCK', tbt_public_dock_html());
+            $html = tbt_public_inject_marker($html, 'TBT_PUBLIC_FOOTER', tbt_public_footer_html());
+            $html = str_replace('{{TBT_PUBLIC_CLUB_NAME}}', tbt_public_e(tbt_public_club_name()), $html);
+        } catch (\Throwable) {
+            // Keep the static page usable even if the shell cannot be rendered.
+        }
+    }
+    if ($filename === 'blog.html' || $filename === 'blog-post.html') {
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_PUBLIC_DOCK', tbt_public_dock_html());
+        } catch (\Throwable) {
+        }
+    }
+
+    if ($filename === 'index.html') {
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_HOME_TODAY', tbt_public_today_html());
+        } catch (\Throwable) {
+            $html = tbt_public_inject_marker($html, 'TBT_HOME_TODAY', '<p class="pub-today__empty-text">Training heute nicht verfügbar. <a class="pub-link" href="/training#plan">Ganzer Trainingsplan</a></p>');
+        }
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_HOME_PROGRAMS', tbt_public_render_program_tiles_html(tbt_get_active_programs()));
+        } catch (\Throwable) {
+        }
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_HOME_PRICES', tbt_public_render_price_rows_html(tbt_get_active_programs()));
+        } catch (\Throwable) {
+        }
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_HOME_BLOG', tbt_public_render_blog_line_html());
+        } catch (\Throwable) {
+        }
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_HOME_TOURNAMENT', tbt_public_render_tournament_line_html());
+        } catch (\Throwable) {
+        }
+    }
+    if ($filename === 'training.html') {
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_TRAINING_PROGRAMS', tbt_public_render_program_details_html(tbt_get_active_programs()));
+        } catch (\Throwable) {
+        }
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_TRAINING_PLAN', tbt_public_week_plan_html());
+        } catch (\Throwable) {
+        }
+    }
+    if ($filename === 'ueber-uns.html') {
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_ABOUT_TRAINERS', tbt_public_trainers_html(tbt_get_active_trainers()));
+        } catch (\Throwable) {
+        }
+    }
+    if ($filename === 'mitgliedschaft.html') {
+        try {
+            $html = tbt_public_inject_marker($html, 'TBT_MEMBERSHIP_ROWS', tbt_public_render_price_rows_html(tbt_get_active_programs(), 20));
+        } catch (\Throwable) {
+        }
+    }
     if ($filename === 'index.html') {
         try {
             $startMarker = '<!-- TBT_PROGRAMS_START -->';
@@ -485,6 +551,8 @@ function tbt_bust_asset_versions(string $html): string
         'assets/auth.js',
         'assets/collapsible.js',
         'assets/pwa-install.js',
+        'assets/public.css',
+        'assets/public-nav.js',
     ];
     foreach ($assets as $rel) {
         $full = __DIR__ . '/' . $rel;
@@ -4948,6 +5016,11 @@ $pageRoutes = [
     '/turnier' => 'turnier.html',
     '/events' => 'turnier.html',
     '/turnier/anmeldung' => 'turnier-anmeldung.html',
+    '/training' => 'training.html',
+    '/mitgliedschaft' => 'mitgliedschaft.html',
+    '/ueber-uns' => 'ueber-uns.html',
+    '/kontakt' => 'kontakt.html',
+    '/shop' => 'shop.html',
 ];
 
 if (isset($pageRoutes[$pathname])) {

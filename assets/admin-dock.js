@@ -123,7 +123,7 @@
       ${owner ? '<button type="button" class="kab-dock-sheet-btn" id="dock-shortcut-custom">Dock-Menü anordnen</button>' : ''}
       <a class="kab-dock-sheet-btn" href="/dashboard">Mein Kabinett</a>
       <a class="kab-dock-sheet-btn" href="/turnier">Öffentliche Turnier-Tabelle</a>
-      <a class="kab-dock-sheet-btn" href="/#shop">Öffentlicher Team-Shop</a>
+      <a class="kab-dock-sheet-btn" href="/shop">Öffentlicher Team-Shop</a>
       <a class="kab-dock-sheet-btn" href="/">Startseite</a>
     `;
 

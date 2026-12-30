@@ -32,17 +32,17 @@
   <link rel="stylesheet" href="/assets/vintage.css" />
   <link rel="stylesheet" href="/assets/mobile-modern.css" />
 </head>
-<body>
+<body class="has-pub-dock">
   <header class="site-header site-header--belt">
     <div class="container header-inner header-belt-grid">
       <div class="header-left">
         <button class="menu-toggle" type="button" data-menu-toggle aria-label="Menü öffnen">☰</button>
         <nav class="main-nav" id="main-nav" aria-label="Hauptnavigation">
           <a href="/">Startseite</a>
-          <a href="/#training">Programme</a>
-          <a href="/#plan">Trainingsplan</a>
+          <a href="/training">Training</a>
+          <a href="/training#plan">Trainingsplan</a>
           <a href="/blog" aria-current="page">Blog</a>
-          <a href="/#shop">Shop</a>
+          <a href="/shop">Shop</a>
           <a href="/login" class="show-mobile-only">Login / Kabinett</a>
         </nav>
       </div>
@@ -57,7 +57,7 @@
       </a>
 
       <div class="header-actions">
-        <a class="btn btn-red btn-sm hide-mobile" href="/#probetraining">Probetraining</a>
+        <a class="btn btn-red btn-sm hide-mobile" href="/kontakt#probetraining">Probetraining</a>
         <a class="icon-btn" href="/login" aria-label="Login / Kabinett" title="Login / Kabinett">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
@@ -128,8 +128,8 @@
           <h4>Blog &amp; Themen</h4>
           <ul>
             <li><a href="/blog">Alle Artikel</a></li>
-            <li><a href="/#trainer">Gründer &amp; Cheftrainer</a></li>
-            <li><a href="/#training">Programme (4-13 &amp; 14+)</a></li>
+            <li><a href="/ueber-uns">Gründer &amp; Cheftrainer</a></li>
+            <li><a href="/training">Programme (4-13 &amp; 14+)</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -271,5 +271,7 @@
 
     loadBlog();
   </script>
+  <!-- TBT_PUBLIC_DOCK_START --><!-- TBT_PUBLIC_DOCK_END -->
+  <script src="/assets/public-nav.js"></script>
 </body>
 </html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Team-Shop | TBT Fight Club Wien</title>
+  <meta name="description" content="Team-Shop des TBT Fight Club Wien: Fight Gear, Team Wear und Zubehör – Größe wählen, in den Warenkorb legen, per WhatsApp bestellen." />
+  <meta name="theme-color" content="#1E1E1E" />
+  <link rel="icon" type="image/png" href="/assets/images/tbt-logo.png" />
+  <link rel="apple-touch-icon" href="/assets/images/tbt-logo.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TBT Fight Club Wien" />
+  <meta property="og:title" content="Team-Shop | TBT Fight Club Wien" />
+  <meta property="og:description" content="Fight Gear, Team Wear und Zubehör des TBT Fight Club Wien." />
+  <meta property="og:url" content="{{TBT_CURRENT_URL}}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/vintage.css" />
+  <link rel="stylesheet" href="/assets/mobile-modern.css" />
+  <link rel="stylesheet" href="/assets/public.css" />
+</head>
+<body class="has-pub-dock pub-page pub-shop">
+  <!-- TBT_PUBLIC_HEADER_START --><!-- TBT_PUBLIC_HEADER_END -->
+
+  <main>
+    <section class="pub-section" id="shop">
+      <div class="pub-wrap">
+        <div class="pub-page-head" style="padding-top:0;">
+          <span class="pub-page-head__eyebrow">SHOP · GEAR</span>
+          <h1 class="pub-h1" data-i18n="page.shop.title">Team-Shop</h1>
+          <p class="pub-page-head__sub" data-i18n="page.shop.sub">Größe wählen, in den Warenkorb legen und unkompliziert per WhatsApp bestellen.</p>
+        </div>
+        <div class="pub-actions" style="margin:10px 0 14px;">
+          <button class="pub-btn pub-btn--ghost" type="button" data-cart-open aria-label="Warenkorb öffnen">
+            <span data-i18n="shop.cartTitle">Warenkorb</span>&nbsp;(<span class="cart-count" data-cart-count>0</span>)
+          </button>
+        </div>
+        <div class="filter-bar" role="tablist" aria-label="Produktkategorien">
+          <button class="filter-btn active" type="button" data-filter="all" data-i18n="shop.all">Alle</button>
+          <button class="filter-btn" type="button" data-filter="gear" data-i18n="shop.gear">Fight Gear</button>
+          <button class="filter-btn" type="button" data-filter="apparel" data-i18n="shop.apparel">Team Wear</button>
+          <button class="filter-btn" type="button" data-filter="accessories" data-i18n="shop.accessories">Zubehör</button>
+        </div>
+        <div class="product-grid" data-products></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Cart Drawer -->
+  <div class="cart-backdrop" data-cart-backdrop></div>
+  <aside class="cart-drawer" data-cart aria-label="Warenkorb">
+    <div class="cart-head">
+      <h2 data-i18n="shop.cartTitle">Warenkorb</h2>
+      <button class="icon-close" type="button" data-cart-close aria-label="Warenkorb schließen">×</button>
+    </div>
+    <div class="cart-body" data-cart-items></div>
+    <div class="cart-foot">
+      <div class="cart-total">
+        <span data-i18n="shop.cartTotal">Gesamt (Abholung im Club)</span>
+        <strong data-cart-total>€ 0,00</strong>
+      </div>
+      <a class="btn btn-red full" data-whatsapp target="_blank" rel="noopener" data-i18n="shop.cartWa">Per WhatsApp bestellen</a>
+      <button class="btn btn-ghost full btn-sm" type="button" data-cart-clear data-i18n="shop.cartClear">Warenkorb leeren</button>
+      <p class="small muted" data-i18n="shop.cartNote">Keine Online-Zahlung nötig. Verfügbarkeit &amp; Übergabe per WhatsApp.</p>
+    </div>
+  </aside>
+
+  <div class="toast" data-toast role="status" aria-live="polite"></div>
+
+  <!-- TBT_PUBLIC_FOOTER_START --><!-- TBT_PUBLIC_FOOTER_END -->
+  <!-- TBT_PUBLIC_DOCK_START --><!-- TBT_PUBLIC_DOCK_END -->
+
+  <script src="/assets/i18n.js"></script>
+  <script src="/assets/auth.js"></script>
+  <script src="/assets/shop.js"></script>
+  <script src="/assets/public-nav.js"></script>
+</body>
+</html>
