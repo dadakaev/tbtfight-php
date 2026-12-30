@@ -1058,15 +1058,134 @@
 
       <section class="admin-tab-panel" id="tab-panel-settings" role="tabpanel" aria-labelledby="tab-btn-settings">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-          <div class="members-view-toggle" role="tablist" aria-label="Einstellungen Bereiche">
-            <button type="button" class="members-view-btn is-active" role="tab" id="settings-sub-btn-site" aria-selected="true" aria-controls="settings-subpanel-site" data-settings-sub="site">Site · Design</button>
+          <div class="members-view-toggle" role="tablist" aria-label="Einstellungen Bereiche" style="flex-wrap:wrap;">
+            <button type="button" class="members-view-btn is-active" role="tab" id="settings-sub-btn-club" aria-selected="true" aria-controls="settings-subpanel-club" data-settings-sub="club">Club &amp; Kontakt</button>
+            <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-module" aria-selected="false" aria-controls="settings-subpanel-module" data-settings-sub="module">Module</button>
+            <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-pricing" aria-selected="false" aria-controls="settings-subpanel-pricing" data-settings-sub="pricing">Preise &amp; Tarife</button>
+            <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-site" aria-selected="false" aria-controls="settings-subpanel-site" data-settings-sub="site">Site · Design</button>
             <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-angebot" aria-selected="false" aria-controls="settings-subpanel-angebot" data-settings-sub="angebot">Angebot · Programme</button>
             <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-saal" aria-selected="false" aria-controls="settings-subpanel-saal" data-settings-sub="saal">Saal · Matten</button>
-            <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-module" aria-selected="false" aria-controls="settings-subpanel-module" data-settings-sub="module">Module</button>
           </div>
         </div>
 
-        <div id="settings-subpanel-site" role="tabpanel" aria-labelledby="settings-sub-btn-site">
+        
+        <div id="settings-subpanel-club" role="tabpanel" aria-labelledby="settings-sub-btn-club">
+          <form id="club-settings-form" style="display:grid;gap:14px;">
+            <div class="card card-accent-gold" data-no-collapse="1">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                  <h3>Club-Daten &amp; Kontakt</h3>
+                  <p class="small muted" style="margin:2px 0 0;">Club-Name, Adresse, Telefon, WhatsApp, E-Mail &amp; Anfahrt zentral verwalten.</p>
+                </div>
+              </div>
+              <div class="admin-form-grid" style="margin-top:12px;">
+                <div>
+                  <label class="small muted" for="cs-name">Club-Name *</label>
+                  <input id="cs-name" type="text" required maxlength="120" placeholder="TBT Fight Club" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-phone">Telefonnummer</label>
+                  <input id="cs-phone" type="tel" maxlength="60" placeholder="+43 676 571 28 25" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-whatsapp">WhatsApp-Nummer (nur Ziffern)</label>
+                  <input id="cs-whatsapp" type="tel" maxlength="20" placeholder="436765712825" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-email">E-Mail</label>
+                  <input id="cs-email" type="email" maxlength="160" placeholder="info@tbtfightclub.at" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-address1">Straße &amp; Hausnummer</label>
+                  <input id="cs-address1" type="text" maxlength="160" placeholder="Hasnerstraße 76" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-address2">Adresszusatz (optional)</label>
+                  <input id="cs-address2" type="text" maxlength="160" placeholder="Stiege / Hof" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-postal">PLZ</label>
+                  <input id="cs-postal" type="text" maxlength="20" placeholder="1160" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-city">Ort / Stadt</label>
+                  <input id="cs-city" type="text" maxlength="80" placeholder="Wien" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-country">Land</label>
+                  <input id="cs-country" type="text" maxlength="80" placeholder="Österreich" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-website">Website</label>
+                  <input id="cs-website" type="url" maxlength="250" placeholder="https://tbtfightclub.at" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-transport">ÖPNV / Anfahrt</label>
+                  <input id="cs-transport" type="text" maxlength="200" placeholder="U3 / U6 in unmittelbarer Nähe" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+                <div>
+                  <label class="small muted" for="cs-parking">Parkmöglichkeiten (optional)</label>
+                  <input id="cs-parking" type="text" maxlength="200" placeholder="Kurzparkzone / Parkhaus" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card" data-no-collapse="1">
+              <h3>Öffnungszeiten</h3>
+              <p class="small muted" style="margin:2px 0 10px;">Pro Wochentag festlegen, ob geöffnet oder geschlossen.</p>
+              <div id="cs-opening-hours-list" class="flat-list"></div>
+            </div>
+
+            <div class="card" data-no-collapse="1">
+              <h3>Hausordnung &amp; Kündigungsregeln</h3>
+              <div style="display:grid;gap:14px;margin-top:10px;">
+                <div>
+                  <label class="small muted" for="cs-house-rules">Hausordnung</label>
+                  <textarea id="cs-house-rules" rows="5" maxlength="4000" placeholder="Pünktlichkeit, saubere Trainingskleidung, Respekt auf der Matte..." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;resize:vertical;"></textarea>
+                </div>
+                <div>
+                  <label class="small muted" for="cs-cancellation">Kündigungsregeln / Pausierung</label>
+                  <textarea id="cs-cancellation" rows="5" maxlength="4000" placeholder="Kündigungsfrist 1 Monat zum Monatsende..." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;resize:vertical;"></textarea>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;">
+                <button type="submit" class="btn btn-red" id="cs-save-btn">Club-Daten speichern</button>
+              </div>
+              <div id="cs-status" class="inline-status" role="status" aria-live="polite" style="display:none;margin-top:10px;"></div>
+            </div>
+          </form>
+        </div>
+
+        <div id="settings-subpanel-pricing" role="tabpanel" aria-labelledby="settings-sub-btn-pricing" style="display:none;">
+          <div class="card card-accent-red" data-no-collapse="1">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <h3>Preise, Tarife &amp; Einschreibegebühr</h3>
+                <p class="small muted" style="margin:2px 0 0;">Monatspreise, Laufzeiten (1 / 3 / 6 / 12 Monate) und einmalige Einschreibegebühr verwalten.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="pricing-add-btn">+ Tarif hinzufügen</button>
+            </div>
+            <div class="admin-form-grid" style="margin-top:14px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);">
+              <div>
+                <label class="small muted" for="pr-enrollment-fee">Einmalige Einschreibegebühr (€)</label>
+                <input id="pr-enrollment-fee" type="number" step="0.01" min="0" value="0" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+              </div>
+              <div>
+                <label class="small muted" for="pr-pricing-info">Untertitel / Zahlungshinweis</label>
+                <input id="pr-pricing-info" type="text" maxlength="500" placeholder="Barzahlung im Club oder Überweisung / Karte." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;" />
+              </div>
+            </div>
+            <div id="pricing-plans-list" class="flat-list" style="margin-top:14px;">
+              <p class="small muted">Lade Tarife...</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;">
+              <button type="button" class="btn btn-red" id="pricing-save-btn">Preise &amp; Gebühr speichern</button>
+            </div>
+            <div id="pricing-status" class="inline-status" role="status" aria-live="polite" style="display:none;margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div id="settings-subpanel-site" role="tabpanel" aria-labelledby="settings-sub-btn-site" style="display:none;">
         <div class="card card-accent-gold" id="design-admin-card" data-no-collapse="1">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
@@ -1155,6 +1274,25 @@
             <span>Turniere &amp; Anmeldung auf der Website anzeigen</span>
           </label>
           <p class="small muted" style="margin:0;">Ausgeschaltet: <code>/turnier</code>, <code>/events</code> und <code>/turnier/anmeldung</code> leiten auf die Startseite um, die Turnier-Links verschwinden aus Menü, Dock und Footer. Turnierdaten, Anmeldungen und die Verwaltung im Admin bleiben unverändert.</p>
+                    <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;" />
+          <strong class="small muted" style="text-transform:uppercase;letter-spacing:0.06em;">Weitere Website-Bereiche</strong>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-blog-toggle" style="width:18px;height:18px;" /><span>Blog &amp; Journal anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-pricing-toggle" style="width:18px;height:18px;" /><span>Preise &amp; Beiträge anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-schedule-toggle" style="width:18px;height:18px;" /><span>Trainingsplan anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-programs-toggle" style="width:18px;height:18px;" /><span>Programme anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-trainers-toggle" style="width:18px;height:18px;" /><span>Trainer-Spotlight anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-trial-toggle" style="width:18px;height:18px;" /><span>Probetraining-CTA anzeigen</span></label>
+          <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;" />
+          <strong class="small muted" style="text-transform:uppercase;letter-spacing:0.06em;">Admin-Panel Tabs</strong>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-admin-turnier-toggle" style="width:18px;height:18px;" /><span>Tab „Turnier“ im Admin anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-admin-blog-toggle" style="width:18px;height:18px;" /><span>Tab „Blog“ im Admin anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-admin-shop-toggle" style="width:18px;height:18px;" /><span>Tab „Shop“ im Admin anzeigen</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-admin-trainers-toggle" style="width:18px;height:18px;" /><span>Tab „Trainer“ im Admin anzeigen</span></label>
+          <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;" />
+          <strong class="small muted" style="text-transform:uppercase;letter-spacing:0.06em;">Mitglieder-Kabinett (/dashboard)</strong>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-member-checkin-toggle" style="width:18px;height:18px;" /><span>QR-Check-In &amp; Trainingshistorie im Kabinett</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-member-tournaments-toggle" style="width:18px;height:18px;" /><span>Turniere im Kabinett</span></label>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;"><input type="checkbox" id="module-member-payments-toggle" style="width:18px;height:18px;" /><span>Tarif &amp; Zahlungen im Kabinett</span></label>
           <div id="module-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
         </div>
         </div>
@@ -1280,7 +1418,8 @@
     }
 
     function setSettingsSubtab(sub) {
-      const next = ['site', 'angebot', 'saal', 'module'].includes(sub) ? sub : 'site';
+      const allSubs = ['club', 'module', 'pricing', 'site', 'angebot', 'saal'];
+      const next = allSubs.includes(sub) ? sub : 'club';
       activeSettingsSubtab = next;
       try { localStorage.setItem('tbt_settings_subtab', next); } catch {}
       document.querySelectorAll('[data-settings-sub]').forEach((btn) => {
@@ -1288,15 +1427,13 @@
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
       });
-      const siteEl = document.getElementById('settings-subpanel-site');
-      const angEl = document.getElementById('settings-subpanel-angebot');
-      const saalEl = document.getElementById('settings-subpanel-saal');
-      const modEl = document.getElementById('settings-subpanel-module');
-      if (siteEl) siteEl.style.display = next === 'site' ? 'block' : 'none';
-      if (angEl) angEl.style.display = next === 'angebot' ? 'block' : 'none';
-      if (saalEl) saalEl.style.display = next === 'saal' ? 'block' : 'none';
-      if (modEl) modEl.style.display = next === 'module' ? 'block' : 'none';
+      allSubs.forEach((key) => {
+        const el = document.getElementById('settings-subpanel-' + key);
+        if (el) el.style.display = next === key ? 'block' : 'none';
+      });
       if (next === 'module') loadModulesSettings();
+      if (next === 'club' && typeof loadClubSettingsAdmin === 'function') loadClubSettingsAdmin();
+      if (next === 'pricing' && typeof loadPricingAdmin === 'function') loadPricingAdmin();
     }
 
     const MODULE_TOGGLES = [
@@ -1306,13 +1443,30 @@
         on: 'Shop ist auf der Website sichtbar.',
         off: 'Shop ist ausgeblendet.',
       },
-      {
-        key: 'tournaments',
-        id: 'module-tournaments-toggle',
-        on: 'Turniere sind auf der Website sichtbar.',
-        off: 'Turniere sind ausgeblendet.',
-      },
+      { key: 'tournaments', id: 'module-tournaments-toggle', on: 'Turniere sind auf der Website sichtbar.', off: 'Turniere sind ausgeblendet.' },
+      { key: 'blog', id: 'module-blog-toggle', on: 'Blog ist sichtbar.', off: 'Blog ist ausgeblendet.' },
+      { key: 'pricing', id: 'module-pricing-toggle', on: 'Preise sind sichtbar.', off: 'Preise sind ausgeblendet.' },
+      { key: 'schedule', id: 'module-schedule-toggle', on: 'Trainingsplan ist sichtbar.', off: 'Trainingsplan ist ausgeblendet.' },
+      { key: 'programs', id: 'module-programs-toggle', on: 'Programme sind sichtbar.', off: 'Programme sind ausgeblendet.' },
+      { key: 'trainers', id: 'module-trainers-toggle', on: 'Trainer-Spotlight ist sichtbar.', off: 'Trainer-Spotlight ist ausgeblendet.' },
+      { key: 'trial', id: 'module-trial-toggle', on: 'Probetraining-CTA ist sichtbar.', off: 'Probetraining-CTA ist ausgeblendet.' },
+      { key: 'admin_turnier', id: 'module-admin-turnier-toggle', on: 'Admin-Tab Turnier aktiviert.', off: 'Admin-Tab Turnier ausgeblendet.' },
+      { key: 'admin_blog', id: 'module-admin-blog-toggle', on: 'Admin-Tab Blog aktiviert.', off: 'Admin-Tab Blog ausgeblendet.' },
+      { key: 'admin_shop', id: 'module-admin-shop-toggle', on: 'Admin-Tab Shop aktiviert.', off: 'Admin-Tab Shop ausgeblendet.' },
+      { key: 'admin_trainers', id: 'module-admin-trainers-toggle', on: 'Admin-Tab Trainer aktiviert.', off: 'Admin-Tab Trainer ausgeblendet.' },
+      { key: 'member_checkin', id: 'module-member-checkin-toggle', on: 'Kabinett Check-In aktiviert.', off: 'Kabinett Check-In ausgeblendet.' },
+      { key: 'member_tournaments', id: 'module-member-tournaments-toggle', on: 'Kabinett Turniere aktiviert.', off: 'Kabinett Turniere ausgeblendet.' },
+      { key: 'member_payments', id: 'module-member-payments-toggle', on: 'Kabinett Zahlungen aktiviert.', off: 'Kabinett Zahlungen ausgeblendet.' },
     ];
+
+    function applyAdminTabsFromModules(mods) {
+      const m = mods || window.__TBT_MODULES__ || {};
+      [['turnier', 'admin_turnier'], ['blog', 'admin_blog'], ['shop', 'admin_shop'], ['trainers', 'admin_trainers']].forEach(([tabId, key]) => {
+        const b = document.getElementById('tab-btn-' + tabId);
+        if (b) b.style.display = m[key] === false ? 'none' : 'inline-flex';
+      });
+    }
+    applyAdminTabsFromModules(window.__TBT_MODULES__);
 
     async function loadModulesSettings() {
       const status = document.getElementById('module-status');
@@ -1353,6 +1507,7 @@
         }
         const now = !!(d.modules && d.modules[mod.key]);
         toggle.checked = now;
+        if (d.modules) { window.__TBT_MODULES__ = d.modules; applyAdminTabsFromModules(d.modules); }
         if (status) {
           status.className = 'inline-status is-ok';
           status.textContent = now ? mod.on : mod.off;

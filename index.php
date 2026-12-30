@@ -7,6 +7,7 @@ require_once __DIR__ . '/lib/permissions.php';
 require_once __DIR__ . '/lib/checkin.php';
 require_once __DIR__ . '/lib/sheets.php';
 require_once __DIR__ . '/lib/theme.php';
+require_once __DIR__ . '/lib/settings.php';
 require_once __DIR__ . '/lib/programs.php';
 require_once __DIR__ . '/lib/trainers.php';
 require_once __DIR__ . '/lib/tournament.php';
@@ -200,8 +201,14 @@ function serve_html(string $filename): never
         $dockScript = $filename === 'admin.html'
             ? ('<script>window.__TBT_ADMIN_DOCK__=' . json_encode($activeTheme['adminDock'] ?? ['members', 'checkin', 'payments', 'turnier'], JSON_UNESCAPED_SLASHES) . ';</script>')
             : '';
+        $allMods = tbt_get_all_modules();
+        $modStyleTag = ($filename === 'index.html') ? tbt_build_extra_modules_style_tag($allMods) : '';
+        $modsScript = '<script>window.__TBT_MODULES__=' . json_encode($allMods, JSON_UNESCAPED_SLASHES) . ';</script>';
         if (str_contains($html, '</head>')) {
-            $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . ($dockScript !== '' ? ($dockScript . "\n") : '') . "</head>";
+            $inject = ($themeTag !== '' ? ($themeTag . "\n") : '')
+                . ($modStyleTag !== '' ? ($modStyleTag . "\n") : '')
+                . ($dockScript !== '' ? ($dockScript . "\n") : '')
+                . $modsScript . "\n</head>";
             $html = str_replace('</head>', $inject, $html);
         }
         if (preg_match('/<body\b[^>]*class="([^"]*)"/i', $html) === 1) {
@@ -2934,16 +2941,13 @@ function handle_api(string $method, string $pathname): never
     // Settings · Modules: which public sections of the club site are switched on
     if ($pathname === '/api/admin/modules' && $method === 'GET') {
         require_permission('settings.manage');
-        send_json(200, ['ok' => true, 'modules' => [
-            'shop' => tbt_shop_enabled(),
-            'tournaments' => tbt_tournaments_enabled(),
-        ]]);
+        send_json(200, ['ok' => true, 'modules' => tbt_get_all_modules()]);
     }
 
     if ($pathname === '/api/admin/modules' && $method === 'POST') {
         require_permission('settings.manage');
         $body = read_json_body();
-        $moduleKeys = ['shop' => 'shop_enabled', 'tournaments' => 'tournaments_enabled'];
+        $moduleKeys = tbt_all_module_keys();
         $changes = [];
         foreach ($moduleKeys as $publicKey => $columnKey) {
             if (!array_key_exists($publicKey, $body)) {
@@ -2990,6 +2994,58 @@ function handle_api(string $method, string $pathname): never
                 : (filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true);
         }
         send_json(200, ['ok' => true, 'modules' => $result]);
+    }
+
+
+    // Settings Â· Club-Daten & Kontakt
+    if ($pathname === '/api/admin/club-settings' && $method === 'GET') {
+        require_permission('settings.manage');
+        send_json(200, [
+            'ok' => true,
+            'settings' => tbt_get_club_settings(null, true),
+            'defaults' => tbt_default_club_settings(),
+        ]);
+    }
+
+    if ($pathname === '/api/admin/club-settings' && $method === 'POST') {
+        require_permission('settings.manage');
+        $body = read_json_body();
+        $sanitized = tbt_sanitize_club_settings($body);
+        if (!tbt_save_club_settings($sanitized)) {
+            send_json(500, ['error' => 'Club-Daten konnten nicht gespeichert werden.']);
+        }
+        send_json(200, [
+            'ok' => true,
+            'settings' => tbt_get_club_settings(null, true),
+        ]);
+    }
+
+    // Settings Â· Preise & Tarife + EinschreibegebÃ¼hr
+    if ($pathname === '/api/admin/pricing' && $method === 'GET') {
+        require_permission('settings.manage');
+        $cs = tbt_get_club_settings(null, true);
+        send_json(200, [
+            'ok' => true,
+            'plans' => tbt_get_pricing_plans(null, true),
+            'enrollment_fee' => (float) ($cs['enrollment_fee'] ?? 0.0),
+            'pricing_info' => (string) ($cs['pricing_info'] ?? ''),
+        ]);
+    }
+
+    if ($pathname === '/api/admin/pricing' && $method === 'POST') {
+        require_permission('settings.manage');
+        $body = read_json_body();
+        $plans = isset($body['plans']) && is_array($body['plans']) ? $body['plans'] : [];
+        $deleteIds = isset($body['delete_ids']) && is_array($body['delete_ids']) ? $body['delete_ids'] : [];
+        $enrollmentFee = array_key_exists('enrollment_fee', $body) && is_numeric($body['enrollment_fee'])
+            ? (float) $body['enrollment_fee']
+            : null;
+        $pricingInfo = array_key_exists('pricing_info', $body) ? (string) ($body['pricing_info'] ?? '') : null;
+        $result = tbt_save_pricing_plans($plans, $enrollmentFee, $pricingInfo, $deleteIds);
+        if (empty($result['ok'])) {
+            send_json(400, ['error' => (string) ($result['error'] ?? 'Preise konnten nicht gespeichert werden.')]);
+        }
+        send_json(200, $result);
     }
 
     // Staff: update mat assignment on an existing session
