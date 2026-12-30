@@ -1467,7 +1467,7 @@ html, body {
     font-size: 1.05rem !important;
   }
   .product-controls {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 6px !important;
   }
   .product-controls select,
@@ -1478,6 +1478,13 @@ html, body {
     font-size: 0.78rem !important;
     width: 100%;
     justify-content: center;
+  }
+  /* A size label must not push the select out of the card: the grid column has to be
+     allowed to shrink below the intrinsic width of the longest option. */
+  .product-controls select {
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
   }
 }
 
