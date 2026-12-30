@@ -522,7 +522,7 @@
               </div>
             </div>
             <div class="att-controls">
-              <button type="button" class="btn btn-gold btn-sm" data-tp-approve="${esc(e.id)}">${esc(TT('tourn.approve', '✓ Annehmen'))}</button>
+              <button type="button" class="btn btn-gold btn-sm" data-tp-approve="${esc(e.id)}" aria-label="${esc(e.name)} ${esc(TT('tourn.approve', '✓ Annehmen'))}">${esc(TT('tourn.approve', '✓ Annehmen'))}</button>
               <button type="button" class="att-status-btn is-reject" data-tp-deny="${esc(e.id)}" aria-label="${esc(e.name)} ${esc(TT('tourn.deny', '✕ Ablehnen'))}">${esc(TT('tourn.deny', '✕ Ablehnen'))}</button>
             </div>
           </div>
