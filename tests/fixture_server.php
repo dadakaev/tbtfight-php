@@ -221,7 +221,7 @@ if (str_starts_with($path, '/api/')) {
     if ($path === '/api/admin/blog') fix_json(200, ['ok' => true, 'posts' => $d['blog']]);
     if ($path === '/api/admin/programs') fix_json(200, ['ok' => true, 'programs' => []]);
     if ($path === '/api/admin/trainers') fix_json(200, ['ok' => true, 'trainers' => $d['trainers']]);
-    if ($path === '/api/admin/theme') fix_json(200, ['ok' => true, 'theme' => ['preset' => 'vintage', 'adminDock' => ['dashboard', 'members', 'checkin', 'training']]]);
+    if ($path === '/api/admin/theme') fix_json(200, ['ok' => true, 'theme' => ['preset' => 'mono-dark', 'adminDock' => ['dashboard', 'members', 'checkin', 'training']]]);
     if ($path === '/api/admin/tournaments') fix_json(200, ['ok' => true, 'tournaments' => $d['tournaments']]);
     if (preg_match('#^/api/admin/tournaments/[^/]+/board$#', $path)) fix_json(200, ['ok' => true, 'tournament' => $d['tournaments'][0], 'divisions' => [], 'registrations' => [], 'matches' => [], 'summary' => ['pendingCount' => 3, 'matchesCompleted' => 4, 'matchesTotal' => 12]]);
     if ($path === '/api/admin/shop/overview') fix_json(200, ['ok' => true, 'products' => $d['products'], 'categories' => [], 'coupons' => [], 'orders' => [['id' => 'ord-1', 'order_number' => 'TBT-1001', 'customer_name' => 'Test Kunde', 'status' => 'new', 'total_cents' => 4500]], 'stats' => ['openOrders' => 2, 'lowStock' => 3]]);

@@ -5,7 +5,7 @@ Needs the isolated staging stack on 127.0.0.1:18080 / 18088 and a Chromium drive
 by the browser_harness helpers. Run:  python3 scripts/staging/test_public_visual.py
 
 Checks:
-  * primary button contrast on every theme preset (>= 4.5:1, also hover/focus/active)
+  * primary button contrast on the single theme preset Noir Dunkel (>= 4.5:1, also hover/focus/active)
   * the "next training" block shows its date only once
   * the week plan keeps the time range on one line at 320 and 390 px
 The theme of the staging club is switched through gym_settings and restored afterwards.
@@ -24,7 +24,7 @@ GATEWAY = "http://127.0.0.1:18088"
 ENV_FILE = "/opt/tbtfight/staging-local/.env"
 GYM_ID = "aaaaaaaa-0000-4000-8000-000000000001"
 PHP_CONTAINER = "tbt-stg-php"
-PRESETS = ("mono-dark", "fight-dark", "vintage")
+PRESETS = ("mono-dark",)
 WIDTHS = (320, 390)
 
 CSS_BADGE = r"""
@@ -201,7 +201,7 @@ def main():
                     failures.append(f"plan time wrapped at {width}px: {row}")
     finally:
         if original_theme:
-            set_theme(original_theme.get("preset", "vintage"), service_key)
+            set_theme("mono-dark", service_key)
 
     print("\nVISUAL SUMMARY: " + ("%d failed" % len(failures) if failures else "all checks passed"))
     for f in failures:

@@ -21,7 +21,7 @@ Jede bestehende Funktion ist ihrem Zielbereich zugeordnet — keine Funktion wir
 | Blog-Editor (CRUD, Cover, Tags, DE/RU) | `admin-blog.js` + `blog_posts` | 08 Kommunikation (`/admin/communication`) | Erhalten |
 | Shop: Produkte, Varianten, Kategorien, Coupons, Bestellungen, Views | `shop-admin.js` + `lib/shop.php` | 06 Shop (`/admin/shop`) | Erhalten (bereits vorhanden!) |
 | Trainer-Profile, Erfolge, Foto-Upload | `admin-settings.js` + `lib/trainers.php` | 04 Team & Trainer (`/admin/team`) | Erhalten |
-| Design, Theme-Presets, Programme, Bottom-Dock | `admin-settings.js`, `admin-dock.js`, `lib/theme.php` | 10 Einstellungen (`/admin/settings`) | Erhalten |
+| Design (fest auf Noir Dunkel), Programme, Admin-Dock | `admin-settings.js`, `admin-dock.js`, `lib/theme.php` | 10 Einstellungen (`/admin/settings`) | Erhalten |
 | Quick-Action-Bar & Live-Heute-Pill | `admin.html` + `admin-dock.js` | 01 Dashboard & Global | Neu in Phase 0/1 |
 | Mitglieder-Kabinett (`/dashboard`) | `dashboard.html` | Mitglieder-App | Erhalten |
 | QR-Scanner (`/scan`) | `scan.html` | Mitglieder-App | Erhalten |

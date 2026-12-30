@@ -10,36 +10,11 @@ declare(strict_types=1);
  */
 function tbt_theme_presets(): array
 {
+    // Ein einziges, festes Design: Noir Dunkel. Weitere Vorlagen gibt es bewusst nicht.
     return [
-        'vintage' => [
-            'id' => 'vintage',
-            'label' => 'Vintage Hell (Live-Standard)',
-            'desc' => 'Bisheriges helles Pergament & Fight-Rot',
-            'bg' => '#E8DEC8',
-            'surface' => '#DFD3BC',
-            'surfaceAlt' => '#F3ECE0',
-            'text' => '#24201C',
-            'accent' => '#A6261E',
-            'border' => '#8C7A5B',
-            'chrome' => '#1E1E1E',
-            'grayscalePhotos' => false,
-        ],
-        'mono-light' => [
-            'id' => 'mono-light',
-            'label' => 'Schwarz-Weiß Hell',
-            'desc' => 'Editorial Hell (Farbfotos)',
-            'bg' => '#F4F4F2',
-            'surface' => '#E8E8E5',
-            'surfaceAlt' => '#FFFFFF',
-            'text' => '#141413',
-            'accent' => '#18181B',
-            'border' => '#9E9E98',
-            'chrome' => '#141413',
-            'grayscalePhotos' => false,
-        ],
         'mono-dark' => [
             'id' => 'mono-dark',
-            'label' => 'Noir Dunkel (Neues Design)',
+            'label' => 'Noir Dunkel',
             'desc' => 'Mattschwarz mit Farbfotos & roten CTAs',
             'bg' => '#09090B',
             'surface' => '#141416',
@@ -48,19 +23,6 @@ function tbt_theme_presets(): array
             'accent' => '#F4F4F5',
             'border' => '#3F3F46',
             'chrome' => '#09090B',
-            'grayscalePhotos' => false,
-        ],
-        'fight-dark' => [
-            'id' => 'fight-dark',
-            'label' => 'TBT Dunkel & Rot',
-            'desc' => 'Dunkles Studio mit rotem Akzent',
-            'bg' => '#101114',
-            'surface' => '#191B20',
-            'surfaceAlt' => '#23262C',
-            'text' => '#F3EFE6',
-            'accent' => '#B91C2B',
-            'border' => '#443E37',
-            'chrome' => '#0A0B0D',
             'grayscalePhotos' => false,
         ],
     ];
@@ -147,66 +109,14 @@ function tbt_resolve_admin_dock(mixed $raw): array
  */
 function tbt_resolve_theme(mixed $raw): array
 {
-    $presets = tbt_theme_presets();
-    $base = $presets['vintage'];
-
-    // Single unified mobile design (modern) — prevents dual-style flashing
-    $mobileStyle = 'modern';
-    $adminDock = tbt_resolve_admin_dock(is_array($raw) ? ($raw['adminDock'] ?? null) : null);
-
-    if (!is_array($raw) || empty($raw['preset'])) {
-        $base['mobileStyle'] = $mobileStyle;
-        $base['adminDock'] = $adminDock;
-        return $base;
-    }
-
-    $presetId = strtolower(trim((string) $raw['preset']));
-    if ($presetId !== 'custom' && isset($presets[$presetId])) {
-        $base = $presets[$presetId];
-    } elseif ($presetId !== 'custom') {
-        $base['mobileStyle'] = $mobileStyle;
-        $base['adminDock'] = $adminDock;
-        return $base;
-    } else {
-        $base['id'] = 'custom';
-        $base['label'] = 'Benutzerdefiniert';
-    }
-
-    $bg = tbt_normalize_hex($raw['bg'] ?? null, (string) $base['bg']);
-    $surface = tbt_normalize_hex($raw['surface'] ?? null, (string) $base['surface']);
-    $surfaceAlt = tbt_normalize_hex($raw['surfaceAlt'] ?? null, (string) $base['surfaceAlt']);
-    $text = tbt_normalize_hex($raw['text'] ?? null, (string) $base['text']);
-    $accent = tbt_normalize_hex($raw['accent'] ?? null, (string) $base['accent']);
-    $border = tbt_normalize_hex($raw['border'] ?? null, (string) $base['border']);
-    $chrome = tbt_normalize_hex($raw['chrome'] ?? null, (string) $base['chrome']);
-    $grayscalePhotos = array_key_exists('grayscalePhotos', $raw)
-        ? (bool) $raw['grayscalePhotos']
-        : (bool) $base['grayscalePhotos'];
-
-    $isPresetUnchanged = ($presetId !== 'custom')
-        && $bg === strtoupper((string) $base['bg'])
-        && $surface === strtoupper((string) $base['surface'])
-        && $surfaceAlt === strtoupper((string) $base['surfaceAlt'])
-        && $text === strtoupper((string) $base['text'])
-        && $accent === strtoupper((string) $base['accent'])
-        && $border === strtoupper((string) $base['border'])
-        && $chrome === strtoupper((string) $base['chrome'])
-        && $grayscalePhotos === (bool) $base['grayscalePhotos'];
-
-    return [
-        'preset' => $isPresetUnchanged ? $presetId : ($presetId === 'vintage' ? 'custom' : $presetId),
-        'mobileStyle' => $mobileStyle,
-        'adminDock' => $adminDock,
-        'bg' => $bg,
-        'surface' => $surface,
-        'surfaceAlt' => $surfaceAlt,
-        'text' => $text,
-        'accent' => $accent,
-        'border' => $border,
-        'chrome' => $chrome,
-        'grayscalePhotos' => $grayscalePhotos,
-        'customized' => !$isPresetUnchanged,
-    ];
+    // Das Design ist fest auf Noir Dunkel gesetzt. Gespeicherte Farb- oder Preset-Werte
+    // aus alten Datensätzen werden ignoriert; nur die Admin-Dock-Reihenfolge bleibt wählbar.
+    $theme = tbt_theme_presets()['mono-dark'];
+    $theme['preset'] = 'mono-dark';
+    $theme['mobileStyle'] = 'modern';
+    $theme['adminDock'] = tbt_resolve_admin_dock(is_array($raw) ? ($raw['adminDock'] ?? null) : null);
+    $theme['customized'] = false;
+    return $theme;
 }
 
 function tbt_mobile_style_class(array $theme): string
@@ -262,7 +172,7 @@ function tbt_get_active_theme(): array
         return $memTheme;
     }
 
-    // Never flash back to vintage default if we have a last-known-good cached theme
+    // Bei fehlender Antwort: letzte bekannte Einstellung nutzen statt auf ein anderes Design zu springen
     $memTheme = tbt_resolve_theme($staleCache);
     return $memTheme;
 }
@@ -291,19 +201,16 @@ function tbt_save_active_theme(array $theme): bool
  */
 function tbt_build_theme_style_tag(array $theme): string
 {
-    $preset = (string) ($theme['preset'] ?? 'vintage');
+    $preset = 'mono-dark';
     $grayscale = !empty($theme['grayscalePhotos']);
-    if ($preset === 'vintage' && empty($theme['customized']) && !$grayscale) {
-        return '';
-    }
 
-    $bg = tbt_normalize_hex($theme['bg'] ?? null, '#E8DEC8');
-    $surface = tbt_normalize_hex($theme['surface'] ?? null, '#DFD3BC');
-    $surfaceAlt = tbt_normalize_hex($theme['surfaceAlt'] ?? null, '#F3ECE0');
-    $text = tbt_normalize_hex($theme['text'] ?? null, '#24201C');
-    $accent = tbt_normalize_hex($theme['accent'] ?? null, '#A6261E');
-    $border = tbt_normalize_hex($theme['border'] ?? null, '#8C7A5B');
-    $chrome = tbt_normalize_hex($theme['chrome'] ?? null, '#1E1E1E');
+    $bg = tbt_normalize_hex($theme['bg'] ?? null, '#09090B');
+    $surface = tbt_normalize_hex($theme['surface'] ?? null, '#141416');
+    $surfaceAlt = tbt_normalize_hex($theme['surfaceAlt'] ?? null, '#1C1C20');
+    $text = tbt_normalize_hex($theme['text'] ?? null, '#FFFFFF');
+    $accent = tbt_normalize_hex($theme['accent'] ?? null, '#F4F4F5');
+    $border = tbt_normalize_hex($theme['border'] ?? null, '#3F3F46');
+    $chrome = tbt_normalize_hex($theme['chrome'] ?? null, '#09090B');
 
     $isDarkBg = tbt_is_dark_hex($bg);
     $isDarkAccent = tbt_is_dark_hex($accent);
@@ -318,12 +225,8 @@ function tbt_build_theme_style_tag(array $theme): string
     $surfaceEven = tbt_mix_hex($surfaceAlt, $surface, 0.45);
     $surfaceHover = tbt_mix_hex($surfaceAlt, $surface, 0.72);
     $borderStrong = $isDarkBg ? tbt_mix_hex($border, '#FFFFFF', 0.18) : tbt_mix_hex($border, '#000000', 0.25);
-    $secondaryBand = ($preset === 'mono-light' || $preset === 'mono-dark')
-        ? ($isDarkBg ? '#2B2E33' : '#2E2E2C')
-        : ($isDarkBg ? '#263445' : '#36495E');
-    $goldSignal = ($preset === 'mono-light' || $preset === 'mono-dark')
-        ? $text
-        : ($isDarkBg ? '#D4B05A' : '#6B5118');
+    $secondaryBand = $isDarkBg ? '#2B2E33' : '#2E2E2C';
+    $goldSignal = $text;
     $progPriceColor = ($isDarkBg && tbt_relative_luminance($accent) < 0.22)
         ? tbt_mix_hex($accent, '#FFFFFF', 0.48)
         : $accent;
@@ -334,11 +237,9 @@ function tbt_build_theme_style_tag(array $theme): string
     $blueSignal = $isDarkBg ? '#93C5FD' : '#1D4ED8';
     $badgeActiveBg = $accentText;
     $badgeActiveColor = $isDarkAccent ? $accent : '#111111';
-    $heroAccent = ($preset === 'mono-light' || $preset === 'mono-dark')
-        ? '#FFFFFF'
-        : ($isDarkAccent ? tbt_mix_hex($accent, '#FFFFFF', 0.28) : $accent);
+    $heroAccent = '#FFFFFF';
 
-    $isMono = ($preset === 'mono-light' || $preset === 'mono-dark');
+    $isMono = true;
     $stampBg = $isMono ? 'rgba(255,255,255,0.96)' : 'rgba(232,222,200,0.92)';
     $stampInk = $isMono ? '#111113' : $accent;
     $stampText = $isMono ? '#FFFFFF' : $bg;

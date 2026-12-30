@@ -3412,7 +3412,7 @@ function handle_api(string $method, string $pathname): never
         send_json(200, ['ok' => true]);
     }
 
-    // Owner: read or update site theme (presets + custom colors)
+    // Owner: read theme (fest auf Noir Dunkel) und Admin-Dock-Reihenfolge speichern
     // Read-only role/permission matrix preview for PERM-003 UI (settings.manage)
     if ($pathname === '/api/admin/permissions' && $method === 'GET') {
         $ctx = require_permission('settings.manage');
