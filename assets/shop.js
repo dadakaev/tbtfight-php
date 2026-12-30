@@ -129,33 +129,28 @@ function renderProducts() {
       const soldOutAll = !p.inStock;
       const imgUrl = p.image || (p.images && p.images[0]) || 'assets/images/product-rashguard.jpg';
 
+      const chosenLabel = firstInStock
+        ? (firstInStock.size || tr('shop.singleSize')) + variantStockLabel(firstInStock)
+        : '';
       return `
     <article class="product-card${soldOutAll ? ' is-sold-out' : ''}" data-product-card="${esc(p.id)}">
-      <div class="product-visual" data-quickview="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.name)} Details ansehen">
+      <div class="product-visual" data-quickview="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(tr('shop.detailsAria', { name: p.name }))}">
         ${badgeHtml}
         ${soldOutAll ? `<span class="shop-badge shop-badge-out">${esc(tr('shop.stockOut') || 'Ausverkauft')}</span>` : ''}
-        <img src="${esc(imgUrl)}" alt="${esc(p.name)}" width="400" height="400" loading="lazy" />
+        <img class="product-img" src="${esc(imgUrl)}" alt="${esc(p.name)}" width="400" height="400" loading="lazy" decoding="async" />
+        <span class="product-img-fallback" hidden>${esc(tr('shop.imageError') || 'Bild nicht verfügbar')}</span>
       </div>
-      <div>
-        <h3>${esc(p.name)}</h3>
-        ${p.subtitle ? `<p class="shop-subtitle">${esc(p.subtitle)}</p>` : ''}
-        <p class="product-desc">${esc(p.desc)}</p>
-      </div>
+      <h3>${esc(p.name)}</h3>
+      ${p.subtitle ? `<p class="product-sub">${esc(p.subtitle)}</p>` : ''}
+      <p class="product-desc">${esc(p.desc)}</p>
       <div class="product-price" data-price-for="${esc(p.id)}">${fmt(initialPrice)}</div>
       <div class="product-controls">
         ${
           variants.length
-            ? `<select data-size="${esc(p.id)}" aria-label="${esc(tr('shop.sizeAria', { name: p.name }))}" title="${esc((firstInStock ? (firstInStock.size || tr('shop.singleSize')) : '') + variantStockLabel(firstInStock))}">
-          ${variants
-            .map(
-              (v) =>
-                `<option value="${esc(v.id)}"${firstInStock && v.id === firstInStock.id ? ' selected' : ''}${!v.inStock ? ' disabled' : ''}>${esc(v.size || tr('shop.singleSize'))}${esc(variantStockLabel(v))}</option>`
-            )
-            .join('')}
-        </select>
-        <p class="shop-variant-note" data-variant-note="${esc(p.id)}">${esc(
-              (firstInStock ? (firstInStock.size || tr('shop.singleSize')) : '') + variantStockLabel(firstInStock)
-            )}</p>`
+            ? `<button class="var-pick" type="button" data-var-open="${esc(p.id)}" aria-haspopup="dialog" aria-label="${esc(tr('shop.sizeAria', { name: p.name }))}">
+          <span class="var-pick__label" data-var-label="${esc(p.id)}">${esc(chosenLabel)}</span>
+          <span class="var-pick__chev" aria-hidden="true">▾</span>
+        </button>`
             : `<p class="muted small shop-no-size" role="status">${esc(tr('shop.noSize'))}</p>`
         }
         <button class="btn btn-red full" type="button" data-add="${esc(p.id)}"${soldOutAll ? ' disabled' : ''}>
@@ -165,6 +160,129 @@ function renderProducts() {
     </article>`;
     })
     .join('');
+  wireProductImages(root);
+}
+
+// Images load lazily: keep a stable box, fade them in, and show a neutral label if a
+// picture really fails instead of leaving a white hole with a broken-image glyph.
+function wireProductImages(root) {
+  root.querySelectorAll('.product-img').forEach((img) => {
+    const box = img.closest('.product-visual');
+    const fallback = box ? box.querySelector('.product-img-fallback') : null;
+    const done = () => {
+      img.classList.add('is-loaded');
+      if (box) box.classList.remove('is-loading');
+    };
+    const fail = () => {
+      if (box) box.classList.remove('is-loading');
+      img.hidden = true;
+      if (fallback) fallback.hidden = false;
+    };
+    if (box) box.classList.add('is-loading');
+    if (img.complete && img.naturalWidth > 0) {
+      done();
+      return;
+    }
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', fail, { once: true });
+  });
+}
+
+// --- Grössenauswahl als Schaltfläche mit Dialogliste -------------------------
+let variantDialog = null;
+let variantTrigger = null;
+
+function ensureVariantDialog() {
+  if (variantDialog) return variantDialog;
+  const modal = document.createElement('div');
+  modal.className = 'var-modal';
+  modal.innerHTML = `
+    <div class="var-modal__backdrop" data-var-close></div>
+    <div class="var-modal__panel" role="dialog" aria-modal="true" aria-labelledby="var-modal-title">
+      <div class="var-modal__head">
+        <h2 id="var-modal-title"></h2>
+        <button class="icon-close" type="button" data-var-close aria-label="${esc(tr('shop.close') || 'Schließen')}">×</button>
+      </div>
+      <div class="var-list" role="listbox" aria-labelledby="var-modal-title" data-var-list></div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest('[data-var-close]')) {
+      closeVariantDialog();
+      return;
+    }
+    const option = target.closest('[data-var-select]');
+    if (option && !option.hasAttribute('disabled')) {
+      applyVariantChoice(option.getAttribute('data-var-product'), option.getAttribute('data-var-select'));
+      closeVariantDialog();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!modal.classList.contains('open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeVariantDialog();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusable = modal.querySelectorAll('button:not([disabled])');
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  variantDialog = modal;
+  return modal;
+}
+
+function applyVariantChoice(productId, variantId) {
+  const p = findProduct(productId);
+  if (!p) return;
+  const v = findVariant(p, variantId);
+  if (!v || !v.inStock) return;
+  selectedVariants.set(p.id, v.id);
+  const label = document.querySelector(`[data-var-label="${p.id}"]`);
+  if (label) label.textContent = (v.size || tr('shop.singleSize')) + variantStockLabel(v);
+  const priceEl = document.querySelector(`[data-price-for="${p.id}"]`);
+  if (priceEl) priceEl.textContent = fmt(v.priceCents);
+}
+
+function openVariantDialog(productId, trigger) {
+  const p = findProduct(productId);
+  if (!p) return;
+  const variants = Array.isArray(p.variants) ? p.variants : [];
+  if (!variants.length) return;
+  const modal = ensureVariantDialog();
+  const current = selectedVariants.get(p.id) || (variants.find((v) => v.inStock) || variants[0]).id;
+  modal.querySelector('#var-modal-title').textContent = `${p.name} – ${tr('shop.chooseSize')}`;
+  modal.querySelector('[data-var-list]').innerHTML = variants
+    .map((v) => {
+      const selected = v.id === current;
+      const label = (v.size || tr('shop.singleSize')) + variantStockLabel(v);
+      return `<button class="var-option${selected ? ' is-selected' : ''}" type="button" role="option"
+        aria-selected="${selected ? 'true' : 'false'}" data-var-product="${esc(p.id)}" data-var-select="${esc(v.id)}"${v.inStock ? '' : ' disabled'}>${esc(label)}</button>`;
+    })
+    .join('');
+  variantTrigger = trigger || null;
+  modal.classList.add('open');
+  const focusTarget = modal.querySelector('.var-option.is-selected:not([disabled])') || modal.querySelector('.var-option:not([disabled])') || modal.querySelector('[data-var-close]');
+  if (focusTarget) focusTarget.focus();
+}
+
+function closeVariantDialog() {
+  if (!variantDialog) return;
+  variantDialog.classList.remove('open');
+  if (variantTrigger && document.contains(variantTrigger)) variantTrigger.focus();
+  variantTrigger = null;
 }
 
 function trackView(productIdOrSlug) {
@@ -528,7 +646,10 @@ function renderCart() {
   if (!itemsEl || !totalEl || !waEl) return;
 
   if (!cart.length) {
-    itemsEl.innerHTML = `<p class="muted small">${esc(tr('shop.cartEmpty') || 'Dein Warenkorb ist noch leer.')}</p>`;
+    itemsEl.innerHTML = `<div class="cart-empty">
+        <p class="muted">${esc(tr('shop.cartEmpty') || 'Dein Warenkorb ist noch leer.')}</p>
+        <button class="btn btn-ghost btn-sm" type="button" data-cart-close>${esc(tr('shop.backToShop') || 'Zum Shop')}</button>
+      </div>`;
     if (subEl) subEl.textContent = fmt(0);
     if (discLine) discLine.style.display = 'none';
     if (shipEl) shipEl.textContent = fmt(0);
@@ -556,17 +677,23 @@ function renderCart() {
       const lineCents = unitPrice * row.qty;
       subtotalCents += lineCents;
       lines.push(`${row.qty}x ${p.name} (Größe: ${row.size}) – ${fmt(lineCents)}`);
+      const rowImg = p.image || (p.images && p.images[0]) || 'assets/images/product-rashguard.jpg';
       return `
-      <div class="cart-row">
-        <div>
-          <strong>${esc(p.name)}</strong>
-          <div class="small muted">Größe ${esc(row.size)} · ${fmt(unitPrice)} / Stk.</div>
+      <div class="cart-row" data-cart-row="${esc(row.key)}">
+        <img class="cart-row__img" src="${esc(rowImg)}" alt="" width="64" height="64" loading="lazy" />
+        <div class="cart-row__body">
+          <strong class="cart-row__name">${esc(p.name)}</strong>
+          <div class="small muted cart-row__size">${esc(tr('shop.sizeLabel') || 'Größe')} ${esc(row.size)} · ${fmt(unitPrice)}</div>
+          <div class="cart-row__actions">
+            <div class="cart-qty">
+              <button type="button" data-dec="${esc(row.key)}" aria-label="${esc(tr('shop.qtyLess') || 'Weniger')}">−</button>
+              <span aria-live="polite">${row.qty}</span>
+              <button type="button" data-inc="${esc(row.key)}" aria-label="${esc(tr('shop.qtyMore') || 'Mehr')}">+</button>
+            </div>
+            <button class="cart-row__remove" type="button" data-cart-remove="${esc(row.key)}">${esc(tr('shop.remove') || 'Entfernen')}</button>
+          </div>
         </div>
-        <div class="cart-qty">
-          <button type="button" data-dec="${esc(row.key)}" aria-label="Weniger">−</button>
-          <span>${row.qty}</span>
-          <button type="button" data-inc="${esc(row.key)}" aria-label="Mehr">+</button>
-        </div>
+        <div class="cart-row__sum">${fmt(lineCents)}</div>
       </div>`;
     })
     .join('');
@@ -665,6 +792,12 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const varBtn = target.closest('[data-var-open]');
+  if (varBtn) {
+    openVariantDialog(varBtn.getAttribute('data-var-open'), varBtn);
+    return;
+  }
+
   const addBtn = target.closest('[data-add]');
   if (addBtn) {
     addToCart(addBtn.getAttribute('data-add'));
@@ -685,6 +818,14 @@ document.addEventListener('click', (e) => {
     lastOrder = null;
     saveCart();
     showToast(tr('shop.cartCleared') || 'Warenkorb geleert');
+    return;
+  }
+
+  const removeBtn = target.closest('[data-cart-remove]');
+  if (removeBtn) {
+    const key = removeBtn.getAttribute('data-cart-remove');
+    cart = cart.filter((r) => r.key !== key);
+    saveCart();
     return;
   }
 

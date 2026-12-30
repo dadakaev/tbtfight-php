@@ -27,16 +27,21 @@
   <main>
     <section class="pub-section" id="shop">
       <div class="pub-wrap">
-        <div class="pub-page-head" style="padding-top:0;">
-          <span class="pub-page-head__eyebrow">SHOP · GEAR</span>
-          <h1 class="pub-h1" data-i18n="page.shop.title">Team-Shop</h1>
-          <p class="pub-page-head__sub" data-i18n="page.shop.sub">Größe wählen, in den Warenkorb legen und unkompliziert per WhatsApp bestellen.</p>
-        </div>
-        <div class="pub-actions" style="margin:10px 0 14px;">
-          <button class="pub-btn pub-btn--ghost" type="button" data-cart-open aria-label="Warenkorb öffnen">
-            <span data-i18n="shop.cartTitle">Warenkorb</span>&nbsp;(<span class="cart-count" data-cart-count>0</span>)
+        <div class="shop-head">
+          <div class="shop-head__text">
+            <span class="pub-page-head__eyebrow">SHOP · GEAR</span>
+            <h1 class="pub-h1" data-i18n="page.shop.title">Team-Shop</h1>
+          </div>
+          <button class="shop-cart-btn" type="button" data-cart-open aria-label="Warenkorb öffnen" data-i18n-aria="shop.cartOpen">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20 8H6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="10" cy="20" r="1.4" fill="currentColor" />
+              <circle cx="17" cy="20" r="1.4" fill="currentColor" />
+            </svg>
+            <span class="shop-cart-btn__count cart-count" data-cart-count>0</span>
           </button>
         </div>
+        <p class="pub-page-head__sub shop-sub" data-i18n="page.shop.sub">Größe wählen, in den Warenkorb legen, per WhatsApp bestellen.</p>
         <div class="filter-bar" role="tablist" aria-label="Produktkategorien">
           <button class="filter-btn active" type="button" data-filter="all" data-i18n="shop.all">Alle</button>
           <button class="filter-btn" type="button" data-filter="gear" data-i18n="shop.gear">Fight Gear</button>

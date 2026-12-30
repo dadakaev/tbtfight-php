@@ -497,6 +497,17 @@ if fail_var_id:
 if fail_prod_id:
     http_req(f"{gw}/rest/v1/shop_products?id=eq.{fail_prod_id}", "DELETE", svc)
 
+# 17. Shop-Oberfläche: kompakter Einstieg, Variantendialog, Bildersatz, Warenkorbzeilen
+_, shop_html = http_req(f"{php}/shop")
+_, shop_js_raw = http_req(f"{php}/assets/shop.js")
+shop_js_text = shop_js_raw if isinstance(shop_js_raw, str) else str(shop_js_raw)
+html_text = shop_html if isinstance(shop_html, str) else ""
+check("Shop page ships the compact cart entry in the header",
+      "shop-cart-btn" in html_text and "shop-head" in html_text and "Warenkorb (" not in html_text)
+missing = [needle for needle in ("article.product-card", "data-var-open", "product-img-fallback", "cart-row__img", "var-modal")
+           if needle not in shop_js_text]
+check("Shop script renders cards, size dialog, image fallback and cart rows", not missing, f"missing={missing}")
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY

@@ -121,6 +121,16 @@ window.TBTI18n = (function () {
       'shop.sizeAria': 'Größe für {name}',
       'shop.noSize': 'Keine Größe auswählbar.',
       'shop.singleSize': 'Einheitsgröße',
+      'shop.imageError': 'Bild nicht verfügbar',
+      'shop.close': 'Schließen',
+      'shop.chooseSize': 'Größe wählen',
+      'shop.detailsAria': '{name} – Details ansehen',
+      'shop.remove': 'Entfernen',
+      'shop.backToShop': 'Zum Shop',
+      'shop.qtyLess': 'Menge verringern',
+      'shop.qtyMore': 'Menge erhöhen',
+      'shop.cartOpen': 'Warenkorb öffnen',
+      'shop.sizeLabel': 'Größe',
 
       // Trial Banner
       'trial.eyebrow': 'Probetraining',
@@ -286,7 +296,7 @@ window.TBTI18n = (function () {
       'page.contact.trial': 'Probetraining anfragen',
       'page.contact.trialText': 'Sportkleidung reicht für den Start. Schreib kurz auf WhatsApp oder ruf an – wir sagen dir, wann du vorbeikommen kannst.',
       'page.shop.title': 'Team-Shop',
-      'page.shop.sub': 'Größe wählen, in den Warenkorb legen und unkompliziert per WhatsApp bestellen.',
+      'page.shop.sub': 'Größe wählen, in den Warenkorb legen, per WhatsApp bestellen.',
     },
     ru: {
       // Common / Nav
@@ -405,6 +415,16 @@ window.TBTI18n = (function () {
       'shop.sizeAria': 'Размер для {name}',
       'shop.noSize': 'Размеры недоступны.',
       'shop.singleSize': 'Единый размер',
+      'shop.imageError': 'Изображение недоступно',
+      'shop.close': 'Закрыть',
+      'shop.chooseSize': 'Выбрать размер',
+      'shop.detailsAria': '{name} – подробнее',
+      'shop.remove': 'Удалить',
+      'shop.backToShop': 'В магазин',
+      'shop.qtyLess': 'Уменьшить количество',
+      'shop.qtyMore': 'Увеличить количество',
+      'shop.cartOpen': 'Открыть корзину',
+      'shop.sizeLabel': 'Размер',
 
       // Trial Banner
       'trial.eyebrow': 'Пробная тренировка',
@@ -570,7 +590,7 @@ window.TBTI18n = (function () {
       'page.contact.trial': 'Записаться на пробную',
       'page.contact.trialText': 'Для старта достаточно спортивной одежды. Напишите в WhatsApp или позвоните — мы скажем, когда можно прийти.',
       'page.shop.title': 'Team-Shop',
-      'page.shop.sub': 'Выберите размер, положите в корзину и закажите через WhatsApp.',
+      'page.shop.sub': 'Размер выбрать, в корзину положить, заказать через WhatsApp.',
     },
   };
 
