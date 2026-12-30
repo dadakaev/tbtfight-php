@@ -31,10 +31,17 @@ function tbt_public_nav_items(): array
         ['href' => '/kontakt', 'key' => 'nav.contact', 'label' => 'Kontakt'],
     ];
 
+    $hidden = [];
     if (function_exists('tbt_shop_enabled') && !tbt_shop_enabled()) {
+        $hidden[] = '/shop';
+    }
+    if (function_exists('tbt_tournaments_enabled') && !tbt_tournaments_enabled()) {
+        $hidden[] = '/turnier';
+    }
+    if ($hidden !== []) {
         $items = array_values(array_filter(
             $items,
-            static fn(array $item): bool => $item['href'] !== '/shop'
+            static fn(array $item): bool => !in_array($item['href'], $hidden, true)
         ));
     }
 
@@ -175,7 +182,9 @@ function tbt_public_dock_html(): string
         . $item('start', '/', 'start', 'nav.start', 'Start', 'nav.startAria', 'Startseite')
         . $item('training', '/training', 'training', 'nav.training', 'Training', 'nav.trainingAria', 'Training und Trainingsplan')
         . $item('middle', '/kontakt#probetraining', 'trial', 'dock.trial', 'Probetraining', 'dock.trialAria', 'Probetraining anfragen')
-        . $item('events', '/turnier', 'events', 'nav.events', 'Turniere', 'nav.eventsAria', 'Turniere und Anmeldung')
+        . ((function_exists('tbt_tournaments_enabled') && !tbt_tournaments_enabled())
+            ? ''
+            : $item('events', '/turnier', 'events', 'nav.events', 'Turniere', 'nav.eventsAria', 'Turniere und Anmeldung'))
         . '<button class="pub-dock__item" type="button" data-pub-menu-toggle data-pub-dock="more" aria-expanded="false" aria-controls="pub-menu" aria-label="Mehr: Menü öffnen" data-i18n-aria="nav.moreAria">'
         . tbt_public_icon('more')
         . '<span class="pub-dock__lbl" data-i18n="nav.more">Mehr</span></button>'

@@ -1218,6 +1218,11 @@
             <span>Shop (Team-Shop) auf der Website anzeigen</span>
           </label>
           <p class="small muted" style="margin:0;">Ausgeschaltet: <code>/shop</code> leitet auf die Startseite um, alle Shop-Links verschwinden aus Menü, Dock und Footer. Produkte, Varianten und Bestellungen bleiben unverändert.</p>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;">
+            <input type="checkbox" id="module-tournaments-toggle" style="width:18px;height:18px;" />
+            <span>Turniere &amp; Anmeldung auf der Website anzeigen</span>
+          </label>
+          <p class="small muted" style="margin:0;">Ausgeschaltet: <code>/turnier</code>, <code>/events</code> und <code>/turnier/anmeldung</code> leiten auf die Startseite um, die Turnier-Links verschwinden aus Menü, Dock und Footer. Turnierdaten, Anmeldungen und die Verwaltung im Admin bleiben unverändert.</p>
           <div id="module-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
         </div>
         </div>
@@ -1362,45 +1367,66 @@
       if (next === 'module') loadModulesSettings();
     }
 
+    const MODULE_TOGGLES = [
+      {
+        key: 'shop',
+        id: 'module-shop-toggle',
+        on: 'Shop ist auf der Website sichtbar.',
+        off: 'Shop ist ausgeblendet.',
+      },
+      {
+        key: 'tournaments',
+        id: 'module-tournaments-toggle',
+        on: 'Turniere sind auf der Website sichtbar.',
+        off: 'Turniere sind ausgeblendet.',
+      },
+    ];
+
     async function loadModulesSettings() {
-      const toggle = document.getElementById('module-shop-toggle');
       const status = document.getElementById('module-status');
-      if (!toggle || !window.TBTAuth) return;
+      if (!window.TBTAuth) return;
       const r = await window.TBTAuth.apiFetch('/api/admin/modules');
       if (!r.ok) {
         if (status) { status.className = 'inline-status is-error'; status.textContent = 'Module konnten nicht geladen werden.'; status.style.display = 'block'; }
         return;
       }
       const d = await r.json().catch(() => ({}));
-      const shopOn = !!(d.modules && d.modules.shop);
-      toggle.checked = shopOn;
-      toggle.disabled = false;
+      MODULE_TOGGLES.forEach((mod) => {
+        const toggle = document.getElementById(mod.id);
+        if (!toggle) return;
+        toggle.checked = !!(d.modules && d.modules[mod.key]);
+        toggle.disabled = false;
+      });
       if (status) { status.style.display = 'none'; status.textContent = ''; }
     }
 
-    document.getElementById('module-shop-toggle').addEventListener('change', async (e) => {
-      const toggle = e.target;
-      const status = document.getElementById('module-status');
-      const wanted = toggle.checked;
-      toggle.disabled = true;
-      const r = await window.TBTAuth.apiFetch('/api/admin/modules', {
-        method: 'POST',
-        body: JSON.stringify({ shop: wanted }),
+    MODULE_TOGGLES.forEach((mod) => {
+      const el = document.getElementById(mod.id);
+      if (!el) return;
+      el.addEventListener('change', async (e) => {
+        const toggle = e.target;
+        const status = document.getElementById('module-status');
+        const wanted = toggle.checked;
+        toggle.disabled = true;
+        const r = await window.TBTAuth.apiFetch('/api/admin/modules', {
+          method: 'POST',
+          body: JSON.stringify({ [mod.key]: wanted }),
+        });
+        toggle.disabled = false;
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          toggle.checked = !wanted;
+          if (status) { status.className = 'inline-status is-error'; status.textContent = d.error || 'Modul konnte nicht gespeichert werden.'; status.style.display = 'block'; }
+          return;
+        }
+        const now = !!(d.modules && d.modules[mod.key]);
+        toggle.checked = now;
+        if (status) {
+          status.className = 'inline-status is-ok';
+          status.textContent = now ? mod.on : mod.off;
+          status.style.display = 'block';
+        }
       });
-      toggle.disabled = false;
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        toggle.checked = !wanted;
-        if (status) { status.className = 'inline-status is-error'; status.textContent = d.error || 'Modul konnte nicht gespeichert werden.'; status.style.display = 'block'; }
-        return;
-      }
-      const now = !!(d.modules && d.modules.shop);
-      toggle.checked = now;
-      if (status) {
-        status.className = 'inline-status is-ok';
-        status.textContent = now ? 'Shop ist auf der Website sichtbar.' : 'Shop ist ausgeblendet.';
-        status.style.display = 'block';
-      }
     });
 
     document.querySelectorAll('[data-settings-sub]').forEach((btn) => {

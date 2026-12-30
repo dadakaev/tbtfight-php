@@ -221,9 +221,17 @@ HTML;
     $html = tbt_inject_pwa_tags($html);
     $html = tbt_bust_asset_versions($html);
 
-    // A closed shop must not stay reachable through hard-coded links in older pages.
+    // A closed module must not stay reachable through hard-coded links in older pages.
+    $closedHrefs = [];
     if (!tbt_shop_enabled()) {
-        $html = preg_replace('#<a\b[^>]*href=["\']/shop["\'][^>]*>.*?</a>#is', '', $html) ?? $html;
+        $closedHrefs[] = '/shop';
+    }
+    if (!tbt_tournaments_enabled()) {
+        array_push($closedHrefs, '/turnier', '/events');
+    }
+    if ($closedHrefs !== []) {
+        $pattern = '#<a\b[^>]*href=["\'](' . implode('|', array_map('preg_quote', $closedHrefs)) . ')(?:/[^"\']*)?["\'][^>]*>.*?</a>#is';
+        $html = preg_replace($pattern, '', $html) ?? $html;
     }
 
     $shellPages = ['index.html', 'training.html', 'mitgliedschaft.html', 'ueber-uns.html', 'kontakt.html', 'shop.html'];
@@ -265,7 +273,11 @@ HTML;
         } catch (\Throwable) {
         }
         try {
-            $html = tbt_public_inject_marker($html, 'TBT_HOME_TOURNAMENT', tbt_public_render_tournament_line_html());
+            $html = tbt_public_inject_marker(
+                $html,
+                'TBT_HOME_TOURNAMENT',
+                tbt_tournaments_enabled() ? tbt_public_render_tournament_line_html() : ''
+            );
         } catch (\Throwable) {
         }
     }
@@ -2918,18 +2930,29 @@ function handle_api(string $method, string $pathname): never
     // Settings · Modules: which public sections of the club site are switched on
     if ($pathname === '/api/admin/modules' && $method === 'GET') {
         require_permission('settings.manage');
-        send_json(200, ['ok' => true, 'modules' => ['shop' => tbt_shop_enabled()]]);
+        send_json(200, ['ok' => true, 'modules' => [
+            'shop' => tbt_shop_enabled(),
+            'tournaments' => tbt_tournaments_enabled(),
+        ]]);
     }
 
     if ($pathname === '/api/admin/modules' && $method === 'POST') {
         require_permission('settings.manage');
         $body = read_json_body();
-        if (!array_key_exists('shop', $body)) {
-            send_json(400, ['error' => 'Modul fehlt.']);
+        $moduleKeys = ['shop' => 'shop_enabled', 'tournaments' => 'tournaments_enabled'];
+        $changes = [];
+        foreach ($moduleKeys as $publicKey => $columnKey) {
+            if (!array_key_exists($publicKey, $body)) {
+                continue;
+            }
+            $parsed = filter_var($body[$publicKey], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsed === null) {
+                send_json(400, ['error' => 'Ungültiger Wert für das Modul.']);
+            }
+            $changes[$columnKey] = $parsed;
         }
-        $shopEnabled = filter_var($body['shop'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-        if ($shopEnabled === null) {
-            send_json(400, ['error' => 'Ungültiger Wert für das Modul.']);
+        if ($changes === []) {
+            send_json(400, ['error' => 'Modul fehlt.']);
         }
         $gymId = tbt_resolve_gym_id();
         $curRes = SupabaseClient::request(
@@ -2943,7 +2966,9 @@ function handle_api(string $method, string $pathname): never
             ? $curRes['data'][0]['data']
             : [];
         // Keep every other switch in this JSON bag untouched.
-        $data['shop_enabled'] = $shopEnabled;
+        foreach ($changes as $columnKey => $value) {
+            $data[$columnKey] = $value;
+        }
         $patchRes = SupabaseClient::request(
             'PATCH',
             '/rest/v1/gym_settings?gym_id=eq.' . rawurlencode($gymId) . '&select=gym_id,data',
@@ -2953,7 +2978,14 @@ function handle_api(string $method, string $pathname): never
         if (!$patchRes['ok']) {
             send_json(500, ['error' => 'Modul konnte nicht gespeichert werden.']);
         }
-        send_json(200, ['ok' => true, 'modules' => ['shop' => $shopEnabled]]);
+        $result = [];
+        foreach ($moduleKeys as $publicKey => $columnKey) {
+            $raw = $data[$columnKey] ?? null;
+            $result[$publicKey] = $raw === null
+                ? true
+                : (filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true);
+        }
+        send_json(200, ['ok' => true, 'modules' => $result]);
     }
 
     // Staff: update mat assignment on an existing session
@@ -5175,6 +5207,10 @@ if (isset($pageRoutes[$pathname])) {
     // Shop switch (gym_settings.data->shop_enabled): keep the catalogue data,
     // only the public page is closed until the club reopens it.
     if ($pathname === '/shop' && !tbt_shop_enabled()) {
+        header('Location: /', true, 302);
+        exit;
+    }
+    if (in_array($pathname, ['/turnier', '/events', '/turnier/anmeldung'], true) && !tbt_tournaments_enabled()) {
         header('Location: /', true, 302);
         exit;
     }

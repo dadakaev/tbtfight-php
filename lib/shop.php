@@ -195,18 +195,19 @@ function tbt_shop_ru_payload_state(array $body, array $fields): string
  * @return array{categories: array<int, array<string, mixed>>, products: array<int, array<string, mixed>>, variantsByProduct: array<string, array<int, array<string, mixed>>>}
  */
 /**
- * Public shop switch stored in gym_settings.data->shop_enabled.
+ * Per-club module switches stored as gym_settings.data-><key> (e.g. shop_enabled,
+ * tournaments_enabled). Missing, unreadable or malformed values mean "enabled":
+ * a failed lookup must never hide a section for visitors.
  *
- * Missing, unreadable or malformed setting means "enabled": a failed lookup
- * must never hide the shop for visitors.
+ * @return array<string, mixed>
  */
-function tbt_shop_enabled(): bool
+function tbt_module_settings(): array
 {
-    static $enabled = null;
-    if ($enabled !== null) {
-        return $enabled;
+    static $data = null;
+    if ($data !== null) {
+        return $data;
     }
-    $enabled = true;
+    $data = [];
     try {
         $gymId = tbt_resolve_gym_id();
         $res = SupabaseClient::request(
@@ -215,15 +216,33 @@ function tbt_shop_enabled(): bool
         );
         if ($res['ok'] && is_array($res['data']) && isset($res['data'][0]['data']) && is_array($res['data'][0]['data'])) {
             $data = $res['data'][0]['data'];
-            if (array_key_exists('shop_enabled', $data) && $data['shop_enabled'] !== null) {
-                $parsed = filter_var($data['shop_enabled'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-                $enabled = $parsed ?? true;
-            }
         }
     } catch (\Throwable) {
-        $enabled = true;
+        $data = [];
     }
-    return $enabled;
+    return $data;
+}
+
+function tbt_module_enabled(string $key): bool
+{
+    $data = tbt_module_settings();
+    if (!array_key_exists($key, $data) || $data[$key] === null) {
+        return true;
+    }
+    $parsed = filter_var($data[$key], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    return $parsed ?? true;
+}
+
+/** Public shop switch (gym_settings.data->shop_enabled). */
+function tbt_shop_enabled(): bool
+{
+    return tbt_module_enabled('shop_enabled');
+}
+
+/** Public tournaments switch (gym_settings.data->tournaments_enabled). */
+function tbt_tournaments_enabled(): bool
+{
+    return tbt_module_enabled('tournaments_enabled');
 }
 
 function tbt_shop_load_catalog(bool $publicOnly = true): array

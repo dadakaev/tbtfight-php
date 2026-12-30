@@ -62,6 +62,27 @@ pgh <<'SQL'
 UPDATE gym_settings SET data = '{}'::jsonb WHERE id = 'default';
 SQL
 
+echo "== Turniere aus"
+turnier_links() {
+  curl -s "$BASE$1" | grep -qE "href=['\"]/(turnier|events)" && echo 1 || echo 0
+}
+pgh <<'SQL'
+UPDATE gym_settings SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{tournaments_enabled}', 'false'::jsonb, true) WHERE id = 'default';
+SQL
+for path in /turnier /events /turnier/anmeldung; do
+  check "aus: $path leitet um" "$(status_of "$path")" "302"
+done
+for path in / /training /mitgliedschaft /kontakt /blog; do
+  check "aus: kein Turnier-Link in $path" "$(turnier_links "$path")" "0"
+done
+check "aus: Shop bleibt unberührt" "$(status_of /shop)" "200"
+check "aus: Admin-Panel bleibt erreichbar" "$(status_of /admin)" "200"
+pgh <<'SQL'
+UPDATE gym_settings SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{tournaments_enabled}', 'true'::jsonb, true) WHERE id = 'default';
+SQL
+check "wieder an: /turnier erreichbar" "$(status_of /turnier)" "200"
+check "wieder an: Turnier-Link zurück" "$(turnier_links /)" "1"
+
 echo "== Schalter im Admin-Panel (Einstellungen → Module)"
 python3 - "$STAGE_DIR" <<'PY'
 import json, os, sys, urllib.error, urllib.request
@@ -118,7 +139,9 @@ c, _ = call(f"{php}/api/admin/modules", headers=mh)
 chk("Mitglied ohne settings.manage 403", c == 403, f"HTTP {c}")
 
 c, d = call(f"{php}/api/admin/modules", headers=oh)
-chk("Owner liest den Schalter", c == 200 and isinstance(d, dict) and d.get("modules", {}).get("shop") is True, f"HTTP {c}")
+chk("Owner liest die Schalter", c == 200 and isinstance(d, dict)
+    and d.get("modules", {}).get("shop") is True
+    and d.get("modules", {}).get("tournaments") is True, f"HTTP {c}")
 
 c, d = call(f"{php}/api/admin/modules", "POST", oh, {"shop": False})
 chk("Owner schaltet aus", c == 200 and d.get("modules", {}).get("shop") is False, f"HTTP {c}")
@@ -147,6 +170,21 @@ chk("ungültiger Wert 400", c == 400, f"HTTP {c}")
 
 c, _ = call(f"{php}/api/admin/modules", "POST", oh, {})
 chk("fehlendes Modul 400", c == 400, f"HTTP {c}")
+
+c, d = call(f"{php}/api/admin/modules", "POST", oh, {"tournaments": False})
+chk("Owner schaltet Turniere aus", c == 200 and d.get("modules", {}).get("tournaments") is False, f"HTTP {c}")
+chk("Shop bleibt dabei an", d.get("modules", {}).get("shop") is True)
+try:
+    _plain.open(f"{php}/turnier", timeout=15)
+    tcode = 200
+except urllib.error.HTTPError as e:
+    tcode = e.code
+chk("aus: /turnier leitet um", tcode == 302, f"HTTP {tcode}")
+
+c, d = call(f"{php}/api/admin/modules", "POST", oh, {"tournaments": True})
+chk("Owner schaltet Turniere wieder ein", c == 200 and d.get("modules", {}).get("tournaments") is True, f"HTTP {c}")
+page = urllib.request.urlopen(f"{php}/", timeout=15).read().decode()
+chk("an: Turnier-Link ist zurück", 'href="/turnier' in page)
 
 sys.exit(1 if fails else 0)
 PY
