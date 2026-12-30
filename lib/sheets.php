@@ -206,6 +206,18 @@ function tbt_match_training_window(?int $nowTs = null): array
 }
 
 /**
+ * Normalised login method for the login log: only "password" and "oauth" are
+ * known, everything else (missing, empty, unknown) falls back to "password".
+ *
+ * @param mixed $raw
+ */
+function tbt_login_method(mixed $raw): string
+{
+    $method = is_string($raw) ? strtolower(trim($raw)) : '';
+    return in_array($method, ['password', 'oauth'], true) ? $method : 'password';
+}
+
+/**
  * Logs a login, registration, or QR check-in event to Google Sheets via Apps Script Web App webhook.
  * Best-effort: never throws or interrupts the user request.
  *

@@ -89,5 +89,16 @@ foreach (['/admin', '/admin/dashboard', '/admin/members', '/admin/mitglieder', '
     check("route exists: {$route}", str_contains($idxSrc, "'{$route}' => 'admin.html'"));
 }
 
+// 8. Login-Methode im Login-Log (Google OAuth vs. Passwort)
+require_once __DIR__ . '/../lib/sheets.php';
+check('login method oauth normalised', tbt_login_method('oauth') === 'oauth');
+check('login method OAuth (case) normalised', tbt_login_method('  OAUTH ') === 'oauth');
+check('login method password kept', tbt_login_method('password') === 'password');
+check('login method missing falls back to password', tbt_login_method(null) === 'password');
+check('login method empty falls back to password', tbt_login_method('') === 'password');
+check('login method unknown falls back to password', tbt_login_method('google; drop') === 'password');
+check('login method non-string falls back to password', tbt_login_method(['oauth']) === 'password');
+check('index.php log-login uses tbt_login_method', str_contains($idxSrc, 'tbt_login_method($loginBody'));
+
 echo "\nSUMMARY: {$pass} passed, {$fail} failed\n";
 exit($fail > 0 ? 1 : 0);

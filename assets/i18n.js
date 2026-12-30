@@ -194,6 +194,8 @@ window.TBTI18n = (function () {
       'login.submit': 'Anmelden',
       'login.submitSignup': 'Konto erstellen',
       'login.wait': 'Bitte warten…',
+      'login.google': 'Mit Google anmelden',
+      'login.googleHint': 'Mit deinem Google-Konto anmelden – kein eigenes Passwort nötig.',
 
       // Dashboard
       'dash.eyebrow': 'Mitglieder-Bereich',
@@ -519,6 +521,8 @@ window.TBTI18n = (function () {
       'login.submit': 'Войти',
       'login.submitSignup': 'Создать аккаунт',
       'login.wait': 'Подождите…',
+      'login.google': 'Войти через Google',
+      'login.googleHint': 'Вход через аккаунт Google — свой пароль не нужен.',
 
       // Dashboard
       'dash.eyebrow': 'Личный кабинет',

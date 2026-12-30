@@ -828,6 +828,8 @@ function handle_api(string $method, string $pathname): never
         $ctx = require_auth();
         $isStaff = SupabaseClient::isStaff($ctx['profile']);
         $window = tbt_match_training_window();
+        $loginBody = read_json_body();
+        $loginMethod = tbt_login_method($loginBody['method'] ?? null);
 
         if (!$isStaff && !$window['allowed']) {
             send_json(403, [
@@ -839,7 +841,7 @@ function handle_api(string $method, string $pathname): never
             ]);
         }
 
-        tbt_log_login_to_sheet('Login', 'password', $ctx['user'], $ctx['profile'], $window);
+        tbt_log_login_to_sheet('Login', $loginMethod, $ctx['user'], $ctx['profile'], $window);
         send_json(200, [
             'ok' => true,
             'allowed' => true,
