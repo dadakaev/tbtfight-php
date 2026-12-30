@@ -3759,12 +3759,20 @@ function handle_api(string $method, string $pathname): never
 
         $res = SupabaseClient::request('POST', '/rest/v1/tournament_registrations', $payload, ['Prefer' => 'return=representation']);
         if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
-            $code = is_array($res['data']) ? (string) ($res['data']['code'] ?? '') : '';
-            if ($code === '23505') {
-                send_json(409, ['error' => 'Dieses Mitglied ist in dieser Disziplin bereits eingetragen.']);
+            $dbCode = is_array($res['data']) ? (string) ($res['data']['code'] ?? '') : '';
+            $httpStatus = (int) ($res['status'] ?? 0);
+            if ($dbCode === '23505') {
+                send_json(409, ['error' => 'Dieses Mitglied ist in dieser Disziplin bereits eingetragen.', 'code' => 'entry_conflict']);
             }
-            $msg = is_array($res['data']) ? (string) ($res['data']['message'] ?? 'Teilnehmer konnte nicht eingetragen werden.') : 'Teilnehmer konnte nicht eingetragen werden.';
-            send_json(500, ['error' => $msg]);
+            if ($dbCode === '23503') {
+                // Invalid reference (unknown division/class): user input problem, not a server fault.
+                send_json(400, ['error' => 'Die gewählte Klasse ist nicht gültig.', 'code' => 'invalid_reference']);
+            }
+            // Never forward database text to the browser: log a sanitized summary and answer neutrally.
+            error_log('[tbt-tournament] registration insert failed: db_code=' . ($dbCode !== '' ? $dbCode : 'none')
+                . ' upstream_status=' . $httpStatus
+                . ' tournament_id=' . $tid);
+            send_json(500, ['error' => 'Teilnehmer konnte nicht eingetragen werden.', 'code' => 'internal_error']);
         }
         send_json(201, ['ok' => true, 'registration' => $res['data'][0]]);
     }

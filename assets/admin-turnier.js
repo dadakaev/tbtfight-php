@@ -901,6 +901,8 @@
     document.getElementById('tourn-entry-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!selectedTournamentId) return;
+      const formEl = document.getElementById('tourn-entry-form');
+      const submitBtn = document.getElementById('te-submit-btn');
       const memberId = document.getElementById('te-member').value;
       const guestName = document.getElementById('te-guest-name').value.trim();
       if (!memberId && !guestName) {
@@ -908,28 +910,63 @@
         return;
       }
       const wRaw = document.getElementById('te-weight').value.trim();
-      const r = await window.TBTAuth.apiFetch(`/api/admin/tournaments/${encodeURIComponent(selectedTournamentId)}/registrations`, {
-        method: 'POST',
-        body: JSON.stringify({
-          profile_id: memberId || null,
-          guest_name: memberId ? null : guestName,
-          guest_club: document.getElementById('te-club').value.trim() || null,
-          guest_contact: document.getElementById('te-contact').value.trim() || null,
-          discipline: document.getElementById('te-disc').value,
-          experience_level: document.getElementById('te-exp').value,
-          age_group: document.getElementById('te-age').value.trim() || null,
-          actual_weight_kg: wRaw === '' ? null : Number(wRaw),
-          weighed_in: wRaw !== '',
-          division_id: document.getElementById('te-div').value || null,
-          source: document.getElementById('te-source').value,
-          has_headgear: document.getElementById('te-headgear').checked,
-          has_shinguards: document.getElementById('te-shinguards').checked,
-        }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { showStatus(d.error || TT('form.err_failed', 'Teilnehmer konnte nicht eingetragen werden.'), 'error'); return; }
-      document.getElementById('tourn-entry-form').reset();
+      if (submitBtn) submitBtn.disabled = true;
+      let r;
+      try {
+        r = await window.TBTAuth.apiFetch(`/api/admin/tournaments/${encodeURIComponent(selectedTournamentId)}/registrations`, {
+          method: 'POST',
+          body: JSON.stringify({
+            profile_id: memberId || null,
+            guest_name: memberId ? null : guestName,
+            guest_club: document.getElementById('te-club').value.trim() || null,
+            guest_contact: document.getElementById('te-contact').value.trim() || null,
+            discipline: document.getElementById('te-disc').value,
+            experience_level: document.getElementById('te-exp').value,
+            age_group: document.getElementById('te-age').value.trim() || null,
+            actual_weight_kg: wRaw === '' ? null : Number(wRaw),
+            weighed_in: wRaw !== '',
+            division_id: document.getElementById('te-div').value || null,
+            source: document.getElementById('te-source').value,
+            has_headgear: document.getElementById('te-headgear').checked,
+            has_shinguards: document.getElementById('te-shinguards').checked,
+          }),
+        });
+      } catch (err) {
+        if (submitBtn) submitBtn.disabled = false;
+        showStatus(TT('form.err_unconfirmed', 'Speichern konnte nicht bestätigt werden. Prüfe zuerst die Teilnehmerliste.'), 'error');
+        return;
+      }
+      let d = null;
+      try { d = await r.json(); } catch (err) { d = null; }
+      if (!r.ok) {
+        if (submitBtn) submitBtn.disabled = false;
+        const apiCode = d && typeof d.code === 'string' ? d.code : '';
+        let msg;
+        if (r.status === 400) {
+          msg = apiCode === 'invalid_reference'
+            ? TT('form.err_invalid_reference', 'Die gewählte Klasse ist nicht gültig.')
+            : TT('form.err_invalid', 'Die Eingabe ist nicht gültig. Bitte prüfen und erneut senden.');
+        } else if (r.status === 401 || r.status === 403) {
+          msg = TT('form.err_forbidden', 'Keine Berechtigung für diese Aktion.');
+        } else if (r.status === 409 || apiCode === 'entry_conflict') {
+          msg = TT('form.err_conflict', 'Dieses Mitglied ist in dieser Disziplin bereits eingetragen.');
+        } else if (r.status === 422) {
+          msg = TT('form.err_invalid', 'Die Eingabe ist nicht gültig. Bitte prüfen und erneut senden.');
+        } else {
+          msg = TT('form.err_internal', 'Teilnehmer konnte nicht eingetragen werden. Bitte später erneut versuchen.');
+        }
+        showStatus(msg, 'error');
+        return;
+      }
+      if (!d || d.ok !== true) {
+        // 2xx without a verifiable body: the write may or may not have landed.
+        if (submitBtn) submitBtn.disabled = false;
+        showStatus(TT('form.err_unconfirmed', 'Speichern konnte nicht bestätigt werden. Prüfe zuerst die Teilnehmerliste.'), 'error');
+        return;
+      }
+      formEl.reset();
       document.getElementById('te-guest-wrap').style.display = 'block';
+      if (submitBtn) submitBtn.disabled = false;
       showStatus(TT('tourn.msg_entry_added', 'Teilnehmer eingetragen.'));
       await loadTournamentBoard();
     });

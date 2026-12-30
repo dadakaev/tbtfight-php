@@ -1224,7 +1224,7 @@
 
   <script src="/assets/auth.js?v=20261215c"></script>
   <script src="/assets/blog.js?v=20261215c"></script>
-  <script src="/assets/admin-core.js?v=20261229o"></script>
+  <script src="/assets/admin-core.js?v=20261229p"></script>
   <script>
     document.getElementById('logout-btn').addEventListener('click', () => window.TBTAuth.signOut());
 
@@ -1441,6 +1441,7 @@
       const el = document.getElementById('admin-status');
       if (!el) return;
       el.className = 'inline-status ' + (type === 'error' ? 'is-error' : 'is-ok');
+      el.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
       el.textContent = msg;
       el.style.display = 'block';
     }
@@ -1462,7 +1463,7 @@
   <script src="/assets/admin-blog.js?v=20261229"></script>
   <script src="/assets/admin-settings.js?v=20261229"></script>
   <script src="/assets/admin-team.js?v=20261229"></script>
-  <script src="/assets/admin-turnier.js?v=20261229q"></script>
+  <script src="/assets/admin-turnier.js?v=20261229r"></script>
   <script src="/assets/admin-members.js?v=20261229i"></script>
   <script src="/assets/admin-member-profile.js?v=20261229"></script>
   <script src="/assets/admin-finance.js?v=20261229"></script>
