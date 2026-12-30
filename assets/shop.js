@@ -19,7 +19,7 @@ let appliedCoupon = null; // { code, discountCents }
 let selectedFulfillment = 'pickup';
 let lastOrder = null;
 let shopLoaded = false;
-let shopLoadError = '';
+let shopLoadError = false;
 
 try {
   cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
@@ -97,7 +97,10 @@ function renderProducts() {
     return;
   }
   if (shopLoadError) {
-    root.innerHTML = `<p class="muted small" style="grid-column:1/-1;">${esc(shopLoadError)}</p>`;
+    const msg = (window.TBTI18n && typeof window.TBTI18n.t === 'function')
+      ? window.TBTI18n.t('shop.loadError')
+      : 'Der Shop konnte gerade nicht geladen werden. Bitte versuche es später erneut.';
+    root.innerHTML = `<p class="muted small" style="grid-column:1/-1;">${esc(msg)}</p>`;
     return;
   }
 
@@ -592,9 +595,9 @@ async function loadCatalog() {
       SHIPPING_OPTIONS = data.shippingOptions;
     }
     if (data.whatsappNumber) WHATSAPP_NUMBER = String(data.whatsappNumber);
-    shopLoadError = '';
+    shopLoadError = false;
   } catch (err) {
-    shopLoadError = 'Team-Shop wird gerade aktualisiert. Bitte später erneut versuchen.';
+    shopLoadError = true;
   } finally {
     shopLoaded = true;
     renderFilterBar();

@@ -114,6 +114,7 @@ window.TBTI18n = (function () {
       'shop.cartClear': 'Warenkorb leeren',
       'shop.cartCleared': 'Warenkorb geleert',
       'shop.cartNote': 'MVP ohne Online-Zahlung. Verfügbarkeit & Übergabe werden direkt per WhatsApp mit Bekhan abgestimmt.',
+      'shop.loadError': 'Der Shop konnte gerade nicht geladen werden. Bitte versuche es später erneut.',
 
       // Trial Banner
       'trial.eyebrow': 'Probetraining',
@@ -391,6 +392,7 @@ window.TBTI18n = (function () {
       'shop.cartClear': 'Очистить корзину',
       'shop.cartCleared': 'Корзина очищена',
       'shop.cartNote': 'MVP без онлайн-оплаты. Наличие и выдача согласовываются напрямую с Бекханом в WhatsApp.',
+      'shop.loadError': 'Не удалось загрузить магазин. Попробуйте ещё раз позже.',
 
       // Trial Banner
       'trial.eyebrow': 'Пробная тренировка',

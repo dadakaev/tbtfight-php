@@ -131,11 +131,15 @@ function tbt_shop_public_product(array $p, array $variants): array
 function tbt_shop_load_catalog(bool $publicOnly = true): array
 {
     $gymId = tbt_resolve_gym_id();
+    $failed = false;
     $catFilter = $publicOnly ? '&is_active=eq.true' : '';
     $catRes = SupabaseClient::request(
         'GET',
         '/rest/v1/shop_categories?gym_id=eq.' . rawurlencode($gymId) . $catFilter . '&order=sort_order.asc,name.asc'
     );
+    if (!$catRes['ok']) {
+        $failed = true;
+    }
     $categories = ($catRes['ok'] && is_array($catRes['data'])) ? $catRes['data'] : [];
 
     $prodFilter = $publicOnly ? '&status=eq.published' : '';
@@ -143,6 +147,9 @@ function tbt_shop_load_catalog(bool $publicOnly = true): array
         'GET',
         '/rest/v1/shop_products?gym_id=eq.' . rawurlencode($gymId) . $prodFilter . '&order=sort_order.asc,created_at.desc'
     );
+    if (!$prodRes['ok']) {
+        $failed = true;
+    }
     $products = ($prodRes['ok'] && is_array($prodRes['data'])) ? $prodRes['data'] : [];
 
     $variantsByProduct = [];
@@ -154,6 +161,11 @@ function tbt_shop_load_catalog(bool $publicOnly = true): array
             'GET',
             '/rest/v1/shop_variants?product_id=in.(' . $inList . ')' . $vFilter . '&order=sort_order.asc,size_label.asc'
         );
+        // A failed variant query must not look like "no sizes left": report the failure
+        // so callers can show an error instead of an out-of-stock catalogue.
+        if (!$vRes['ok']) {
+            $failed = true;
+        }
         if ($vRes['ok'] && is_array($vRes['data'])) {
             foreach ($vRes['data'] as $v) {
                 $pid = (string) ($v['product_id'] ?? '');
@@ -168,6 +180,7 @@ function tbt_shop_load_catalog(bool $publicOnly = true): array
         'categories' => $categories,
         'products' => $products,
         'variantsByProduct' => $variantsByProduct,
+        'failed' => $failed,
     ];
 }
 

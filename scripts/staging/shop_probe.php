@@ -41,6 +41,7 @@ foreach ($catalog['products'] as $p) {
 }
 
 echo json_encode([
+    'failed' => !empty($catalog['failed']),
     'categories' => array_map(static fn(array $c): string => (string) $c['slug'], $catalog['categories']),
     'count' => count($products),
     'products' => $products,

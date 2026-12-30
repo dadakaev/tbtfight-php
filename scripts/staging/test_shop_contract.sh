@@ -33,9 +33,8 @@ cleanup() {
 trap cleanup EXIT
 cleanup
 
-# The staging PHP container runs an image built from an earlier commit; make sure the
-# probe and the shop library used by the test are the ones from this working tree.
-docker cp "$REPO_DIR/scripts/staging/shop_probe.php" "$PHP_CONTAINER:/tmp/shop_probe.php" >/dev/null
+# The staging PHP container bind-mounts this repository, so the probe file from the
+# working tree is what the test executes.
 
 PASS=0
 FAIL=0
@@ -95,10 +94,10 @@ run_probe() {
   local lib="${1:-}"
   if [[ -n "$lib" ]]; then
     docker exec -e "INTERNAL_SUPABASE_URL=http://${GATEWAY_CONTAINER}" "$PHP_CONTAINER" \
-      php /tmp/shop_probe.php "$lib"
+      php /var/www/html/scripts/staging/shop_probe.php "$lib"
   else
     docker exec -e "INTERNAL_SUPABASE_URL=http://${GATEWAY_CONTAINER}" "$PHP_CONTAINER" \
-      php /tmp/shop_probe.php
+      php /var/www/html/scripts/staging/shop_probe.php
   fi
 }
 
@@ -135,11 +134,11 @@ fi
 docker exec "$DB_CONTAINER" psql -U postgres -d "$DB_FRESH" -q \
   -c "DELETE FROM public.shop_variants; DELETE FROM public.shop_products;" >/dev/null
 OUT="$(run_probe 2>&1 | tail -n 1)"
-RES="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1].strip().splitlines()[-1]); print("OK" if d.get("count")==0 and d.get("categories")==["gear"] else "FAIL:"+json.dumps(d)[:200])' "$OUT")"
+RES="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1].strip().splitlines()[-1]); print("OK" if d.get("count")==0 and d.get("categories")==["gear"] and d.get("failed") is False else "FAIL:"+json.dumps(d)[:200])' "$OUT")"
 if [[ "$RES" == "OK" ]]; then
-  check "Empty catalogue returns an empty list without an error" 1
+  check "Empty catalogue returns an empty list and is not reported as a failed load" 1
 else
-  check "Empty catalogue returns an empty list without an error" 0 "$RES"
+  check "Empty catalogue returns an empty list and is not reported as a failed load" 0 "$RES"
 fi
 
 # ── 2 · upgrade from the legacy staging shape ───────────────────────────────────
@@ -233,9 +232,9 @@ make_mutant mutant_column \
   "'&status=eq.published' : '';" \
   "'&status=eq.published&legacy_flag=eq.true' : '';"
 OUT="$(run_probe /tmp/mutant_column.php 2>&1 | tail -n 1)"
-RES="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1].strip().splitlines()[-1]); print("OK" if d.get("count")==0 else "FAIL:"+json.dumps(d)[:200])' "$OUT")"
+RES="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1].strip().splitlines()[-1]); print("OK" if d.get("count")==0 and d.get("failed") is True else "FAIL:"+json.dumps(d)[:200])' "$OUT")"
 if [[ "$RES" == "OK" ]]; then
-  check "A query touching a column the schema lacks is detected" 1
+  check "A query touching a column the schema lacks fails loudly instead of looking empty" 1
 else
   check "A query touching a column the schema lacks is detected" 0 "$RES"
 fi

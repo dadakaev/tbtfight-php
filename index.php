@@ -4265,6 +4265,9 @@ function handle_api(string $method, string $pathname): never
     // ── Public Shop API ──────────────────────────────────────────────────────
     if ($pathname === '/api/shop/products' && $method === 'GET') {
         $catalog = tbt_shop_load_catalog(true);
+        if (!empty($catalog['failed'])) {
+            send_json(502, ['ok' => false, 'error' => 'catalog_unavailable']);
+        }
         $publicProducts = [];
         foreach ($catalog['products'] as $p) {
             $pid = (string) $p['id'];
@@ -4353,6 +4356,9 @@ function handle_api(string $method, string $pathname): never
         }
 
         $catalog = tbt_shop_load_catalog(true);
+        if (!empty($catalog['failed'])) {
+            send_json(503, ['error' => 'Der Shop ist gerade nicht verfügbar. Bitte versuche es später erneut.']);
+        }
         $productsById = [];
         $productsBySlug = [];
         foreach ($catalog['products'] as $p) {
