@@ -161,6 +161,31 @@ function tbt_program_text_attr(array $pair): string
     return ' data-ru="' . $ru . '" data-de="' . $de . '"';
 }
 
+/**
+ * Public projection of the programme list.
+ *
+ * Unknown/extra fields are kept in storage (so an editor save never loses them) but must not
+ * leak through the public endpoint. Only the fields the public pages render are returned.
+ *
+ * @param array<int, array<string, mixed>> $programs
+ * @return array<int, array<string, mixed>>
+ */
+function tbt_programs_public(array $programs): array
+{
+    $fields = ['id', 'title', 'description', 'schedule', 'price', 'image_url', 'title_ru', 'description_ru'];
+    $out = [];
+    foreach ($programs as $prog) {
+        $row = [];
+        foreach ($fields as $field) {
+            if (array_key_exists($field, $prog)) {
+                $row[$field] = $prog[$field];
+            }
+        }
+        $out[] = $row;
+    }
+    return $out;
+}
+
 function tbt_programs_cache_path(): string
 {
     return sys_get_temp_dir() . '/tbt_active_programs.json';

@@ -3358,7 +3358,7 @@ function handle_api(string $method, string $pathname): never
     }
 
     if ($pathname === '/api/programs' && $method === 'GET') {
-        send_json(200, ['programs' => tbt_get_active_programs()]);
+        send_json(200, ['programs' => tbt_programs_public(tbt_get_active_programs())]);
     }
 
     if ($pathname === '/api/admin/programs' && $method === 'GET') {

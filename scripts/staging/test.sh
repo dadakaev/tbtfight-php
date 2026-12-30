@@ -340,6 +340,19 @@ check("Programs carry German/Russian pairs with the documented fallback order",
       p6.returncode == 0 and p6.stdout.strip() == "programs-i18n-ok",
       p6.stdout.strip() or p6.stderr.strip()[:80])
 
+pub_probe = (
+    'require "/var/www/html/lib/programs.php";'
+    '$rows = tbt_resolve_programs([["id"=>"kids","title"=>"X","description"=>"Y",'
+    '"schedule"=>"Mo–Fr · 18:00 Uhr","price"=>"50 € / Mon.","note"=>"intern"]]);'
+    '$pub = tbt_programs_public($rows);'
+    'echo (isset($pub[0]["note"]) ? "LEAK" : "clean") . "/" . (isset($rows[0]["note"]) ? "stored" : "lost");'
+)
+p7 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", pub_probe],
+                    capture_output=True, text=True, timeout=60)
+check("Public programme endpoint hides extra fields, storage keeps them",
+      p7.returncode == 0 and p7.stdout.strip() == "clean/stored",
+      p7.stdout.strip() or p7.stderr.strip()[:80])
+
 _, tr_html = html_of("/training")
 check("Training page renders the bilingual program cards",
       'data-ru="Дети (4–13 лет)"' in tr_html and 'data-ru="Пн–Пт · 18:00"' in tr_html
