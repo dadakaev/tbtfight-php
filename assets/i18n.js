@@ -590,7 +590,7 @@ window.TBTI18n = (function () {
       'page.contact.trial': 'Записаться на пробную',
       'page.contact.trialText': 'Для старта достаточно спортивной одежды. Напишите в WhatsApp или позвоните — мы скажем, когда можно прийти.',
       'page.shop.title': 'Team-Shop',
-      'page.shop.sub': 'Размер выбрать, в корзину положить, заказать через WhatsApp.',
+      'page.shop.sub': 'Выберите размер, добавьте товар в корзину и оформите заказ через WhatsApp.',
     },
   };
 

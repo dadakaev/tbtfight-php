@@ -8,7 +8,13 @@ let CATEGORIES = [
   { slug: 'accessories', name: 'Zubehör' },
 ];
 let SHIPPING_OPTIONS = [
-  { id: 'pickup', label: 'Abholung im Club (Hasnerstraße 76, 1160 Wien)', priceCents: 0 },
+  {
+    id: 'pickup',
+    label: 'Abholung im Club (Hasnerstraße 76, 1160 Wien)',
+    short: 'Abholung im Club',
+    detail: 'Hasnerstraße 76, 1160 Wien',
+    priceCents: 0,
+  },
   { id: 'shipping_standard', label: 'Standard-Versand (AT)', priceCents: 1000 },
   { id: 'shipping_express', label: 'Express-Versand (AT)', priceCents: 1000 },
 ];
@@ -71,6 +77,17 @@ function findVariant(product, sizeOrVariantId) {
   );
 }
 
+// Size and availability are separate lines inside the pick button so the size
+// only wraps at word boundaries and the stock never splits mid-text.
+function variantPickHtml(v) {
+  if (!v) return '';
+  const size = v.size || tr('shop.singleSize');
+  const stock = variantStockLabel(v).trim().replace(/^\((.*)\)$/, '$1');
+  return `<span class="var-pick__size">${esc(size)}</span>${
+    stock ? `<span class="var-pick__stock">${esc(stock)}</span>` : ''
+  }`;
+}
+
 function variantStockLabel(v) {
   if (!v) return '';
   if (!v.inStock) return ` (${tr('shop.stockOut')})`;
@@ -129,9 +146,7 @@ function renderProducts() {
       const soldOutAll = !p.inStock;
       const imgUrl = p.image || (p.images && p.images[0]) || 'assets/images/product-rashguard.jpg';
 
-      const chosenLabel = firstInStock
-        ? (firstInStock.size || tr('shop.singleSize')) + variantStockLabel(firstInStock)
-        : '';
+      const chosenLabel = variantPickHtml(firstInStock);
       return `
     <article class="product-card${soldOutAll ? ' is-sold-out' : ''}" data-product-card="${esc(p.id)}">
       <div class="product-visual" data-quickview="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(tr('shop.detailsAria', { name: p.name }))}">
@@ -148,7 +163,7 @@ function renderProducts() {
         ${
           variants.length
             ? `<button class="var-pick" type="button" data-var-open="${esc(p.id)}" aria-haspopup="dialog" aria-label="${esc(tr('shop.sizeAria', { name: p.name }))}">
-          <span class="var-pick__label" data-var-label="${esc(p.id)}">${esc(chosenLabel)}</span>
+          <span class="var-pick__label" data-var-label="${esc(p.id)}">${chosenLabel}</span>
           <span class="var-pick__chev" aria-hidden="true">▾</span>
         </button>`
             : `<p class="muted small shop-no-size" role="status">${esc(tr('shop.noSize'))}</p>`
@@ -251,7 +266,7 @@ function applyVariantChoice(productId, variantId) {
   if (!v || !v.inStock) return;
   selectedVariants.set(p.id, v.id);
   const label = document.querySelector(`[data-var-label="${p.id}"]`);
-  if (label) label.textContent = (v.size || tr('shop.singleSize')) + variantStockLabel(v);
+  if (label) label.innerHTML = variantPickHtml(v);
   const priceEl = document.querySelector(`[data-price-for="${p.id}"]`);
   if (priceEl) priceEl.textContent = fmt(v.priceCents);
 }
@@ -443,6 +458,17 @@ function shippingCents() {
   return opt ? opt.priceCents : 0;
 }
 
+// The select truncates long labels on small screens: show the full detail of
+// the chosen option directly below it.
+function syncFulfillmentNote() {
+  const note = document.querySelector('[data-fulfillment-note]');
+  if (!note) return;
+  const opt = SHIPPING_OPTIONS.find((o) => o.id === selectedFulfillment);
+  const text = (opt && opt.detail) || '';
+  note.textContent = text;
+  note.hidden = !text;
+}
+
 function ensureCheckoutUI() {
   const foot = document.querySelector('.cart-foot');
   if (!foot || foot.dataset.upgraded === '1') return;
@@ -456,6 +482,7 @@ function ensureCheckoutUI() {
       <div id="shop-coupon-msg" class="small" style="display:none;"></div>
       <label class="small muted" for="shop-fulfillment">Übergabe / Versand</label>
       <select id="shop-fulfillment"></select>
+      <p class="shop-fulfillment-note small muted" data-fulfillment-note hidden></p>
       <input type="text" id="shop-cust-name" placeholder="Dein Name *" autocomplete="name" />
       <input type="tel" id="shop-cust-phone" placeholder="Telefon / WhatsApp" autocomplete="tel" />
       <input type="text" id="shop-cust-address" placeholder="Lieferadresse (Straße, PLZ, Ort) *" style="display:none;" />
@@ -480,13 +507,16 @@ function ensureCheckoutUI() {
   const fulSel = foot.querySelector('#shop-fulfillment');
   if (fulSel) {
     fulSel.innerHTML = SHIPPING_OPTIONS.map(
-      (o) => `<option value="${esc(o.id)}">${esc(o.label)}${o.priceCents > 0 ? ` (+${fmt(o.priceCents)})` : ' (Gratis)'}</option>`
+      (o) =>
+        `<option value="${esc(o.id)}">${esc(o.short || o.label)}${o.priceCents > 0 ? ` (+${fmt(o.priceCents)})` : ' (Gratis)'}</option>`
     ).join('');
     fulSel.value = selectedFulfillment;
+    syncFulfillmentNote();
     fulSel.addEventListener('change', () => {
       selectedFulfillment = fulSel.value;
       const addr = foot.querySelector('#shop-cust-address');
       if (addr) addr.style.display = selectedFulfillment === 'pickup' ? 'none' : 'block';
+      syncFulfillmentNote();
       renderCart();
     });
   }
@@ -682,7 +712,10 @@ function renderCart() {
       <div class="cart-row" data-cart-row="${esc(row.key)}">
         <img class="cart-row__img" src="${esc(rowImg)}" alt="" width="64" height="64" loading="lazy" />
         <div class="cart-row__body">
-          <strong class="cart-row__name">${esc(p.name)}</strong>
+          <div class="cart-row__top">
+            <strong class="cart-row__name">${esc(p.name)}</strong>
+            <span class="cart-row__sum">${fmt(lineCents)}</span>
+          </div>
           <div class="small muted cart-row__size">${esc(tr('shop.sizeLabel') || 'Größe')} ${esc(row.size)} · ${fmt(unitPrice)}</div>
           <div class="cart-row__actions">
             <div class="cart-qty">
@@ -693,7 +726,6 @@ function renderCart() {
             <button class="cart-row__remove" type="button" data-cart-remove="${esc(row.key)}">${esc(tr('shop.remove') || 'Entfernen')}</button>
           </div>
         </div>
-        <div class="cart-row__sum">${fmt(lineCents)}</div>
       </div>`;
     })
     .join('');
