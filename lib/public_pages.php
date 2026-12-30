@@ -315,38 +315,55 @@ function tbt_public_today_html(?DateTimeImmutable $now = null, ?array $state = n
     $rows = '';
     if (!empty($today)) {
         $heading = '<h2 class="pub-h2" data-i18n="home.today">Heute im Club</h2>';
-        foreach (array_slice($today, 0, 3) as $s) {
-            $rows .= tbt_public_session_row_html($s, false);
-        }
+        $shown = array_slice($today, 0, 3);
+        $withDate = false;
     } else {
         $coming = array_values(array_filter($sessions, static fn (array $s): bool => $s['starts']->format('Y-m-d') === $nextDay));
         $dayLabel = tbt_public_weekday_label($coming[0]['starts'], 'long');
         $dateLabel = $coming[0]['starts']->format('d.m.Y');
         $heading = '<h2 class="pub-h2" data-i18n="home.nextTraining">Nächstes Training</h2>'
             . '<p class="pub-today__when"><strong>' . $dayLabel . ', ' . $dateLabel . '</strong></p>';
-        foreach (array_slice($coming, 0, 3) as $s) {
-            $rows .= tbt_public_session_row_html($s, true);
-        }
+        $shown = array_slice($coming, 0, 3);
+        $withDate = true;
     }
 
-    return $heading . '<ul class="pub-today__list">' . $rows . '</ul>' . $planLink;
+    // One identical location for every listed session is stated once below the list.
+    $places = array_values(array_unique(array_map(static fn (array $s): string => $s['place'], $shown)));
+    $sharedPlace = (count($places) === 1 && $places[0] !== '') ? $places[0] : '';
+    foreach ($shown as $s) {
+        $rows .= tbt_public_session_row_html($s, $withDate, $sharedPlace === '');
+    }
+    $placeLine = $sharedPlace !== ''
+        ? '<p class="pub-today__place">' . tbt_public_e($sharedPlace) . '</p>'
+        : '';
+
+    return $heading . '<ul class="pub-today__list">' . $rows . '</ul>' . $placeLine . $planLink;
 }
 
-function tbt_public_session_row_html(array $session, bool $withDate): string
+function tbt_public_session_row_html(array $session, bool $withDate, bool $withPlace = true): string
 {
     $time = $session['starts']->format('H:i') . ' – ' . $session['ends']->format('H:i');
     $meta = [];
     if ($withDate) {
         $meta[] = tbt_public_weekday_label($session['starts'], 'short') . ', ' . $session['starts']->format('d.m.');
     }
-    if ($session['place'] !== '') {
+    if ($withPlace && $session['place'] !== '') {
         $meta[] = $session['place'];
     }
     return '<li class="pub-today__row">'
         . '<span class="pub-today__time">' . tbt_public_e($time) . '</span>'
-        . '<span class="pub-today__body"><strong class="pub-today__name">' . tbt_public_e($session['title']) . '</strong>'
+        . '<span class="pub-today__body"><strong class="pub-today__name">' . tbt_public_course_name_html($session['title']) . '</strong>'
         . (empty($meta) ? '' : '<span class="pub-today__meta">' . tbt_public_e(implode(' · ', $meta)) . '</span>')
         . '</span></li>';
+}
+
+/**
+ * Escapes a free course name and keeps short parenthesised age ranges together.
+ */
+function tbt_public_course_name_html(string $title): string
+{
+    $escaped = tbt_public_e($title);
+    return (string) preg_replace('/\(([^()]{1,14})\)/u', '<span class="pub-nowrap">($1)</span>', $escaped);
 }
 
 /**

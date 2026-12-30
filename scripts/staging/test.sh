@@ -244,6 +244,32 @@ probe = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", php_probe]
 check("Empty schedule and failed schedule render different states with a working plan link",
       probe.returncode == 0 and probe.stdout.strip() == "empty-ok error-ok", probe.stdout.strip() or probe.stderr.strip()[:80])
 
+# 9. Schedule rows: shared location once, per-row location when they differ
+place_probe = (
+    'require "/var/www/html/lib/public_pages.php";'
+    '$tz = new DateTimeZone("Europe/Vienna");'
+    '$now = new DateTimeImmutable("2026-03-29 12:00", $tz);'
+    '$mk = function (string $id, string $title, string $place, int $h) use ($tz) {'
+    '  return ["id" => $id, "title" => $title, "place" => $place,'
+    '          "starts" => new DateTimeImmutable("2026-03-29 " . $h . ":00", $tz),'
+    '          "ends" => new DateTimeImmutable("2026-03-29 " . ($h + 1) . ":00", $tz)];'
+    '};'
+    '$same = tbt_public_today_html($now, ["status" => "ok", "items" => ['
+    '  $mk("a", "Kinder Grappling (4-13)", "Hasnerstrasse 76", 18),'
+    '  $mk("b", "Erwachsene Grappling", "Hasnerstrasse 76", 19)]]);'
+    '$diff = tbt_public_today_html($now, ["status" => "ok", "items" => ['
+    '  $mk("a", "Kinder Grappling (4-13)", "Hasnerstrasse 76", 18),'
+    '  $mk("b", "Erwachsene Grappling", "Matte 2", 19)]]);'
+    'echo (substr_count($same, "pub-today__place") === 1 && substr_count($same, "Hasnerstrasse 76") === 1'
+    '      && substr_count($same, "pub-nowrap") === 1) ? "same-ok " : "same-FAIL ";'
+    'echo (substr_count($diff, "pub-today__place") === 0 && substr_count($diff, "Hasnerstrasse 76") === 1'
+    '      && substr_count($diff, "Matte 2") === 1) ? "diff-ok" : "diff-FAIL";'
+)
+p2 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", place_probe],
+                    capture_output=True, text=True, timeout=60)
+check("Schedule rows share one location when identical and keep per-row places otherwise",
+      p2.returncode == 0 and p2.stdout.strip() == "same-ok diff-ok", p2.stdout.strip() or p2.stderr.strip()[:80])
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY
