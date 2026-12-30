@@ -3426,9 +3426,14 @@ function handle_api(string $method, string $pathname): never
         }
         $tid = (string) $tournament['id'];
         $body = read_json_body();
+        // Public endpoint: only scalar JSON values count as text; arrays/objects are treated as missing.
+        $txt = static function (array $src, string $key, string $default = ''): string {
+            $v = $src[$key] ?? $default;
+            return is_scalar($v) ? (string) $v : $default;
+        };
 
-        $fullName = tbt_clean_short_text((string) ($body['full_name'] ?? ''), 80);
-        $contact = tbt_clean_short_text((string) ($body['contact'] ?? ''), 120);
+        $fullName = tbt_clean_short_text($txt($body, 'full_name'), 80);
+        $contact = tbt_clean_short_text($txt($body, 'contact'), 120);
         if ($fullName === null || strlen($fullName) < 2) {
             send_json(400, ['error' => 'Bitte vollständigen Namen eingeben.']);
         }
@@ -3453,13 +3458,15 @@ function handle_api(string $method, string $pathname): never
             send_json(400, ['error' => 'Bitte mindestens eine Disziplin wählen.']);
         }
 
-        $exp = in_array((string) ($body['experience_level'] ?? 'beginner'), ['beginner', 'advanced'], true)
-            ? (string) $body['experience_level']
+        // Read the optional experience level once with its documented default, then validate.
+        $expRaw = $body['experience_level'] ?? 'beginner';
+        $exp = (is_scalar($expRaw) && in_array((string) $expRaw, ['beginner', 'advanced'], true))
+            ? (string) $expRaw
             : 'beginner';
-        $ageGroup = tbt_clean_short_text(isset($body['age_group']) ? (string) $body['age_group'] : null, 30);
-        $weightCat = tbt_clean_short_text(isset($body['weight_category']) ? (string) $body['weight_category'] : null, 30);
-        $club = tbt_clean_short_text(isset($body['club']) ? (string) $body['club'] : null, 80);
-        $notes = tbt_clean_short_text(isset($body['notes']) ? (string) $body['notes'] : null, 300);
+        $ageGroup = tbt_clean_short_text($txt($body, 'age_group') ?: null, 30);
+        $weightCat = tbt_clean_short_text($txt($body, 'weight_category') ?: null, 30);
+        $club = tbt_clean_short_text($txt($body, 'club') ?: null, 80);
+        $notes = tbt_clean_short_text($txt($body, 'notes') ?: null, 300);
         $hasHeadgear = !empty($body['has_headgear']);
         $hasShinguards = !empty($body['has_shinguards']);
 

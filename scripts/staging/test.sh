@@ -93,6 +93,46 @@ sess_list = d_ow.get("sessions", []) if isinstance(d_ow, dict) else []
 s_hit = [s for s in sess_list if s.get("id") == "cccccccc-0000-4000-8000-000000000001"]
 check("Session 2026-12-29 17:00 UTC roundtrips through real Postgres + PHP", len(s_hit) == 1 and "2026-12-29T17:00" in str(s_hit[0].get("starts_at", "")), str(s_hit[0].get("starts_at")) if s_hit else "missing")
 
+# 6. Public tournament self-registration: optional experience_level must use its default, never warn
+svc = env["SERVICE_ROLE_KEY"]
+sr_h = {"apikey": svc, "Authorization": f"Bearer {svc}", "Content-Type": "application/json", "Prefer": "return=representation"}
+sr_tid = "cccc0007-0000-4000-8000-0000000000b1"
+sr_slug = "staging-selfreg-test"
+http_req(f"{gw}/rest/v1/tournaments?id=eq.{sr_tid}", "DELETE", {"apikey": svc, "Authorization": f"Bearer {svc}"}, None)
+http_req(f"{gw}/rest/v1/tournaments", "POST", sr_h, {"id": sr_tid, "gym_id": "aaaaaaaa-0000-4000-8000-000000000001", "name": "Selfreg Test", "slug": sr_slug, "date": "2027-08-08", "status": "live", "is_public": True})
+
+def sr_rows():
+    c, d = http_req(f"{gw}/rest/v1/tournament_registrations?tournament_id=eq.{sr_tid}&select=id,guest_name,experience_level,status", headers={"apikey": svc, "Authorization": f"Bearer {svc}"})
+    return d if isinstance(d, list) else []
+
+http_req(f"{gw}/rest/v1/tournament_registrations?tournament_id=eq.{sr_tid}", "DELETE", {"apikey": svc, "Authorization": f"Bearer {svc}"}, None)
+c_a, d_a = http_req(f"{php}/api/tournaments/{sr_slug}/apply", "POST", {"Content-Type": "application/json"}, {"full_name": "Selfreg Ohne Exp", "contact": "+43 660 900001", "discipline": "grappling"})
+rows_a = sr_rows()
+check("Self-registration without experience_level returns 201 JSON and stores default 'beginner'",
+      c_a == 201 and isinstance(d_a, dict) and d_a.get("status") == "pending" and len(rows_a) == 1
+      and rows_a[0].get("experience_level") == "beginner" and rows_a[0].get("status") == "pending",
+      f"HTTP {c_a}, rows={len(rows_a)}, exp={rows_a[0].get('experience_level') if rows_a else 'n/a'}")
+
+c_b, d_b = http_req(f"{php}/api/tournaments/{sr_slug}/apply", "POST", {"Content-Type": "application/json"}, {"full_name": "Selfreg Advanced", "contact": "+43 660 900002", "discipline": "grappling", "experience_level": "advanced"})
+rows_b = sr_rows()
+adv = [r for r in rows_b if r.get("guest_name") == "Selfreg Advanced"]
+check("Self-registration keeps an explicit experience_level='advanced'",
+      c_b == 201 and isinstance(d_b, dict) and len(rows_b) == 2 and len(adv) == 1 and adv[0].get("experience_level") == "advanced",
+      f"HTTP {c_b}, rows={len(rows_b)}, exp={adv[0].get('experience_level') if adv else 'n/a'}")
+
+c_c, d_c = http_req(f"{php}/api/tournaments/{sr_slug}/apply", "POST", {"Content-Type": "application/json"}, {"contact": "+43 660 900003", "discipline": "grappling"})
+rows_c = sr_rows()
+check("Self-registration without the required name is rejected and stores nothing",
+      c_c == 400 and isinstance(d_c, dict) and len(rows_c) == 2, f"HTTP {c_c}, rows={len(rows_c)}")
+
+c_d, d_d = http_req(f"{php}/api/tournaments/{sr_slug}/apply", "POST", {"Content-Type": "application/json"}, {"full_name": "Selfreg Advanced", "contact": "+43 660 900002", "discipline": "grappling", "experience_level": "advanced"})
+rows_d = sr_rows()
+check("Self-registration duplicate returns 409 and does not add a second row",
+      c_d == 409 and isinstance(d_d, dict) and len(rows_d) == 2, f"HTTP {c_d}, rows={len(rows_d)}")
+
+http_req(f"{gw}/rest/v1/tournament_registrations?tournament_id=eq.{sr_tid}", "DELETE", {"apikey": svc, "Authorization": f"Bearer {svc}"}, None)
+http_req(f"{gw}/rest/v1/tournaments?id=eq.{sr_tid}", "DELETE", {"apikey": svc, "Authorization": f"Bearer {svc}"}, None)
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY
