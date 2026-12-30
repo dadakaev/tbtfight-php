@@ -36,8 +36,13 @@ CREATE TABLE IF NOT EXISTS public.gym_settings (
   id text PRIMARY KEY DEFAULT 'default',
   gym_id uuid REFERENCES public.gyms(id),
   data jsonb NOT NULL DEFAULT '{}'::jsonb,
+  -- production carries the editable programme cards in this column (verified 200 vs 42703);
+  -- staging lacked it, so the editor could not be exercised here
+  programs jsonb,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.gym_settings ADD COLUMN IF NOT EXISTS programs jsonb;
 
 CREATE TABLE IF NOT EXISTS public.class_types (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
