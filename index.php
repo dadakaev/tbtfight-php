@@ -200,11 +200,8 @@ function serve_html(string $filename): never
         $dockScript = $filename === 'admin.html'
             ? ('<script>window.__TBT_ADMIN_DOCK__=' . json_encode($activeTheme['adminDock'] ?? ['members', 'checkin', 'payments', 'turnier'], JSON_UNESCAPED_SLASHES) . ';</script>')
             : '';
-        $mobInitScript = <<<HTML
-<script>(function(){try{var p=new URLSearchParams(window.location.search);var q=p.get('design');if(q==='oldschool'||q==='old-school'){localStorage.setItem('tbt_mobile_style','old-school');}else if(q==='modern'){localStorage.setItem('tbt_mobile_style','modern');}else if(q==='reset'){localStorage.removeItem('tbt_mobile_style');}var ov=localStorage.getItem('tbt_mobile_style');var cls=(ov==='old-school'||ov==='modern')?(ov==='old-school'?'tbt-mobile-oldschool':'tbt-mobile-modern'):'{$mobClass}';document.documentElement.dataset.tbtMobStyle=cls;}catch(e){}})();</script>
-HTML;
         if (str_contains($html, '</head>')) {
-            $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . ($dockScript !== '' ? ($dockScript . "\n") : '') . $mobInitScript . "\n</head>";
+            $inject = ($themeTag !== '' ? ($themeTag . "\n") : '') . ($dockScript !== '' ? ($dockScript . "\n") : '') . "</head>";
             $html = str_replace('</head>', $inject, $html);
         }
         if (preg_match('/<body\b[^>]*class="([^"]*)"/i', $html) === 1) {
@@ -212,8 +209,6 @@ HTML;
         } else {
             $html = preg_replace('/<body\b/i', '<body class="' . $mobClass . '"', $html, 1) ?? $html;
         }
-        $mobBodyScript = '<script>(function(){var c=document.documentElement.dataset.tbtMobStyle;if(c&&document.body){document.body.classList.remove(\'tbt-mobile-modern\',\'tbt-mobile-oldschool\');document.body.classList.add(c);}})();</script>';
-        $html = preg_replace('/(<body\b[^>]*>)/i', '$1' . $mobBodyScript, $html, 1) ?? $html;
     } catch (\Throwable) {
         // Keep serving page even if theme lookup fails
     }

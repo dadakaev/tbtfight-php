@@ -1,6 +1,5 @@
 /* ============================================================================
-   MOBILE MODERN DESIGN (scoped to <=768px + body.tbt-mobile-modern only;
-   Desktop and body.tbt-mobile-oldschool keep the previous Old School design)
+   MOBILE MODERN DESIGN (scoped to <=768px + body.tbt-mobile-modern only)
    ============================================================================ */
 @media (max-width: 768px) {
   body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) {
@@ -830,21 +829,5 @@
     border-radius: 14px !important;
     border: 1px solid rgba(255, 255, 255, 0.16) !important;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
-  }
-
-  /* Show subtle design switcher button inside footer only on mobile */
-  body.tbt-mobile-modern:not(.tourn-page):not(.admin-page) .mob-style-switch-btn,
-  body.tbt-mobile-oldschool:not(.tourn-page):not(.admin-page) .mob-style-switch-btn {
-    display: inline-flex;
-    align-items: center;
-    padding: 5px 11px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    background: rgba(255, 255, 255, 0.06);
-    color: inherit;
-    font-size: 0.74rem;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 6px;
   }
 }

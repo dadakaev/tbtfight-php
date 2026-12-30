@@ -119,13 +119,6 @@ function tbt_resolve_theme(mixed $raw): array
     return $theme;
 }
 
-function tbt_mobile_style_class(array $theme): string
-{
-    return (($theme['mobileStyle'] ?? 'modern') === 'old-school')
-        ? 'tbt-mobile-oldschool'
-        : 'tbt-mobile-modern';
-}
-
 function tbt_theme_cache_path(): string
 {
     return sys_get_temp_dir() . '/tbt_theme_cache_v1.json';

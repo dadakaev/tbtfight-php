@@ -113,5 +113,20 @@ $themeTag = tbt_build_theme_style_tag(tbt_resolve_theme(null));
 check('theme style tag always emitted with Noir Dunkel colours',
     str_contains($themeTag, '--bg: #09090B') && str_contains($themeTag, '#F4F4F5'));
 
+// 10. Kein versteckter Design-Umschalter (?design=…) mehr
+check('index.php kennt keinen design-URL-Schalter mehr',
+    !str_contains($idxSrc, 'tbt_mobile_style') && !str_contains($idxSrc, 'tbtMobStyle'));
+$themeSrc = file_get_contents(__DIR__ . '/../lib/theme.php') ?: '';
+check('theme.php hat keinen old-school-Zweig mehr',
+    !str_contains($themeSrc, 'tbt_mobile_style_class') && !str_contains($themeSrc, 'tbt-mobile-oldschool'));
+$cssMobile = file_get_contents(__DIR__ . '/../assets/mobile-modern.css') ?: '';
+$cssStyles = file_get_contents(__DIR__ . '/../assets/styles.css') ?: '';
+check('CSS enthält keine old-school-/Switcher-Reste',
+    !str_contains($cssMobile, 'tbt-mobile-oldschool')
+    && !str_contains($cssMobile, 'mob-style-switch-btn')
+    && !str_contains($cssStyles, 'mob-style-switch-btn'));
+check('mobile-modern.css bleibt strukturell intakt',
+    substr_count($cssMobile, '{') === substr_count($cssMobile, '}'));
+
 echo "\nSUMMARY: {$pass} passed, {$fail} failed\n";
 exit($fail > 0 ? 1 : 0);

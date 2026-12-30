@@ -2079,9 +2079,6 @@ body.tourn-page {
 .journal-side-more {
   display: none;
 }
-.mob-style-switch-btn {
-  display: none;
-}
 
 /* ── Kabinett Dock Menu (/admin & /dashboard) ─────────────────────────────── */
 body.admin-page {
