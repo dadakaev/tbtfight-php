@@ -4276,6 +4276,7 @@ function handle_api(string $method, string $pathname): never
         $pubCats = array_map(static fn(array $c): array => [
             'slug' => (string) $c['slug'],
             'name' => (string) $c['name'],
+            'nameRu' => (string) ($c['name_ru'] ?? ''),
         ], $catalog['categories']);
         send_json(200, [
             'ok' => true,
@@ -4658,6 +4659,21 @@ function handle_api(string $method, string $pathname): never
         if (!in_array($status, ['published', 'draft', 'archived'], true)) {
             $status = 'draft';
         }
+        // Optional Russian counterparts of the editorial texts (German stays the source).
+        $ruFields = [
+            'name_ru' => [160, 'Russischer Name'],
+            'subtitle_ru' => [200, 'Russischer Untertitel'],
+            'description_ru' => [2000, 'Russische Beschreibung'],
+            'badge_ru' => [40, 'Russisches Badge'],
+        ];
+        $ruValues = [];
+        foreach ($ruFields as $field => [$maxLen, $label]) {
+            $clean = tbt_shop_clean_text($body[$field] ?? '', $maxLen);
+            if ($clean === null) {
+                send_json(400, ['error' => $label . ' ist zu lang (max. ' . $maxLen . ' Zeichen).']);
+            }
+            $ruValues[$field] = $clean;
+        }
         $images = is_array($body['images'] ?? null) ? array_values(array_filter(array_map('trim', $body['images']))) : [];
         $imageUrl = trim((string) ($body['image_url'] ?? ''));
         if ($imageUrl !== '' && !in_array($imageUrl, $images, true)) {
@@ -4692,6 +4708,10 @@ function handle_api(string $method, string $pathname): never
             'usd_to_eur' => $usdToEur,
             'rounding_rule' => $rounding,
             'calculated_price_cents' => $calcCents,
+            'name_ru' => $ruValues['name_ru'],
+            'subtitle_ru' => $ruValues['subtitle_ru'],
+            'description_ru' => $ruValues['description_ru'],
+            'badge_ru' => $ruValues['badge_ru'],
         ], ['Prefer' => 'return=representation']);
 
         if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
@@ -4729,9 +4749,25 @@ function handle_api(string $method, string $pathname): never
 
     if (preg_match('#^/api/admin/shop/products/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
         require_permission('shop.manage');
+        $gymId = tbt_resolve_gym_id();
         $pid = $m[1];
         $body = read_json_body();
         $patch = ['updated_at' => gmdate('c')];
+        $ruFieldLimits = ['name_ru' => [160, 'Russischer Name'], 'subtitle_ru' => [200, 'Russischer Untertitel'], 'description_ru' => [2000, 'Russische Beschreibung'], 'badge_ru' => [40, 'Russisches Badge']];
+        foreach ($ruFieldLimits as $ruField => [$ruMax, $ruLabel]) {
+            if (!array_key_exists($ruField, $body)) {
+                continue; // absent keeps the stored translation
+            }
+            if ($body[$ruField] !== null && !is_string($body[$ruField])) {
+                send_json(400, ['error' => $ruLabel . ' ist ungültig.']);
+            }
+            // an explicit empty string clears the translation on purpose
+            $clean = tbt_shop_clean_text($body[$ruField] ?? '', $ruMax);
+            if ($clean === null) {
+                send_json(400, ['error' => $ruLabel . ' ist zu lang (max. ' . $ruMax . ' Zeichen).']);
+            }
+            $patch[$ruField] = $clean;
+        }
         $stringFields = ['category_slug', 'slug', 'code', 'name', 'subtitle', 'description', 'image_url', 'badge', 'badge_type', 'supplier_name', 'source_url', 'external_id'];
         foreach ($stringFields as $f) {
             if (array_key_exists($f, $body)) {
@@ -4782,7 +4818,7 @@ function handle_api(string $method, string $pathname): never
             );
         }
 
-        $res = SupabaseClient::request('PATCH', '/rest/v1/shop_products?id=eq.' . rawurlencode($pid), $patch, ['Prefer' => 'return=representation']);
+        $res = SupabaseClient::request('PATCH', '/rest/v1/shop_products?id=eq.' . rawurlencode($pid) . '&gym_id=eq.' . rawurlencode($gymId), $patch, ['Prefer' => 'return=representation']);
         if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
             send_json(500, ['error' => 'Produkt konnte nicht aktualisiert werden.']);
         }
@@ -4791,7 +4827,8 @@ function handle_api(string $method, string $pathname): never
 
     if (preg_match('#^/api/admin/shop/products/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'DELETE') {
         require_owner();
-        $res = SupabaseClient::request('DELETE', '/rest/v1/shop_products?id=eq.' . rawurlencode($m[1]));
+        $gymId = tbt_resolve_gym_id();
+        $res = SupabaseClient::request('DELETE', '/rest/v1/shop_products?id=eq.' . rawurlencode($m[1]) . '&gym_id=eq.' . rawurlencode($gymId));
         if (!$res['ok']) {
             send_json(500, ['error' => 'Produkt konnte nicht gelöscht werden.']);
         }
@@ -4877,10 +4914,15 @@ function handle_api(string $method, string $pathname): never
             send_json(400, ['error' => 'Kategoriename erforderlich.']);
         }
         $slug = tbt_shop_slugify((string) ($body['slug'] ?? $name));
+        $nameRu = tbt_shop_clean_text($body['name_ru'] ?? '', 120);
+        if ($nameRu === null) {
+            send_json(400, ['error' => 'Russischer Kategoriename ist zu lang (max. 120 Zeichen).']);
+        }
         $res = SupabaseClient::request('POST', '/rest/v1/shop_categories', [
             'gym_id' => $gymId,
             'slug' => $slug,
             'name' => $name,
+            'name_ru' => $nameRu,
             'sort_order' => (int) ($body['sort_order'] ?? 10),
             'is_active' => true,
         ], ['Prefer' => 'return=representation']);
@@ -4888,6 +4930,39 @@ function handle_api(string $method, string $pathname): never
             send_json(500, ['error' => 'Kategorie konnte nicht erstellt werden.']);
         }
         send_json(201, ['ok' => true, 'category' => $res['data'][0]]);
+    }
+
+    if (preg_match('#^/api/admin/shop/categories/([0-9a-fA-F-]+)$#', $pathname, $m) === 1 && $method === 'PATCH') {
+        require_permission('shop.manage');
+        $gymId = tbt_resolve_gym_id();
+        $body = read_json_body();
+        $patch = [];
+        if (array_key_exists('name', $body)) {
+            $name = trim((string) $body['name']);
+            if ($name === '') {
+                send_json(400, ['error' => 'Kategoriename erforderlich.']);
+            }
+            $cleanName = tbt_shop_clean_text($name, 120);
+            if ($cleanName === null) {
+                send_json(400, ['error' => 'Kategoriename ist zu lang (max. 120 Zeichen).']);
+            }
+            $patch['name'] = $cleanName;
+        }
+        if (array_key_exists('name_ru', $body)) {
+            $cleanRu = tbt_shop_clean_text($body['name_ru'] ?? '', 120);
+            if ($cleanRu === null) {
+                send_json(400, ['error' => 'Russischer Kategoriename ist zu lang (max. 120 Zeichen).']);
+            }
+            $patch['name_ru'] = $cleanRu;
+        }
+        if (empty($patch)) {
+            send_json(400, ['error' => 'Keine Änderungen übermittelt.']);
+        }
+        $res = SupabaseClient::request('PATCH', '/rest/v1/shop_categories?id=eq.' . rawurlencode($m[1]) . '&gym_id=eq.' . rawurlencode($gymId), $patch, ['Prefer' => 'return=representation']);
+        if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
+            send_json(500, ['error' => 'Kategorie konnte nicht aktualisiert werden.']);
+        }
+        send_json(200, ['ok' => true, 'category' => $res['data'][0]]);
     }
 
     if ($pathname === '/api/admin/shop/coupons' && $method === 'POST') {

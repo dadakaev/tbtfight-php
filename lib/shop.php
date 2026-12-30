@@ -108,19 +108,36 @@ function tbt_shop_public_product(array $p, array $variants): array
         'slug' => (string) ($p['slug'] ?? ''),
         'code' => (string) ($p['code'] ?? ''),
         'name' => (string) ($p['name'] ?? ''),
+        'nameRu' => (string) ($p['name_ru'] ?? ''),
         'subtitle' => (string) ($p['subtitle'] ?? ''),
+        'subtitleRu' => (string) ($p['subtitle_ru'] ?? ''),
         'desc' => (string) ($p['description'] ?? ''),
+        'descRu' => (string) ($p['description_ru'] ?? ''),
         'price' => (int) ($p['price_cents'] ?? 0),
         'currency' => (string) ($p['currency'] ?? 'EUR'),
         'image' => $mainImg,
         'images' => $images,
         'badge' => (string) ($p['badge'] ?? ''),
+        'badgeRu' => (string) ($p['badge_ru'] ?? ''),
         'badgeType' => (string) ($p['badge_type'] ?? ''),
         'totalAvailable' => $totalAvailable,
         'inStock' => count(array_filter($pubVariants, static fn(array $v): bool => $v['inStock'])) > 0,
         'variants' => $pubVariants,
         'sizes' => array_map(static fn(array $v): string => $v['size'], $pubVariants),
     ];
+}
+
+/**
+ * Trim an editorial text and enforce a length limit. Returns null when the
+ * value is too long, so callers can reject it instead of truncating silently.
+ */
+function tbt_shop_clean_text($value, int $maxLength): ?string
+{
+    $text = trim((string) ($value ?? ''));
+    if (mb_strlen($text) > $maxLength) {
+        return null;
+    }
+    return $text;
 }
 
 /**

@@ -20,6 +20,26 @@ let SHIPPING_OPTIONS = [
   { id: 'shipping_express', label: 'Express-Versand (AT)', shortKey: 'shop.fulfillmentExp', priceCents: 1000 },
 ];
 
+
+// Russian display texts fall back to the German original when nothing (or only
+// whitespace) is maintained. Canonical order data keeps the German name.
+function shopLang() {
+  const lang = (document.documentElement.lang || 'de').slice(0, 2).toLowerCase();
+  return lang === 'ru' ? 'ru' : 'de';
+}
+
+function localized(obj, key, ruKey) {
+  if (shopLang() === 'ru' && obj) {
+    const v = obj[ruKey];
+    if (typeof v === 'string' && v.trim() !== '') return v;
+  }
+  return (obj && obj[key]) || '';
+}
+
+function prodName(p) {
+  return localized(p, 'name', 'nameRu');
+}
+
 let activeFilter = 'all';
 let cart = [];
 let appliedCoupon = null; // { code, discountCents }
@@ -105,7 +125,7 @@ function renderFilterBar() {
   const btns = [{ slug: 'all', name: tr('shop.all') || 'Alle' }, ...CATEGORIES];
   bar.innerHTML = btns
     .map(
-      (c) => `<button class="filter-btn${activeFilter === c.slug ? ' active' : ''}" type="button" data-filter="${esc(c.slug)}">${esc(c.name)}</button>`
+      (c) => `<button class="filter-btn${activeFilter === c.slug ? ' active' : ''}" type="button" data-filter="${esc(c.slug)}">${esc(localized(c, 'name', 'nameRu'))}</button>`
     )
     .join('');
 }
@@ -143,8 +163,9 @@ function renderProducts() {
         : null;
       const firstInStock = rememberedVar || variants.find((v) => v.inStock) || variants[0] || null;
       const initialPrice = firstInStock ? firstInStock.priceCents : p.price;
-      const badgeHtml = p.badge
-        ? `<span class="shop-badge${p.badgeType === 'gold' ? ' is-gold' : ' is-red'}">${esc(p.badge)}</span>`
+      const badgeText = localized(p, 'badge', 'badgeRu');
+      const badgeHtml = badgeText
+        ? `<span class="shop-badge${p.badgeType === 'gold' ? ' is-gold' : ' is-red'}">${esc(badgeText)}</span>`
         : '';
       const soldOutAll = !p.inStock;
       const imgUrl = p.image || (p.images && p.images[0]) || 'assets/images/product-rashguard.jpg';
@@ -152,20 +173,20 @@ function renderProducts() {
       const chosenLabel = variantPickHtml(firstInStock);
       return `
     <article class="product-card${soldOutAll ? ' is-sold-out' : ''}" data-product-card="${esc(p.id)}">
-      <div class="product-visual" data-quickview="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(tr('shop.detailsAria', { name: p.name }))}">
+      <div class="product-visual" data-quickview="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(tr('shop.detailsAria', { name: prodName(p) }))}">
         ${badgeHtml}
         ${soldOutAll ? `<span class="shop-badge shop-badge-out">${esc(tr('shop.stockOut') || 'Ausverkauft')}</span>` : ''}
-        <img class="product-img" src="${esc(imgUrl)}" alt="${esc(p.name)}" width="400" height="400" loading="lazy" decoding="async" />
+        <img class="product-img" src="${esc(imgUrl)}" alt="${esc(prodName(p))}" width="400" height="400" loading="lazy" decoding="async" />
         <span class="product-img-fallback" hidden>${esc(tr('shop.imageError') || 'Bild nicht verfügbar')}</span>
       </div>
-      <h3>${esc(p.name)}</h3>
-      <p class="product-sub">${esc(p.subtitle || '')}</p>
-      <p class="product-desc">${esc(p.desc)}</p>
+      <h3>${esc(prodName(p))}</h3>
+      <p class="product-sub">${esc(localized(p, 'subtitle', 'subtitleRu'))}</p>
+      <p class="product-desc">${esc(localized(p, 'desc', 'descRu'))}</p>
       <div class="product-price" data-price-for="${esc(p.id)}">${fmt(initialPrice)}</div>
       <div class="product-controls">
         ${
           variants.length
-            ? `<button class="var-pick" type="button" data-var-open="${esc(p.id)}" aria-haspopup="dialog" aria-label="${esc(tr('shop.sizeAria', { name: p.name }))}">
+            ? `<button class="var-pick" type="button" data-var-open="${esc(p.id)}" aria-haspopup="dialog" aria-label="${esc(tr('shop.sizeAria', { name: prodName(p) }))}">
           <span class="var-pick__label" data-var-label="${esc(p.id)}">${chosenLabel}</span>
           <span class="var-pick__chev" aria-hidden="true">▾</span>
         </button>`
@@ -281,7 +302,7 @@ function openVariantDialog(productId, trigger) {
   if (!variants.length) return;
   const modal = ensureVariantDialog();
   const current = selectedVariants.get(p.id) || (variants.find((v) => v.inStock) || variants[0]).id;
-  modal.querySelector('#var-modal-title').textContent = `${p.name} – ${tr('shop.chooseSize')}`;
+  modal.querySelector('#var-modal-title').textContent = `${prodName(p)} – ${tr('shop.chooseSize')}`;
   modal.querySelector('[data-var-list]').innerHTML = variants
     .map((v) => {
       const selected = v.id === current;
@@ -334,12 +355,12 @@ function openQuickView(id) {
 
   body.innerHTML = `
     <div class="shop-qv-head">
-      <h3 id="shop-qv-title">${esc(p.name)}</h3>
+      <h3 id="shop-qv-title">${esc(prodName(p))}</h3>
       <button type="button" class="icon-close" data-qv-close aria-label="Schließen">×</button>
     </div>
     <div class="shop-qv-grid">
       <div>
-        <img id="shop-qv-main-img" class="shop-qv-img" src="${esc(imgs[0] || '')}" alt="${esc(p.name)}" />
+        <img id="shop-qv-main-img" class="shop-qv-img" src="${esc(imgs[0] || '')}" alt="${esc(prodName(p))}" />
         ${
           imgs.length > 1
             ? `<div class="shop-qv-thumbs">${imgs
@@ -352,8 +373,8 @@ function openQuickView(id) {
         }
       </div>
       <div class="shop-qv-info">
-        ${p.subtitle ? `<p class="shop-subtitle">${esc(p.subtitle)}</p>` : ''}
-        <p class="product-desc">${esc(p.desc)}</p>
+        ${localized(p, 'subtitle', 'subtitleRu') ? `<p class="shop-subtitle">${esc(localized(p, 'subtitle', 'subtitleRu'))}</p>` : ''}
+        <p class="product-desc">${esc(localized(p, 'desc', 'descRu'))}</p>
         <div class="product-price" id="shop-qv-price">${fmt(firstInStock ? firstInStock.priceCents : p.price)}</div>
         <div class="shop-qv-sizes">
           <div class="small muted" style="margin-bottom:6px;">Größe &amp; Lagerbestand:</div>
@@ -512,7 +533,7 @@ function addToCart(id, explicitVariantId, trigger) {
 
   if (existing) {
     if (existing.qty >= maxQty) {
-      showToast(`Maximal ${maxQty} Stk. für ${p.name} (${v.size}) auf Lager.`);
+      showToast(`Maximal ${maxQty} Stk. für ${prodName(p)} (${v.size}) auf Lager.`);
       return;
     }
     existing.qty += 1;
@@ -521,7 +542,7 @@ function addToCart(id, explicitVariantId, trigger) {
   }
   lastOrder = null;
   saveCart();
-  showToast(tr('shop.added', { name: p.name, size: v.size }) || `${p.name} (${v.size}) hinzugefügt`);
+  showToast(tr('shop.added', { name: prodName(p), size: v.size }) || `${prodName(p)} (${v.size}) hinzugefügt`);
   openCart(trigger || select || document.querySelector('[data-cart-open]'));
 }
 
@@ -883,7 +904,7 @@ function renderCartContent() {
         <img class="cart-row__img" src="${esc(rowImg)}" alt="" width="64" height="64" loading="lazy" />
         <div class="cart-row__body">
           <div class="cart-row__top">
-            <strong class="cart-row__name">${esc(p.name)}</strong>
+            <strong class="cart-row__name">${esc(prodName(p))}</strong>
             <span class="cart-row__sum">${fmt(lineCents)}</span>
           </div>
           <div class="small muted cart-row__size">${esc(tr('shop.sizeLabel') || 'Größe')} ${esc(row.size)} · ${fmt(unitPrice)}</div>

@@ -192,6 +192,7 @@ CREATE TABLE IF NOT EXISTS public.shop_categories (
   slug text UNIQUE NOT NULL,
   sort_order int NOT NULL DEFAULT 10,
   is_active boolean NOT NULL DEFAULT true,
+  name_ru text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -202,8 +203,12 @@ CREATE TABLE IF NOT EXISTS public.shop_products (
   slug text UNIQUE NOT NULL,
   code text NOT NULL DEFAULT '',
   name text NOT NULL,
+  name_ru text NOT NULL DEFAULT '',
   subtitle text NOT NULL DEFAULT '',
+  subtitle_ru text NOT NULL DEFAULT '',
   description text NOT NULL DEFAULT '',
+  description_ru text NOT NULL DEFAULT '',
+  badge_ru text NOT NULL DEFAULT '',
   price_cents int NOT NULL DEFAULT 0,
   currency text NOT NULL DEFAULT 'EUR',
   image_url text NOT NULL DEFAULT '',
@@ -275,6 +280,14 @@ ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS rounding_rule text NOT
 ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS calculated_price_cents int;
 ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+-- Russian translations of the editorial shop texts (additive, safe to re-run).
+-- German stays the source text; an empty value means "fall back to German".
+ALTER TABLE public.shop_categories ADD COLUMN IF NOT EXISTS name_ru text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS name_ru text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS subtitle_ru text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS description_ru text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS badge_ru text NOT NULL DEFAULT '';
 
 ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS size_label text NOT NULL DEFAULT '';
 ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS sku text NOT NULL DEFAULT '';

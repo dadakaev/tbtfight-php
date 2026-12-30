@@ -28,12 +28,12 @@ SEED = f"""
 DELETE FROM shop_variants WHERE id IN ('{VARIANT_A}','{VARIANT_B}','{VARIANT_C}');
 DELETE FROM shop_products WHERE id IN ('{PRODUCT_A}','{PRODUCT_B}');
 DELETE FROM shop_categories WHERE slug = 'cart-test';
-INSERT INTO shop_categories (id, gym_id, name, slug, sort_order, is_active) VALUES
-  ('d1000000-0000-4000-8000-000000000001', '{GYM_ID}', 'Cart Test', 'cart-test', 90, true);
-INSERT INTO shop_products (id, gym_id, category_slug, slug, code, name, subtitle, description, price_cents, status, sort_order)
+INSERT INTO shop_categories (id, gym_id, name, name_ru, slug, sort_order, is_active) VALUES
+  ('d1000000-0000-4000-8000-000000000001', '{GYM_ID}', 'Cart Test', 'Тестовые товары', 'cart-test', 90, true);
+INSERT INTO shop_products (id, gym_id, category_slug, slug, code, name, name_ru, subtitle, subtitle_ru, description, description_ru, badge, badge_ru, price_cents, status, sort_order)
 VALUES
-  ('{PRODUCT_A}', '{GYM_ID}', 'cart-test', 'cart-test-a', 'CT-A', 'Cart Test A', 'Kurz', 'Synthetisch.', 4900, 'published', 90),
-  ('{PRODUCT_B}', '{GYM_ID}', 'cart-test', 'cart-test-b', 'CT-B', 'Cart Test B', 'Kurz', 'Synthetisch.', 4500, 'published', 91);
+  ('{PRODUCT_A}', '{GYM_ID}', 'cart-test', 'cart-test-a', 'CT-A', 'Cart Test A', 'Тест A', 'Kurz', '', 'Synthetisch.', 'Синтетически.', 'Neu', 'Новинка', 4900, 'published', 90),
+  ('{PRODUCT_B}', '{GYM_ID}', 'cart-test', 'cart-test-b', 'CT-B', 'Cart Test B', '', 'Kurz', '', 'Synthetisch.', '', '', '', 4500, 'published', 91);
 INSERT INTO shop_variants (id, product_id, size_label, sku, stock_qty, is_active, sort_order, manage_inventory) VALUES
   ('{VARIANT_A}', '{PRODUCT_A}', 'XS', 'CT-A-XS', 9, true, 1, true),
   ('{VARIANT_B}', '{PRODUCT_A}', 'XXL Extra Long Sondergröße', 'CT-A-XXL', 4, true, 2, true),
@@ -228,6 +228,26 @@ def tab(shift=False):
     cdp("Input.dispatchKeyEvent", type="keyUp", **kwargs)
     time.sleep(0.12)
 
+CARD_TEXTS = """(() => {
+  const out = {};
+  document.querySelectorAll('article.product-card').forEach((c) => {
+    out[c.getAttribute('data-product-card')] = {
+      title: (c.querySelector('h3') || {}).textContent ? c.querySelector('h3').textContent.trim() : '',
+      sub: (c.querySelector('.product-sub') || {}).textContent ? c.querySelector('.product-sub').textContent.trim() : '',
+      desc: (c.querySelector('.product-desc') || {}).textContent ? c.querySelector('.product-desc').textContent.trim() : '',
+      badge: (c.querySelector('.shop-badge') || {}).textContent ? c.querySelector('.shop-badge').textContent.trim() : '',
+    };
+  });
+  const f = Array.from(document.querySelectorAll('.filter-btn')).find(b => b.getAttribute('data-filter') === 'cart-test');
+  return {
+    lang: document.documentElement.lang,
+    cards: out,
+    filter: f ? f.textContent.trim() : null,
+    cartName: (document.querySelector('.cart-row__name') || {}).textContent || '',
+    wa: (document.querySelector('[data-whatsapp]') || {}).href || '',
+  };
+})()"""
+
 
 def switch_lang(lang):
     js("""(() => { const t = document.querySelector('[data-pub-menu-toggle]');
@@ -344,6 +364,31 @@ def main():
         js("""(() => { const t=document.querySelector('[data-pub-menu-toggle]');
                if (t && t.getAttribute('aria-expanded') === 'true') t.click(); })()""")
         time.sleep(0.3)
+
+        card_ru = js(CARD_TEXTS)
+        check("Russian catalogue texts replace the German ones in RU",
+              card_ru["cards"].get("cart-test-a", {}).get("title") == "\u0422\u0435\u0441\u0442 A"
+              and card_ru["cards"].get("cart-test-a", {}).get("desc") == "\u0421\u0438\u043d\u0442\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u0438."
+              and card_ru["cards"].get("cart-test-a", {}).get("badge") == "\u041d\u043e\u0432\u0438\u043d\u043a\u0430"
+              and card_ru["filter"] == "\u0422\u0435\u0441\u0442\u043e\u0432\u044b\u0435 \u0442\u043e\u0432\u0430\u0440\u044b",
+              json.dumps(card_ru, ensure_ascii=False))
+        check("missing RU values fall back to the German original",
+              card_ru["cards"].get("cart-test-b", {}).get("title") == "Cart Test B"
+              and card_ru["cards"].get("cart-test-a", {}).get("sub") == "Kurz",
+              json.dumps(card_ru["cards"], ensure_ascii=False))
+        check("the cart row follows the language, the order text stays German",
+              card_ru["cartName"].strip() == "\u0422\u0435\u0441\u0442 A" and "Cart%20Test%20A" in card_ru["wa"],
+              json.dumps({"cartName": card_ru["cartName"], "wa": card_ru["wa"][:120]}, ensure_ascii=False))
+        switch_lang("de")
+        time.sleep(0.5)
+        card_de = js(CARD_TEXTS)
+        check("German shows the original texts again",
+              card_de["cards"].get("cart-test-a", {}).get("title") == "Cart Test A"
+              and card_de["filter"] == "Cart Test"
+              and card_de["cartName"].strip() == "Cart Test A",
+              json.dumps({"title": card_de["cards"].get("cart-test-a", {}).get("title"), "filter": card_de["filter"]}, ensure_ascii=False))
+        switch_lang("ru")
+        time.sleep(0.5)
 
         # the whole checkout form must follow the language switch
         opened_cart = open_cart()
