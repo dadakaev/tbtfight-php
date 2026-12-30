@@ -220,7 +220,9 @@ function tbt_public_sessions_state(int $limit = 8, ?DateTimeImmutable $now = nul
         '/rest/v1/class_sessions?gym_id=eq.' . rawurlencode(tbt_resolve_gym_id()) .
         '&cancelled=eq.false&ends_at=gte.' . rawurlencode($from) .
         '&order=starts_at.asc&limit=' . max(1, $limit) .
-        '&select=id,name,starts_at,ends_at,location,mat,class_types(name)'
+        // No class_sessions.name: the live schema has no such column (PostgREST 400). The
+        // course name always comes from the joined class type.
+        '&select=id,starts_at,ends_at,location,mat,class_types(name)'
     );
     if (!($res['ok'] ?? false) || !is_array($res['data'] ?? null)) {
         // Failed request (source down, timeout, invalid payload) is not the same as "nothing scheduled".
@@ -239,9 +241,6 @@ function tbt_public_sessions_state(int $limit = 8, ?DateTimeImmutable $now = nul
             continue;
         }
         $title = trim((string) ($row['class_types']['name'] ?? ''));
-        if ($title === '') {
-            $title = trim((string) ($row['name'] ?? ''));
-        }
         if ($title === '') {
             $title = 'Training';
         }

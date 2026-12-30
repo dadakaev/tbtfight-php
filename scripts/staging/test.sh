@@ -294,6 +294,17 @@ check("Dictionary carries the Russian tournament hint text",
       "'home.tournamentLive': 'Идёт турнир:'" in i18n_js and "'home.tournamentUpcoming': 'Турнир'" in i18n_js,
       "home.tournamentLive / home.tournamentUpcoming")
 
+# 11. Schedule query must not reference the non-existent class_sessions.name column (live: 42703)
+col_probe = (
+    '$src = file_get_contents("/var/www/html/lib/public_pages.php");'
+    'echo str_contains($src, "select=id,starts_at,ends_at,location,mat,class_types(name)")'
+    '  && !str_contains($src, "select=id,name,starts_at") ? "columns-ok" : "columns-FAIL";'
+)
+p4 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", col_probe],
+                    capture_output=True, text=True, timeout=60)
+check("Public schedule query never selects class_sessions.name",
+      p4.returncode == 0 and p4.stdout.strip() == "columns-ok", p4.stdout.strip() or p4.stderr.strip()[:80])
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY
