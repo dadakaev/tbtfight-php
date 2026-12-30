@@ -3713,47 +3713,51 @@ function handle_api(string $method, string $pathname): never
         $ctx = require_permission('tournaments.manage');
         $tid = $m[1];
         $body = read_json_body();
-        $profileId = trim((string) ($body['profile_id'] ?? ''));
-        $guestName = tbt_clean_short_text(isset($body['guest_name']) ? (string) $body['guest_name'] : null, 80);
+        // Only scalar JSON values are accepted for text/id fields; arrays or objects count as absent.
+        $txt = static function (array $src, string $key, string $default = ''): string {
+            $v = $src[$key] ?? $default;
+            return is_scalar($v) ? (string) $v : $default;
+        };
+        $profileId = trim($txt($body, 'profile_id'));
+        $guestName = tbt_clean_short_text($txt($body, 'guest_name') !== '' ? $txt($body, 'guest_name') : null, 80);
         if ($profileId === '' && $guestName === null) {
             send_json(400, ['error' => 'Bitte Mitglied wählen oder Gast-Name eingeben.']);
         }
-        $discipline = in_array((string) ($body['discipline'] ?? 'grappling'), ['grappling', 'mma_sparring'], true)
-            ? (string) $body['discipline']
-            : 'grappling';
-        $expLevel = in_array((string) ($body['experience_level'] ?? 'beginner'), ['beginner', 'advanced'], true)
-            ? (string) $body['experience_level']
-            : 'beginner';
-        $source = in_array((string) ($body['source'] ?? 'admin'), ['app', 'instagram', 'tiktok', 'whatsapp', 'walk_in', 'admin'], true)
-            ? (string) $body['source']
-            : 'admin';
+        // Optional fields: read once with an explicit default, never index the raw body twice.
+        $disciplineIn = $txt($body, 'discipline', 'grappling');
+        $discipline = in_array($disciplineIn, ['grappling', 'mma_sparring'], true) ? $disciplineIn : 'grappling';
+        $expLevelIn = $txt($body, 'experience_level', 'beginner');
+        $expLevel = in_array($expLevelIn, ['beginner', 'advanced'], true) ? $expLevelIn : 'beginner';
+        $sourceIn = $txt($body, 'source', 'admin');
+        $source = in_array($sourceIn, ['app', 'instagram', 'tiktok', 'whatsapp', 'walk_in', 'admin'], true) ? $sourceIn : 'admin';
 
-        $weightRaw = $body['actual_weight_kg'] ?? null;
+        $weightRaw = is_scalar($body['actual_weight_kg'] ?? null) ? $body['actual_weight_kg'] : null;
         $weightKg = ($weightRaw !== null && $weightRaw !== '' && is_numeric($weightRaw)) ? round((float) $weightRaw, 2) : null;
         $weighedIn = !empty($body['weighed_in']) || $weightKg !== null;
         $status = $weighedIn ? 'checked_in' : 'approved';
-        if (isset($body['status']) && in_array((string) $body['status'], ['pending', 'approved', 'checked_in', 'denied', 'no_show'], true)) {
-            $status = (string) $body['status'];
+        $statusIn = $txt($body, 'status');
+        if (in_array($statusIn, ['pending', 'approved', 'checked_in', 'denied', 'no_show'], true)) {
+            $status = $statusIn;
         }
 
         $payload = [
             'tournament_id' => $tid,
             'profile_id' => $profileId !== '' ? $profileId : null,
             'discipline' => $discipline,
-            'division_id' => !empty($body['division_id']) ? (string) $body['division_id'] : null,
+            'division_id' => $txt($body, 'division_id') !== '' ? $txt($body, 'division_id') : null,
             'guest_name' => $profileId === '' ? $guestName : null,
-            'guest_club' => tbt_clean_short_text(isset($body['guest_club']) ? (string) $body['guest_club'] : null, 80),
-            'guest_contact' => tbt_clean_short_text(isset($body['guest_contact']) ? (string) $body['guest_contact'] : null, 120),
+            'guest_club' => tbt_clean_short_text($txt($body, 'guest_club') !== '' ? $txt($body, 'guest_club') : null, 80),
+            'guest_contact' => tbt_clean_short_text($txt($body, 'guest_contact') !== '' ? $txt($body, 'guest_contact') : null, 120),
             'source' => $source,
             'experience_level' => $expLevel,
-            'age_group' => tbt_clean_short_text(isset($body['age_group']) ? (string) $body['age_group'] : null, 30),
+            'age_group' => tbt_clean_short_text($txt($body, 'age_group') !== '' ? $txt($body, 'age_group') : null, 30),
             'actual_weight_kg' => $weightKg,
             'weighed_in' => $weighedIn,
             'weighed_in_at' => $weighedIn ? gmdate('Y-m-d\TH:i:s\Z') : null,
             'weighed_in_by' => $weighedIn ? $ctx['user']['id'] : null,
-            'has_headgear' => !empty($body['has_headgear']),
-            'has_shinguards' => !empty($body['has_shinguards']),
-            'notes' => tbt_clean_short_text(isset($body['notes']) ? (string) $body['notes'] : null, 300),
+            'has_headgear' => !empty($body['has_headgear']) && $body['has_headgear'] !== 'false',
+            'has_shinguards' => !empty($body['has_shinguards']) && $body['has_shinguards'] !== 'false',
+            'notes' => tbt_clean_short_text($txt($body, 'notes') !== '' ? $txt($body, 'notes') : null, 300),
             'status' => $status,
         ];
 
