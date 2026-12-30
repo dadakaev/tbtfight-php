@@ -1063,6 +1063,7 @@
             <button type="button" class="members-view-btn is-active" role="tab" id="settings-sub-btn-site" aria-selected="true" aria-controls="settings-subpanel-site" data-settings-sub="site">Site · Design</button>
             <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-angebot" aria-selected="false" aria-controls="settings-subpanel-angebot" data-settings-sub="angebot">Angebot · Programme</button>
             <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-saal" aria-selected="false" aria-controls="settings-subpanel-saal" data-settings-sub="saal">Saal · Matten</button>
+            <button type="button" class="members-view-btn" role="tab" id="settings-sub-btn-module" aria-selected="false" aria-controls="settings-subpanel-module" data-settings-sub="module">Module</button>
           </div>
         </div>
 
@@ -1205,6 +1206,21 @@
           <div id="mats-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
         </div>
         </div>
+
+        <div id="settings-subpanel-module" role="tabpanel" aria-labelledby="settings-sub-btn-module" style="display:none;">
+        <div class="card" id="module-settings-card" data-no-collapse="1">
+          <div>
+            <h3>Module</h3>
+            <p class="small muted">Einzelne Bereiche der Club-Website ein- und ausblenden. Die Inhalte bleiben gespeichert und sind nach dem Wiedereinschalten sofort wieder da.</p>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;">
+            <input type="checkbox" id="module-shop-toggle" style="width:18px;height:18px;" />
+            <span>Shop (Team-Shop) auf der Website anzeigen</span>
+          </label>
+          <p class="small muted" style="margin:0;">Ausgeschaltet: <code>/shop</code> leitet auf die Startseite um, alle Shop-Links verschwinden aus Menü, Dock und Footer. Produkte, Varianten und Bestellungen bleiben unverändert.</p>
+          <div id="module-status" class="inline-status" role="status" aria-live="polite" style="display:none;"></div>
+        </div>
+        </div>
       </section>
       </div>
     </div>
@@ -1327,7 +1343,7 @@
     }
 
     function setSettingsSubtab(sub) {
-      const next = ['site', 'angebot', 'saal'].includes(sub) ? sub : 'site';
+      const next = ['site', 'angebot', 'saal', 'module'].includes(sub) ? sub : 'site';
       activeSettingsSubtab = next;
       try { localStorage.setItem('tbt_settings_subtab', next); } catch {}
       document.querySelectorAll('[data-settings-sub]').forEach((btn) => {
@@ -1338,10 +1354,54 @@
       const siteEl = document.getElementById('settings-subpanel-site');
       const angEl = document.getElementById('settings-subpanel-angebot');
       const saalEl = document.getElementById('settings-subpanel-saal');
+      const modEl = document.getElementById('settings-subpanel-module');
       if (siteEl) siteEl.style.display = next === 'site' ? 'block' : 'none';
       if (angEl) angEl.style.display = next === 'angebot' ? 'block' : 'none';
       if (saalEl) saalEl.style.display = next === 'saal' ? 'block' : 'none';
+      if (modEl) modEl.style.display = next === 'module' ? 'block' : 'none';
+      if (next === 'module') loadModulesSettings();
     }
+
+    async function loadModulesSettings() {
+      const toggle = document.getElementById('module-shop-toggle');
+      const status = document.getElementById('module-status');
+      if (!toggle || !window.TBTAuth) return;
+      const r = await window.TBTAuth.apiFetch('/api/admin/modules');
+      if (!r.ok) {
+        if (status) { status.className = 'inline-status is-error'; status.textContent = 'Module konnten nicht geladen werden.'; status.style.display = 'block'; }
+        return;
+      }
+      const d = await r.json().catch(() => ({}));
+      const shopOn = !!(d.modules && d.modules.shop);
+      toggle.checked = shopOn;
+      toggle.disabled = false;
+      if (status) { status.style.display = 'none'; status.textContent = ''; }
+    }
+
+    document.getElementById('module-shop-toggle').addEventListener('change', async (e) => {
+      const toggle = e.target;
+      const status = document.getElementById('module-status');
+      const wanted = toggle.checked;
+      toggle.disabled = true;
+      const r = await window.TBTAuth.apiFetch('/api/admin/modules', {
+        method: 'POST',
+        body: JSON.stringify({ shop: wanted }),
+      });
+      toggle.disabled = false;
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toggle.checked = !wanted;
+        if (status) { status.className = 'inline-status is-error'; status.textContent = d.error || 'Modul konnte nicht gespeichert werden.'; status.style.display = 'block'; }
+        return;
+      }
+      const now = !!(d.modules && d.modules.shop);
+      toggle.checked = now;
+      if (status) {
+        status.className = 'inline-status is-ok';
+        status.textContent = now ? 'Shop ist auf der Website sichtbar.' : 'Shop ist ausgeblendet.';
+        status.style.display = 'block';
+      }
+    });
 
     document.querySelectorAll('[data-settings-sub]').forEach((btn) => {
       btn.addEventListener('click', () => setSettingsSubtab(btn.dataset.settingsSub));

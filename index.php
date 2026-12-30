@@ -2915,6 +2915,47 @@ function handle_api(string $method, string $pathname): never
         send_json(200, ['ok' => true, 'mats' => $clean]);
     }
 
+    // Settings · Modules: which public sections of the club site are switched on
+    if ($pathname === '/api/admin/modules' && $method === 'GET') {
+        require_permission('settings.manage');
+        send_json(200, ['ok' => true, 'modules' => ['shop' => tbt_shop_enabled()]]);
+    }
+
+    if ($pathname === '/api/admin/modules' && $method === 'POST') {
+        require_permission('settings.manage');
+        $body = read_json_body();
+        if (!array_key_exists('shop', $body)) {
+            send_json(400, ['error' => 'Modul fehlt.']);
+        }
+        $shopEnabled = filter_var($body['shop'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($shopEnabled === null) {
+            send_json(400, ['error' => 'Ungültiger Wert für das Modul.']);
+        }
+        $gymId = tbt_resolve_gym_id();
+        $curRes = SupabaseClient::request(
+            'GET',
+            '/rest/v1/gym_settings?gym_id=eq.' . rawurlencode($gymId) . '&select=data&limit=1'
+        );
+        if (!$curRes['ok']) {
+            send_json(500, ['error' => 'Einstellungen konnten nicht gelesen werden.']);
+        }
+        $data = (is_array($curRes['data']) && isset($curRes['data'][0]['data']) && is_array($curRes['data'][0]['data']))
+            ? $curRes['data'][0]['data']
+            : [];
+        // Keep every other switch in this JSON bag untouched.
+        $data['shop_enabled'] = $shopEnabled;
+        $patchRes = SupabaseClient::request(
+            'PATCH',
+            '/rest/v1/gym_settings?gym_id=eq.' . rawurlencode($gymId) . '&select=gym_id,data',
+            ['data' => $data, 'updated_at' => gmdate('c')],
+            ['Prefer' => 'return=representation']
+        );
+        if (!$patchRes['ok']) {
+            send_json(500, ['error' => 'Modul konnte nicht gespeichert werden.']);
+        }
+        send_json(200, ['ok' => true, 'modules' => ['shop' => $shopEnabled]]);
+    }
+
     // Staff: update mat assignment on an existing session
     if (preg_match('#^/api/admin/sessions/([0-9a-fA-F-]+)/mat$#', $pathname, $m) === 1 && $method === 'POST') {
         require_permission('training.update');
