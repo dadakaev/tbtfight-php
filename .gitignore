@@ -3,3 +3,7 @@
 !.env.example
 .bak-*
 docker-compose.yml
+
+# Apple-Sicherungskopien (nicht versionieren, nicht ins Image)
+/assets/styles.css.bak-apple
+/index.html.bak-apple
