@@ -342,3 +342,4 @@ ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS created_at timest
 ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS weigh_in_at timestamptz;
 ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS is_public boolean NOT NULL DEFAULT true;
 ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS description text;
+ALTER TABLE public.gym_settings ADD COLUMN IF NOT EXISTS theme jsonb;
