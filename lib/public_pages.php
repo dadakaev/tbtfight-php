@@ -149,6 +149,7 @@ function tbt_public_header_html(string $active): string
         . '<nav class="pub-menu__nav" aria-label="Hauptnavigation">' . $menuItems . '</nav>'
         . '<a class="pub-menu__account" data-pub-account href="/login" data-pub-account-sheet>'
         . '<span data-pub-account-label data-i18n="nav.accountGuest">Anmelden</span></a>'
+        . '<button class="pub-menu__install" type="button" data-pub-install data-i18n="nav.installApp">App installieren</button>'
         . '</div></div>';
 }
 
@@ -207,7 +208,7 @@ function tbt_public_footer_html(): string
  *
  * @return array<int, array{id: string, title: string, starts: DateTimeImmutable, ends: DateTimeImmutable, place: string}>
  */
-function tbt_public_upcoming_sessions(int $limit = 6, ?DateTimeImmutable $now = null): array
+function tbt_public_sessions_state(int $limit = 8, ?DateTimeImmutable $now = null): array
 {
     $tz = new DateTimeZone('Europe/Vienna');
     $utc = new DateTimeZone('UTC');
@@ -222,7 +223,8 @@ function tbt_public_upcoming_sessions(int $limit = 6, ?DateTimeImmutable $now = 
         '&select=id,name,starts_at,ends_at,location,mat,class_types(name)'
     );
     if (!($res['ok'] ?? false) || !is_array($res['data'] ?? null)) {
-        return [];
+        // Failed request (source down, timeout, invalid payload) is not the same as "nothing scheduled".
+        return ['status' => 'error', 'items' => []];
     }
 
     $out = [];
@@ -255,20 +257,32 @@ function tbt_public_upcoming_sessions(int $limit = 6, ?DateTimeImmutable $now = 
             'place' => $place,
         ];
     }
-    return $out;
+    return ['status' => 'ok', 'items' => $out];
+}
+
+/**
+ * Upcoming, non-cancelled club sessions (empty list when the source fails).
+ *
+ * @return array<int, array{id: string, title: string, starts: DateTimeImmutable, ends: DateTimeImmutable, place: string}>
+ */
+function tbt_public_upcoming_sessions(int $limit = 6, ?DateTimeImmutable $now = null): array
+{
+    $state = tbt_public_sessions_state($limit, $now);
+    return $state['items'];
 }
 
 /**
  * "Heute im Club" block for the homepage: today's remaining sessions, otherwise
  * the next training day, otherwise an understandable empty state.
  */
-function tbt_public_today_html(?DateTimeImmutable $now = null): string
+function tbt_public_today_html(?DateTimeImmutable $now = null, ?array $state = null): string
 {
     $tz = new DateTimeZone('Europe/Vienna');
     $now = $now ?? new DateTimeImmutable('now', $tz);
     $todayKey = $now->format('Y-m-d');
 
-    $sessions = tbt_public_upcoming_sessions(8, $now);
+    $state = $state ?? tbt_public_sessions_state(8, $now);
+    $sessions = $state['items'] ?? [];
 
     $today = [];
     $nextDay = null;
@@ -283,9 +297,17 @@ function tbt_public_today_html(?DateTimeImmutable $now = null): string
 
     $planLink = '<a class="pub-link" href="/training#plan" data-i18n="home.openPlan">Ganzer Trainingsplan</a>';
 
+    if (($state['status'] ?? 'ok') !== 'ok') {
+        // Never claim there is no training when the schedule simply could not be loaded.
+        return '<div class="pub-today__empty pub-today__empty--error">'
+            . '<p class="pub-today__empty-text" data-i18n="home.todayError">Die Trainingszeiten konnten gerade nicht geladen werden.</p>'
+            . $planLink
+            . '</div>';
+    }
+
     if (empty($sessions)) {
         return '<div class="pub-today__empty">'
-            . '<p class="pub-today__empty-text" data-i18n="home.todayEmpty">Aktuell sind keine Einheiten veröffentlicht.</p>'
+            . '<p class="pub-today__empty-text" data-i18n="home.todayEmpty">Derzeit sind keine Termine veröffentlicht.</p>'
             . $planLink
             . '</div>';
     }
@@ -353,12 +375,15 @@ function tbt_public_render_program_tiles_html(array $programs): string
     if (empty($programs)) {
         return '';
     }
-    $out = '<div class="pub-tiles">';
-    foreach (array_slice($programs, 0, 4) as $prog) {
+    $shown = array_slice($programs, 0, 4);
+    $out = '<div class="pub-tiles pub-tiles--c' . count($shown) . '">';
+    foreach ($shown as $idx => $prog) {
         $title = (string) ($prog['title'] ?? '');
         $img = tbt_sanitize_program_image_url($prog['image_url'] ?? '');
+        // The first row sits inside the initial viewport on phones, so it must not wait for a scroll.
+        $loading = $idx < 2 ? 'eager' : 'lazy';
         $out .= '<a class="pub-tile" href="/training#prog-' . tbt_public_e((string) ($prog['id'] ?? '')) . '">'
-            . '<img src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '" width="400" height="300" loading="lazy" decoding="async" />'
+            . '<img src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '" width="400" height="300" loading="' . $loading . '" decoding="async" />'
             . '<span class="pub-tile__title">' . tbt_public_e($title) . '</span>'
             . '</a>';
     }

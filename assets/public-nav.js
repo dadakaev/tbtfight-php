@@ -143,6 +143,8 @@
       a.setAttribute('href', cfg.href);
       var lbl = a.querySelector('[data-pub-account-label]');
       if (lbl) lbl.setAttribute('data-i18n', cfg.label);
+      // On phones the visible text is hidden, so the accessible name carries the state too.
+      a.setAttribute('data-i18n-aria', cfg.label);
     });
     if (window.TBTI18n) window.TBTI18n.applyDOM();
   }
@@ -197,6 +199,16 @@
     markActive();
     markActiveMiddle(kind === 'staff' ? 'panel' : (kind === 'member' ? 'checkin' : 'guest'));
   }
+
+  // Install offer lives behind "Mehr" instead of covering the hero actions.
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pub-install]'), function (btn) {
+    btn.addEventListener('click', function () {
+      if (window.TBTPwaInstall && typeof window.TBTPwaInstall.open === 'function') {
+        closeMenu();
+        window.TBTPwaInstall.open();
+      }
+    });
+  });
 
   apply('guest');
   resolveRole().then(apply).catch(function () { apply('guest'); });

@@ -25,7 +25,7 @@ function tbt_default_programs(): array
             'description' => 'Saubere Technik, Kondition und fokussiertes Gruppentraining mit direkter Begleitung durch den Trainer.',
             'schedule' => 'Mo–Fr · 19:00 Uhr',
             'price' => '60 € / Mon.',
-            'image_url' => 'assets/images/program-adults.jpg',
+            'image_url' => 'assets/images/illus-teens-bjj.jpg',
         ],
         [
             'id' => 'adults',
@@ -33,7 +33,7 @@ function tbt_default_programs(): array
             'description' => 'Für Einsteiger und erfahrene Sportler: Technik, Ausdauer und kontrolliertes Sparring im starken Team.',
             'schedule' => 'Mo–Fr · 19:00 Uhr',
             'price' => '60 € / Mon.',
-            'image_url' => 'assets/images/hero-gym.jpg',
+            'image_url' => 'assets/images/program-adults.jpg',
         ],
     ];
 }

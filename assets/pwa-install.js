@@ -198,12 +198,24 @@
     bindInstallClick(wrap.querySelector('[data-pwa-install]'));
   }
 
+  // Pages with the public dock offer the install path inside the "Mehr" menu,
+  // so the automatic hint never covers the hero actions or the dock.
+  function hasPublicShell() {
+    return !!document.getElementById('pub-dock');
+  }
+
+  function openInstall() {
+    showBanner(deferredPrompt ? 'prompt' : detectPlatform());
+  }
+
+  window.TBTPwaInstall = { open: openInstall };
+
   if (isStandalone()) return;
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredPrompt = e;
-    showBanner('prompt');
+    if (!hasPublicShell()) showBanner('prompt');
   });
 
   window.addEventListener('appinstalled', function () {
@@ -211,8 +223,9 @@
     removeBanner();
   });
 
-  // Always show an install offer shortly after load even if beforeinstallprompt hasn't fired yet
+  // Other pages (admin, login, check-in) keep the automatic offer after load.
   window.setTimeout(function () {
+    if (hasPublicShell()) return;
     if (deferredPrompt) {
       showBanner('prompt');
     } else {

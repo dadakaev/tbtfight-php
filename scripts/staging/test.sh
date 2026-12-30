@@ -217,9 +217,32 @@ try:
     cleanup_sessions()
     _, home_empty = html_of("/")
     check("Without sessions the homepage shows the empty state and the plan link",
-          "Aktuell sind keine Einheiten veröffentlicht" in home_empty and "/training#plan" in home_empty, "empty state")
+          "Derzeit sind keine Termine veröffentlicht" in home_empty and "/training#plan" in home_empty, "empty state")
 finally:
     cleanup_sessions()
+
+# 8. Image priority and the two schedule states (empty result vs failed request)
+hero_preload = '<link rel="preload" as="image" href="/assets/images/hero-gym.jpg"' in home
+hero_eager = bool(re.search(r'<img src="/assets/images/hero-gym\.jpg"[^>]*loading="eager"', home))
+tile_loading = re.findall(r'<a class="pub-tile"[^>]*><img src="[^"]+" alt="[^"]*"[^>]*loading="([a-z]+)"', home)
+check("Hero photo is preloaded and loaded eagerly; the first tile row does not wait for a scroll",
+      hero_preload and hero_eager and tile_loading[:2] == ["eager", "eager"],
+      f"preload={hero_preload}, eager={hero_eager}, tiles={tile_loading}")
+
+import subprocess
+php_probe = (
+    'require "/var/www/html/lib/public_pages.php";'
+    '$now = new DateTimeImmutable("2026-03-29 12:00", new DateTimeZone("Europe/Vienna"));'
+    '$empty = tbt_public_today_html($now, ["status" => "ok", "items" => []]);'
+    '$failed = tbt_public_today_html($now, ["status" => "error", "items" => []]);'
+    'echo (str_contains($empty, "home.todayEmpty") && !str_contains($empty, "home.todayError")) ? "empty-ok " : "empty-FAIL ";'
+    'echo (str_contains($failed, "home.todayError") && str_contains($failed, "/training#plan")'
+    ' && !str_contains($failed, "home.todayEmpty")) ? "error-ok" : "error-FAIL";'
+)
+probe = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", php_probe],
+                       capture_output=True, text=True, timeout=60)
+check("Empty schedule and failed schedule render different states with a working plan link",
+      probe.returncode == 0 and probe.stdout.strip() == "empty-ok error-ok", probe.stdout.strip() or probe.stderr.strip()[:80])
 
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
