@@ -295,3 +295,50 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION public.adjust_attendance_points(uuid, integer, uuid, text) TO service_role;
+
+-- Staging-only completion of the tournament tables to the columns the PHP code reads
+-- (lib/tournament.php / index.php): weighed status, class assignment, gear flags, match metadata.
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS event_date date;
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS starts_at timestamptz;
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS location text;
+
+ALTER TABLE public.tournament_divisions ADD COLUMN IF NOT EXISTS discipline text NOT NULL DEFAULT 'grappling';
+ALTER TABLE public.tournament_divisions ADD COLUMN IF NOT EXISTS sort_order integer NOT NULL DEFAULT 0;
+ALTER TABLE public.tournament_divisions ADD COLUMN IF NOT EXISTS weight_label text;
+ALTER TABLE public.tournament_divisions ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS profile_id uuid;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS guest_name text;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS guest_club text;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS guest_contact text;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS discipline text NOT NULL DEFAULT 'grappling';
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS experience_level text NOT NULL DEFAULT 'beginner';
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS age_group text;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS weight_category text;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS actual_weight_kg numeric;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS weighed_in boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS weighed_in_at timestamptz;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS weighed_in_by uuid;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS has_headgear boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS has_shinguards boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS source text;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS notes text;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS final_placement integer;
+ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS match_order integer NOT NULL DEFAULT 0;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS round_label text;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS red_registration_id uuid;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS blue_registration_id uuid;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS red_score integer;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS blue_score integer;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS winner_registration_id uuid;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS result_type text;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS started_at timestamptz;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS completed_at timestamptz;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS duration_sec integer;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS notes text;
+ALTER TABLE public.tournament_matches ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS weigh_in_at timestamptz;
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS is_public boolean NOT NULL DEFAULT true;
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS description text;
