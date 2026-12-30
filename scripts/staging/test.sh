@@ -312,6 +312,40 @@ p4 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", col_probe],
 check("Public schedule query never selects class_sessions.name",
       p4.returncode == 0 and p4.stdout.strip() == "columns-ok", p4.stdout.strip() or p4.stderr.strip()[:80])
 
+# 11b. Bilingual programs: server output carries German/Russian pairs, free text keeps
+#      its original value and unknown fields survive the round trip
+prog_probe = (
+    'require "/var/www/html/lib/programs.php";'
+    '$def = tbt_default_programs();'
+    '$kids = $def[0];'
+    '$ok = tbt_program_localized_pair($kids, "title")["ru"] === "Дети (4–13 лет)";'
+    '$ok = $ok && tbt_program_fact_pair($kids, "schedule")["ru"] === "Пн–Пт · 18:00";'
+    '$ok = $ok && tbt_program_fact_pair($kids, "price")["ru"] === "50 € в месяц";'
+    '$custom = tbt_resolve_programs([['
+    '  "id" => "kids", "title" => "Kinder Grappling", "description" => "Eigener Text",'
+    '  "schedule" => "Nach Absprache", "price" => "40 € / Mon.", "extra_field" => "bleibt"'
+    ']])[0];'
+    '$ok = $ok && tbt_program_localized_pair($custom, "title")["ru"] === "Kinder Grappling";'
+    '$ok = $ok && tbt_program_fact_pair($custom, "schedule")["ru"] === "Nach Absprache";'
+    '$ok = $ok && ($custom["extra_field"] ?? "") === "bleibt";'
+    '$full = tbt_resolve_programs([["id" => "kids", "title" => "Kinder Grappling",'
+    '  "title_ru" => "Детское грэпплинг", "description" => "Eigener Text",'
+    '  "description_ru" => "Свой текст"]])[0];'
+    '$ok = $ok && tbt_program_localized_pair($full, "title")["ru"] === "Детское грэпплинг";'
+    'echo $ok ? "programs-i18n-ok" : "programs-i18n-FAIL";'
+)
+p6 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", prog_probe],
+                    capture_output=True, text=True, timeout=60)
+check("Programs carry German/Russian pairs with the documented fallback order",
+      p6.returncode == 0 and p6.stdout.strip() == "programs-i18n-ok",
+      p6.stdout.strip() or p6.stderr.strip()[:80])
+
+_, tr_html = html_of("/training")
+check("Training page renders the bilingual program cards",
+      'data-ru="Дети (4–13 лет)"' in tr_html and 'data-ru="Пн–Пт · 18:00"' in tr_html
+      and 'data-ru="50 € в месяц"' in tr_html,
+      "tile/detail data-ru attributes")
+
 # 12. Isolated schema contract: the real schedule query against a database with the
 #     published shape (no class_sessions.name, no class_sessions.gym_id)
 import os as _os

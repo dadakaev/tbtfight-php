@@ -403,13 +403,17 @@ function tbt_public_render_program_tiles_html(array $programs): string
     $shown = array_slice($programs, 0, 4);
     $out = '<div class="pub-tiles pub-tiles--c' . count($shown) . '">';
     foreach ($shown as $idx => $prog) {
-        $title = (string) ($prog['title'] ?? '');
+        $pair = tbt_program_localized_pair($prog, 'title');
+        $title = $pair['de'];
         $img = tbt_sanitize_program_image_url($prog['image_url'] ?? '');
         // The first row sits inside the initial viewport on phones, so it must not wait for a scroll.
         $loading = $idx < 2 ? 'eager' : 'lazy';
+        $altAttr = $pair['ru'] !== $pair['de']
+            ? ' data-ru-alt="' . tbt_public_e($pair['ru']) . '"'
+            : '';
         $out .= '<a class="pub-tile" href="/training#prog-' . tbt_public_e((string) ($prog['id'] ?? '')) . '">'
-            . '<img src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '" width="400" height="300" loading="' . $loading . '" decoding="async" />'
-            . '<span class="pub-tile__title">' . tbt_public_e($title) . '</span>'
+            . '<img src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '"' . $altAttr . ' width="400" height="300" loading="' . $loading . '" decoding="async" />'
+            . '<span class="pub-tile__title"' . tbt_program_text_attr($pair) . '>' . tbt_public_e($title) . '</span>'
             . '</a>';
     }
     return $out . '</div>';
@@ -427,13 +431,16 @@ function tbt_public_render_price_rows_html(array $programs, int $max = 3): strin
     }
     $out = '<ul class="pub-price-list">';
     foreach (array_slice($programs, 0, $max) as $prog) {
-        $title = (string) ($prog['title'] ?? '');
-        $price = (string) ($prog['price'] ?? '');
-        $schedule = (string) ($prog['schedule'] ?? '');
+        $titlePair = tbt_program_localized_pair($prog, 'title');
+        $schedPair = tbt_program_fact_pair($prog, 'schedule');
+        $pricePair = tbt_program_fact_pair($prog, 'price');
+        $title = $titlePair['de'];
+        $price = $pricePair['de'];
+        $schedule = $schedPair['de'];
         $out .= '<li class="pub-price-row">'
-            . '<span class="pub-price-row__name">' . tbt_public_e($title) . '</span>'
-            . ($schedule !== '' ? '<span class="pub-price-row__cond">' . tbt_public_e($schedule) . '</span>' : '')
-            . '<strong class="pub-price-row__amount">' . tbt_public_e($price) . '</strong>'
+            . '<span class="pub-price-row__name"' . tbt_program_text_attr($titlePair) . '>' . tbt_public_e($title) . '</span>'
+            . ($schedule !== '' ? '<span class="pub-price-row__cond"' . tbt_program_text_attr($schedPair) . '>' . tbt_public_e($schedule) . '</span>' : '')
+            . '<strong class="pub-price-row__amount"' . tbt_program_text_attr($pricePair) . '>' . tbt_public_e($price) . '</strong>'
             . '</li>';
     }
     return $out . '</ul>';
@@ -452,18 +459,25 @@ function tbt_public_render_program_details_html(array $programs): string
     $out = '';
     foreach ($programs as $prog) {
         $id = (string) ($prog['id'] ?? '');
-        $title = (string) ($prog['title'] ?? '');
-        $desc = (string) ($prog['description'] ?? '');
-        $sched = (string) ($prog['schedule'] ?? '');
-        $price = (string) ($prog['price'] ?? '');
+        $titlePair = tbt_program_localized_pair($prog, 'title');
+        $descPair = tbt_program_localized_pair($prog, 'description');
+        $schedPair = tbt_program_fact_pair($prog, 'schedule');
+        $pricePair = tbt_program_fact_pair($prog, 'price');
+        $title = $titlePair['de'];
+        $desc = $descPair['de'];
+        $sched = $schedPair['de'];
+        $price = $pricePair['de'];
         $img = tbt_sanitize_program_image_url($prog['image_url'] ?? '');
+        $altAttr = $titlePair['ru'] !== $titlePair['de']
+            ? ' data-ru-alt="' . tbt_public_e($titlePair['ru']) . '"'
+            : '';
         $out .= '<article class="pub-prog" id="prog-' . tbt_public_e($id) . '">'
-            . '<img class="pub-prog__img" src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '" width="480" height="360" loading="lazy" decoding="async" />'
-            . '<h3 class="pub-h3">' . tbt_public_e($title) . '</h3>'
-            . ($desc !== '' ? '<p class="pub-text">' . tbt_public_e($desc) . '</p>' : '')
+            . '<img class="pub-prog__img" src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '"' . $altAttr . ' width="480" height="360" loading="lazy" decoding="async" />'
+            . '<h3 class="pub-h3"' . tbt_program_text_attr($titlePair) . '>' . tbt_public_e($title) . '</h3>'
+            . ($desc !== '' ? '<p class="pub-text"' . tbt_program_text_attr($descPair) . '>' . tbt_public_e($desc) . '</p>' : '')
             . '<dl class="pub-prog__facts">'
-            . ($sched !== '' ? '<div><dt data-i18n="programs.when">Wann</dt><dd>' . tbt_public_e($sched) . '</dd></div>' : '')
-            . ($price !== '' ? '<div><dt data-i18n="programs.price">Beitrag</dt><dd>' . tbt_public_e($price) . '</dd></div>' : '')
+            . ($sched !== '' ? '<div><dt data-i18n="programs.when">Wann</dt><dd' . tbt_program_text_attr($schedPair) . '>' . tbt_public_e($sched) . '</dd></div>' : '')
+            . ($price !== '' ? '<div><dt data-i18n="programs.price">Beitrag</dt><dd' . tbt_program_text_attr($pricePair) . '>' . tbt_public_e($price) . '</dd></div>' : '')
             . '</dl>'
             . '<a class="pub-link" href="/kontakt#probetraining" data-i18n="home.ctaTrial">Probetraining anfragen</a>'
             . '</article>';

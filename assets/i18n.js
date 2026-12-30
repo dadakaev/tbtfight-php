@@ -601,6 +601,16 @@ window.TBTI18n = (function () {
     document.querySelectorAll('[data-i18n-title]').forEach((el) => {
       el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
     });
+    // Club content (programs, prices) carries its own German/Russian pair. No reload needed:
+    // the German value stays in data-de, the Russian one in data-ru.
+    document.querySelectorAll('[data-ru]').forEach((el) => {
+      if (!el.dataset.de) el.dataset.de = el.textContent;
+      el.textContent = current === 'ru' ? el.getAttribute('data-ru') : el.dataset.de;
+    });
+    document.querySelectorAll('[data-ru-alt]').forEach((el) => {
+      if (!el.dataset.altDe) el.dataset.altDe = el.getAttribute('alt') || '';
+      el.setAttribute('alt', current === 'ru' ? el.getAttribute('data-ru-alt') : el.dataset.altDe);
+    });
     document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-lang-btn') === current);
     });

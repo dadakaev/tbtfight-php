@@ -444,6 +444,10 @@
                   <input id="prog-title-${idx}" type="text" maxlength="80" value="${esc(prog.title || '')}" data-prog-field="title" data-prog-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
                 </div>
                 <div>
+                  <label class="small muted" for="prog-title-ru-${idx}">Titel Russisch (optional)</label>
+                  <input id="prog-title-ru-${idx}" type="text" maxlength="80" value="${esc(prog.title_ru || '')}" data-prog-field="title_ru" data-prog-idx="${idx}" placeholder="Leer = deutscher Titel" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
+                </div>
+                <div>
                   <label class="small muted" for="prog-sched-${idx}">Trainingszeit</label>
                   <input id="prog-sched-${idx}" type="text" maxlength="80" value="${esc(prog.schedule || '')}" data-prog-field="schedule" data-prog-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);" />
                 </div>
@@ -455,6 +459,11 @@
               <div>
                 <label class="small muted" for="prog-desc-${idx}">Beschreibung</label>
                 <textarea id="prog-desc-${idx}" rows="2" maxlength="260" data-prog-field="description" data-prog-idx="${idx}" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;resize:vertical;">${esc(prog.description || '')}</textarea>
+              </div>
+              <div>
+                <label class="small muted" for="prog-desc-ru-${idx}">Beschreibung Russisch (optional)</label>
+                <textarea id="prog-desc-ru-${idx}" rows="2" maxlength="260" data-prog-field="description_ru" data-prog-idx="${idx}" placeholder="Leer = auf der russischen Seite erscheint der deutsche Text" style="width:100%;margin-top:4px;padding:9px 10px;border-radius:8px;border:1px solid var(--border-strong);font:inherit;resize:vertical;">${esc(prog.description_ru || '')}</textarea>
+                <p class="small muted" style="margin:4px 0 0;">Ohne russische Angabe fällt die Anzeige auf den deutschen Text zurück.</p>
               </div>
             </div>
           </div>
