@@ -115,6 +115,12 @@ window.TBTI18n = (function () {
       'shop.cartCleared': 'Warenkorb geleert',
       'shop.cartNote': 'MVP ohne Online-Zahlung. Verfügbarkeit & Übergabe werden direkt per WhatsApp mit Bekhan abgestimmt.',
       'shop.loadError': 'Der Shop konnte gerade nicht geladen werden. Bitte versuche es später erneut.',
+      'shop.stock': '{n} da',
+      'shop.stockLow': 'Nur {n} da',
+      'shop.stockOut': 'Ausverkauft',
+      'shop.sizeAria': 'Größe für {name}',
+      'shop.noSize': 'Keine Größe auswählbar.',
+      'shop.singleSize': 'Einheitsgröße',
 
       // Trial Banner
       'trial.eyebrow': 'Probetraining',
@@ -393,6 +399,12 @@ window.TBTI18n = (function () {
       'shop.cartCleared': 'Корзина очищена',
       'shop.cartNote': 'MVP без онлайн-оплаты. Наличие и выдача согласовываются напрямую с Бекханом в WhatsApp.',
       'shop.loadError': 'Не удалось загрузить магазин. Попробуйте ещё раз позже.',
+      'shop.stock': 'в наличии: {n}',
+      'shop.stockLow': 'в наличии: {n}',
+      'shop.stockOut': 'нет в наличии',
+      'shop.sizeAria': 'Размер для {name}',
+      'shop.noSize': 'Размеры недоступны.',
+      'shop.singleSize': 'Единый размер',
 
       // Trial Banner
       'trial.eyebrow': 'Пробная тренировка',

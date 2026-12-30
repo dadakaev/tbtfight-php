@@ -20,6 +20,8 @@ let selectedFulfillment = 'pickup';
 let lastOrder = null;
 let shopLoaded = false;
 let shopLoadError = false;
+// productId -> variantId, so a language switch keeps the chosen size
+const selectedVariants = new Map();
 
 try {
   cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
@@ -71,10 +73,10 @@ function findVariant(product, sizeOrVariantId) {
 
 function variantStockLabel(v) {
   if (!v) return '';
-  if (!v.inStock) return ' (Ausverkauft)';
+  if (!v.inStock) return ` (${tr('shop.stockOut')})`;
   if (!v.manageInventory || v.available === null) return '';
-  if (v.available <= 3) return ` (Nur ${v.available} da)`;
-  return ` (${v.available} da)`;
+  if (v.available <= 3) return ` (${tr('shop.stockLow', { n: v.available })})`;
+  return ` (${tr('shop.stock', { n: v.available })})`;
 }
 
 function renderFilterBar() {
@@ -115,7 +117,11 @@ function renderProducts() {
   root.innerHTML = list
     .map((p) => {
       const variants = Array.isArray(p.variants) ? p.variants : [];
-      const firstInStock = variants.find((v) => v.inStock) || variants[0] || null;
+      const remembered = selectedVariants.get(p.id);
+      const rememberedVar = remembered
+        ? variants.find((v) => v.id === remembered && v.inStock)
+        : null;
+      const firstInStock = rememberedVar || variants.find((v) => v.inStock) || variants[0] || null;
       const initialPrice = firstInStock ? firstInStock.priceCents : p.price;
       const badgeHtml = p.badge
         ? `<span class="shop-badge${p.badgeType === 'gold' ? ' is-gold' : ' is-red'}">${esc(p.badge)}</span>`
@@ -127,7 +133,7 @@ function renderProducts() {
     <article class="product-card${soldOutAll ? ' is-sold-out' : ''}" data-product-card="${esc(p.id)}">
       <div class="product-visual" data-quickview="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.name)} Details ansehen">
         ${badgeHtml}
-        ${soldOutAll ? '<span class="shop-badge shop-badge-out">Ausverkauft</span>' : ''}
+        ${soldOutAll ? `<span class="shop-badge shop-badge-out">${esc(tr('shop.stockOut') || 'Ausverkauft')}</span>` : ''}
         <img src="${esc(imgUrl)}" alt="${esc(p.name)}" width="400" height="400" loading="lazy" />
       </div>
       <div>
@@ -137,16 +143,20 @@ function renderProducts() {
       </div>
       <div class="product-price" data-price-for="${esc(p.id)}">${fmt(initialPrice)}</div>
       <div class="product-controls">
-        <select data-size="${esc(p.id)}" aria-label="Größe für ${esc(p.name)}">
+        ${
+          variants.length
+            ? `<select data-size="${esc(p.id)}" aria-label="${esc(tr('shop.sizeAria', { name: p.name }))}" title="${esc((firstInStock ? (firstInStock.size || tr('shop.singleSize')) : '') + variantStockLabel(firstInStock))}">
           ${variants
             .map(
               (v) =>
-                `<option value="${esc(v.id)}"${firstInStock && v.id === firstInStock.id ? ' selected' : ''}${!v.inStock ? ' disabled' : ''}>${esc(v.size)}${esc(variantStockLabel(v))}</option>`
+                `<option value="${esc(v.id)}"${firstInStock && v.id === firstInStock.id ? ' selected' : ''}${!v.inStock ? ' disabled' : ''}>${esc(v.size || tr('shop.singleSize'))}${esc(variantStockLabel(v))}</option>`
             )
             .join('')}
-        </select>
+        </select>`
+            : `<p class="muted small shop-no-size" role="status">${esc(tr('shop.noSize'))}</p>`
+        }
         <button class="btn btn-red full" type="button" data-add="${esc(p.id)}"${soldOutAll ? ' disabled' : ''}>
-          ${soldOutAll ? 'Ausverkauft' : esc(tr('shop.add') || 'In den Warenkorb')}
+          ${soldOutAll ? esc(tr('shop.stockOut') || 'Ausverkauft') : esc(tr('shop.add') || 'In den Warenkorb')}
         </button>
       </div>
     </article>`;
@@ -218,7 +228,7 @@ function openQuickView(id) {
           </div>
         </div>
         <button type="button" class="btn btn-red full" id="shop-qv-add" data-qv-add="${esc(p.id)}" data-selected-variant="${esc(firstInStock ? firstInStock.id : '')}"${!p.inStock ? ' disabled' : ''}>
-          ${p.inStock ? 'In den Warenkorb' : 'Ausverkauft'}
+          ${p.inStock ? esc(tr('shop.add') || 'In den Warenkorb') : esc(tr('shop.stockOut') || 'Ausverkauft')}
         </button>
       </div>
     </div>
@@ -611,6 +621,9 @@ document.addEventListener('change', (e) => {
   if (!(target instanceof HTMLSelectElement)) return;
   const prodId = target.getAttribute('data-size');
   if (!prodId) return;
+  selectedVariants.set(prodId, target.value);
+  const chosenOpt = target.options[target.selectedIndex];
+  if (chosenOpt) target.setAttribute('title', chosenOpt.textContent.trim());
   const p = findProduct(prodId);
   if (!p) return;
   const v = findVariant(p, target.value);

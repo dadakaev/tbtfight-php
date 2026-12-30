@@ -411,10 +411,91 @@ check("Admin search finds shop products and shows their status",
       f"HTTP {code}, titles={titles}, subtitles={subs}")
 code_guest, _ = http_req(f"{php}/api/admin/search?q=Suchtest")
 check("Admin search stays closed for guests", code_guest == 401, f"HTTP {code_guest}")
+# archived products stay searchable for shop admins (proposal, pending sign-off)
+_, prod_arch = http_req(f"{gw}/rest/v1/shop_products", "POST", svc, {
+    "gym_id": gym_id, "slug": "suchtest-archived", "name": "Suchtest Shirt Archiviert",
+    "price_cents": 1000, "status": "archived"})
+if isinstance(prod_arch, list) and prod_arch:
+    created_ids.append(prod_arch[0]["id"])
+code, sres2 = http_req(f"{php}/api/admin/search?q=Suchtest", "GET",
+                       {"Authorization": "Bearer " + tok_owner})
+grp2 = next((g for g in (sres2.get("groups") or []) if g.get("key") == "products"), None) if code == 200 else None
+titles2 = [i.get("title") for i in (grp2 or {}).get("items", [])]
+subs2 = [i.get("subtitle") for i in (grp2 or {}).get("items", [])]
+check("Admin search also reaches archived products",
+      code == 200 and "Suchtest Shirt Archiviert" in titles2 and "Archiviert" in subs2,
+      f"HTTP {code}, titles={titles2}")
+# a member without shop permissions must not see the admin search at all
+code_member, _ = http_req(f"{php}/api/admin/search?q=Suchtest", "GET",
+                          {"Authorization": "Bearer " + tok_a})
+check("Admin search rejects members without shop permission", code_member in (401, 403), f"HTTP {code_member}")
 for pid in created_ids:
     http_req(f"{gw}/rest/v1/shop_products?id=eq.{pid}", "DELETE", svc)
 if other_gym != gym_id:
     http_req(f"{gw}/rest/v1/gyms?id=eq.{other_gym}", "DELETE", svc)
+
+# 15. A failed catalogue query must answer 502 catalog_unavailable (each query separately)
+import subprocess as _sp
+def psql(sql):
+    return _sp.run(["docker", "exec", "tbt-stg-db", "psql", "-U", "postgres", "-d", "postgres", "-q", "-c", sql],
+                   capture_output=True, text=True)
+# one published product with an active variant so all three queries really run
+_, sp_prod = http_req(f"{gw}/rest/v1/shop_products", "POST", svc, {
+    "gym_id": gym_id, "slug": "failtest-shirt", "name": "Failtest Shirt", "price_cents": 1500, "status": "published"})
+fail_prod_id = sp_prod[0]["id"] if isinstance(sp_prod, list) and sp_prod else None
+_, sp_var = http_req(f"{gw}/rest/v1/shop_variants", "POST", svc, {
+    "product_id": fail_prod_id, "size_label": "M", "sku": "FAILTEST-M", "stock_qty": 2, "is_active": True})
+fail_var_id = sp_var[0]["id"] if isinstance(sp_var, list) and sp_var else None
+code_base, body_base = http_req(f"{php}/api/shop/products")
+check("Catalogue API answers 200 for a healthy catalogue",
+      code_base == 200 and body_base.get("ok") is True and any(p.get("slug") == "failtest-shirt" for p in body_base.get("products", [])),
+      f"HTTP {code_base}")
+for table, column, label in (("shop_categories", "is_active", "categories"),
+                             ("shop_products", "status", "products"),
+                             ("shop_variants", "is_active", "variants")):
+    psql(f'ALTER TABLE public.{table} RENAME COLUMN {column} TO {column}_tmp')
+    try:
+        code_f, body_f = http_req(f"{php}/api/shop/products")
+    finally:
+        psql(f'ALTER TABLE public.{table} RENAME COLUMN {column}_tmp TO {column}')
+    check(f"Failed {label} query answers 502 catalog_unavailable",
+          code_f == 502 and isinstance(body_f, dict) and body_f.get("error") == "catalog_unavailable"
+          and "message" not in body_f and "details" not in body_f,
+          f"HTTP {code_f}, body={body_f}")
+code_rec, body_rec = http_req(f"{php}/api/shop/products")
+check("Catalogue recovers after the failed query is fixed",
+      code_rec == 200 and body_rec.get("ok") is True, f"HTTP {code_rec}")
+
+# 16. The order path must answer 503 and write nothing when the catalogue query fails
+_, before_orders = http_req(f"{gw}/rest/v1/shop_orders?select=id", "GET", svc)
+before_count = len(before_orders) if isinstance(before_orders, list) else -1
+def stock_of(vid):
+    _, rows = http_req(f"{gw}/rest/v1/shop_variants?id=eq.{vid}&select=stock_qty,reserved_qty", "GET", svc)
+    return (rows[0]["stock_qty"], rows[0]["reserved_qty"]) if isinstance(rows, list) and rows else None
+stock_before = stock_of(fail_var_id)
+cart_payload = {
+    "customerName": "Failtest Kunde", "customerPhone": "+436760000000", "customerEmail": "failtest@example.invalid",
+    "fulfillmentMethod": "pickup", "paymentMethod": "cash",
+    "items": [{"id": "failtest-shirt", "qty": 1, "variantId": fail_var_id}],
+}
+psql("ALTER TABLE public.shop_products RENAME COLUMN status TO status_tmp")
+try:
+    code_o, body_o = http_req(f"{php}/api/shop/orders", "POST",
+                              {"Content-Type": "application/json"}, cart_payload)
+finally:
+    psql("ALTER TABLE public.shop_products RENAME COLUMN status_tmp TO status")
+_, after_orders = http_req(f"{gw}/rest/v1/shop_orders?select=id", "GET", svc)
+after_count = len(after_orders) if isinstance(after_orders, list) else -1
+stock_after = stock_of(fail_var_id)
+check("Order path answers 503 when the catalogue fails",
+      code_o == 503, f"HTTP {code_o}, body={body_o}")
+check("Failed order writes no order and leaves stock untouched",
+      before_count == after_count and stock_before == stock_after,
+      f"orders {before_count}->{after_count}, stock {stock_before}->{stock_after}")
+if fail_var_id:
+    http_req(f"{gw}/rest/v1/shop_variants?id=eq.{fail_var_id}", "DELETE", svc)
+if fail_prod_id:
+    http_req(f"{gw}/rest/v1/shop_products?id=eq.{fail_prod_id}", "DELETE", svc)
 
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
