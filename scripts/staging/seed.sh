@@ -92,7 +92,7 @@ req("POST", "/rest/v1/member_payments", {"id": "dddddddd-0000-4000-8000-00000000
 t_id = "eeeeeeee-0000-4000-8000-000000000001"
 req("POST", "/rest/v1/tournaments", {"id": t_id, "gym_id": gym_id, "name": "TBT Staging Open 2026", "slug": "tbt-staging-open", "date": "2026-12-29", "status": "live"}, prefer="resolution=ignore-duplicates")
 for i in (1, 2, 3):
-    req("POST", "/rest/v1/tournament_registrations", {"id": f"ffffffff-0000-4000-8000-00000000000{i}", "tournament_id": t_id, "fighter_name": f"Fighter STG {i}", "status": "pending"}, prefer="resolution=ignore-duplicates")
+    req("POST", "/rest/v1/tournament_registrations", {"id": f"ffffffff-0000-4000-8000-00000000000{i}", "tournament_id": t_id, "fighter_name": f"Fighter STG {i}", "guest_name": f"Fighter STG {i}", "guest_club": f"Staging Gym {i}", "discipline": "grappling", "experience_level": "beginner", "status": "pending"}, prefer="resolution=ignore-duplicates")
 
 print("[OK] Seeded idempotent staging club: 5 real Auth users, 1 session (17:00-18:00 UTC), 3 payments, 3 tournament registrations.")
 print(f"[OK] Test account credentials saved ONLY in {acct_file} (chmod 600, values hidden).")

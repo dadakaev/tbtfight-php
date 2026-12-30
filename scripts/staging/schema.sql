@@ -162,7 +162,7 @@ CREATE TABLE IF NOT EXISTS public.tournament_registrations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tournament_id uuid REFERENCES public.tournaments(id) ON DELETE CASCADE,
   division_id uuid REFERENCES public.tournament_divisions(id) ON DELETE SET NULL,
-  fighter_name text NOT NULL,
+  fighter_name text,
   status text NOT NULL DEFAULT 'pending',
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -343,3 +343,7 @@ ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS weigh_in_at timestamptz;
 ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS is_public boolean NOT NULL DEFAULT true;
 ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS description text;
 ALTER TABLE public.gym_settings ADD COLUMN IF NOT EXISTS theme jsonb;
+
+-- The PHP write path (POST /api/admin/tournaments/{id}/registrations) never sets
+-- fighter_name; guests are stored in guest_name. Keep the legacy column optional.
+ALTER TABLE public.tournament_registrations ALTER COLUMN fighter_name DROP NOT NULL;
