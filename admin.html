@@ -708,69 +708,69 @@
           </div>
 
           <div class="card card-accent-gold" id="tourn-add-entry-card" data-no-collapse="1">
-            <h3>Teilnehmer eintragen (Mitglied oder Gast)</h3>
-            <p class="small muted">Voranmeldungen von Instagram, TikTok, WhatsApp oder spontane Walk-ins direkt erfassen.</p>
+            <h3 data-i18n="form.title">Teilnehmer eintragen (Mitglied oder Gast)</h3>
+            <p class="small muted" data-i18n="form.intro">Voranmeldungen von Instagram, TikTok, WhatsApp oder spontane Walk-ins direkt erfassen.</p>
             <form id="tourn-entry-form" class="admin-form-grid" style="margin-top:8px;">
               <div>
-                <label class="small muted" for="te-member">Club-Mitglied (oder leer für Gast)</label>
+                <label class="small muted" for="te-member" data-i18n="form.member_label">Club-Mitglied (oder leer für Gast)</label>
                 <select id="te-member" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
               </div>
               <div id="te-guest-wrap">
-                <label class="small muted" for="te-guest-name">Gast-Name (falls kein Mitglied)</label>
-                <input id="te-guest-name" type="text" maxlength="80" placeholder="z. B. Ali Kaya" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+                <label class="small muted" for="te-guest-name" data-i18n="form.guest_label">Gast-Name (falls kein Mitglied)</label>
+                <input id="te-guest-name" type="text" maxlength="80" placeholder="z. B. Ali Kaya" data-i18n-ph="form.guest_ph" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               </div>
               <div>
-                <label class="small muted" for="te-club">Club / Team</label>
-                <input id="te-club" type="text" maxlength="80" placeholder="TBT Fight Club oder Gast-Gym" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+                <label class="small muted" for="te-club" data-i18n="form.club_label">Club / Team</label>
+                <input id="te-club" type="text" maxlength="80" placeholder="TBT Fight Club oder Gast-Gym" data-i18n-ph="form.club_ph" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               </div>
               <div>
-                <label class="small muted" for="te-contact">Kontakt (IG / WhatsApp, nur intern)</label>
-                <input id="te-contact" type="text" maxlength="120" placeholder="@insta oder +43…" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+                <label class="small muted" for="te-contact" data-i18n="form.contact_label">Kontakt (IG / WhatsApp, nur intern)</label>
+                <input id="te-contact" type="text" maxlength="120" placeholder="@insta oder +43…" data-i18n-ph="form.contact_ph" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               </div>
               <div>
-                <label class="small muted" for="te-disc">Disziplin *</label>
+                <label class="small muted" for="te-disc" data-i18n="form.disc_label">Disziplin *</label>
                 <select id="te-disc" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
                   <option value="grappling">Grappling</option>
-                  <option value="mma_sparring">MMA-Sparring (Jugend)</option>
+                  <option value="mma_sparring" data-i18n="form.disc_mma">MMA-Sparring (Jugend)</option>
                 </select>
               </div>
               <div>
-                <label class="small muted" for="te-exp">Erfahrung</label>
+                <label class="small muted" for="te-exp" data-i18n="form.exp_label">Erfahrung</label>
                 <select id="te-exp" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
                   <option value="beginner" data-i18n="tourn.exp_beginner">Anfänger</option>
                   <option value="advanced" data-i18n="tourn.exp_advanced">Fortgeschritten</option>
                 </select>
               </div>
               <div>
-                <label class="small muted" for="te-age">Altersgruppe</label>
-                <input id="te-age" type="text" maxlength="30" placeholder="z. B. U14, U18, Erw." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+                <label class="small muted" for="te-age" data-i18n="form.age_label">Altersgruppe</label>
+                <input id="te-age" type="text" maxlength="30" placeholder="z. B. U14, U18, Erw." data-i18n-ph="form.age_ph" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               </div>
               <div>
                 <label class="small muted" for="te-weight" data-i18n="tourn.weight_label">Gewicht Abwaage (kg)</label>
-                <input id="te-weight" type="number" step="0.1" min="15" max="200" inputmode="decimal" placeholder="z. B. 64.5" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+                <input id="te-weight" type="number" step="0.1" min="15" max="200" inputmode="decimal" placeholder="z. B. 64.5" data-i18n-ph="form.weight_ph" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               </div>
               <div>
-                <label class="small muted" for="te-div">Klasse / Pool (optional)</label>
+                <label class="small muted" for="te-div" data-i18n="form.div_label">Klasse / Pool (optional)</label>
                 <select id="te-div" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);"></select>
               </div>
               <div>
-                <label class="small muted" for="te-source">Quelle</label>
+                <label class="small muted" for="te-source" data-i18n="form.source_label">Quelle</label>
                 <select id="te-source" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
                   <option value="instagram">Instagram</option>
                   <option value="whatsapp">WhatsApp</option>
                   <option value="tiktok">TikTok</option>
-                  <option value="walk_in">Walk-in (Halle)</option>
-                  <option value="admin">Admin / App</option>
+                  <option value="walk_in" data-i18n="form.source_walkin">Walk-in (Halle)</option>
+                  <option value="admin" data-i18n="form.source_admin">Admin / App</option>
                 </select>
               </div>
               <div style="display:flex;flex-direction:column;gap:4px;">
                 <label style="display:inline-flex;align-items:center;gap:8px;min-height:36px;">
                   <input type="checkbox" id="te-headgear" style="width:18px;height:18px;" />
-                  <span class="small">Kopfschutz OK</span>
+                  <span class="small" data-i18n="form.headgear">Kopfschutz OK</span>
                 </label>
                 <label style="display:inline-flex;align-items:center;gap:8px;min-height:36px;">
                   <input type="checkbox" id="te-shinguards" style="width:18px;height:18px;" />
-                  <span class="small">Schienbeinschutz OK</span>
+                  <span class="small" data-i18n="form.shinguards">Schienbeinschutz OK</span>
                 </label>
               </div>
               <button type="submit" class="btn btn-red" id="te-submit-btn">+ <span data-i18n="tourn.enter_btn">Teilnehmer eintragen</span></button>
@@ -1224,7 +1224,7 @@
 
   <script src="/assets/auth.js?v=20261215c"></script>
   <script src="/assets/blog.js?v=20261215c"></script>
-  <script src="/assets/admin-core.js?v=20261229m"></script>
+  <script src="/assets/admin-core.js?v=20261229o"></script>
   <script>
     document.getElementById('logout-btn').addEventListener('click', () => window.TBTAuth.signOut());
 
@@ -1462,7 +1462,7 @@
   <script src="/assets/admin-blog.js?v=20261229"></script>
   <script src="/assets/admin-settings.js?v=20261229"></script>
   <script src="/assets/admin-team.js?v=20261229"></script>
-  <script src="/assets/admin-turnier.js?v=20261229p"></script>
+  <script src="/assets/admin-turnier.js?v=20261229q"></script>
   <script src="/assets/admin-members.js?v=20261229i"></script>
   <script src="/assets/admin-member-profile.js?v=20261229"></script>
   <script src="/assets/admin-finance.js?v=20261229"></script>

@@ -45,6 +45,12 @@
       return `Sieger: ${winName} (${map[m.result_type] || m.result_type}${m.red_score || m.blue_score ? ` ${m.red_score}:${m.blue_score}` : ''}${dur})`;
     }
 
+    // The API flags entries whose name is the server-side guest fallback, so the
+    // label can be translated without touching real names.
+    function entryName(e) {
+      return e && e.name_fallback ? TT('form.guest_fallback', 'Gast') : (e && e.name) || '';
+    }
+
     // Calendar dates are stored as date-only (YYYY-MM-DD); never run them through Date()
     // to avoid a timezone shift of one day.
     function fmtDateOnlyDE(iso) {
@@ -219,14 +225,18 @@
       const teMember = document.getElementById('te-member');
       if (teMember) {
         const cur = teMember.value;
-        teMember.innerHTML = '<option value="">— Gast ohne App-Konto —</option>' +
+        teMember.innerHTML = `<option value="">${esc(TT('form.member_opt', '— Gast ohne App-Konto —'))}</option>` +
           (allMembersCache || []).map((m) => `<option value="${esc(m.id)}">${esc(m.full_name)}</option>`).join('');
         if (cur) teMember.value = cur;
       }
       const divOpts = `<option value="">${esc(TT('tourn.no_class_opt', '— Ohne Klasse —'))}</option>` +
         divs.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
       const teDiv = document.getElementById('te-div');
-      if (teDiv) teDiv.innerHTML = divOpts;
+      if (teDiv) {
+        const curDiv = teDiv.value;
+        teDiv.innerHTML = divOpts;
+        if (curDiv) teDiv.value = curDiv;
+      }
 
       const tmDiv = document.getElementById('tm-div');
       if (tmDiv) {
@@ -234,7 +244,7 @@
           ? divs.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')
           : '<option value="">Erst Klasse anlegen</option>';
       }
-      const entryOpts = entries.map((e) => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.club)}${e.actual_weight_kg ? `, ${e.actual_weight_kg} kg` : ''})</option>`).join('');
+      const entryOpts = entries.map((e) => `<option value="${esc(e.id)}">${esc(entryName(e))} (${esc(e.club)}${e.actual_weight_kg ? `, ${e.actual_weight_kg} kg` : ''})</option>`).join('');
       const tmRed = document.getElementById('tm-red');
       const tmBlue = document.getElementById('tm-blue');
       if (tmRed) tmRed.innerHTML = entryOpts;
@@ -510,7 +520,7 @@
           <div class="flat-list-row att-row-pending">
             <div style="min-width:0;flex:1 1 240px;">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <strong>${esc(e.name)}</strong>
+                <strong>${esc(entryName(e))}</strong>
                 <span class="pill pill-red">${esc(TT('tourn.pill_new_request', 'Neue Anfrage'))}</span>
                 <span class="pill pill-gold">${esc(fmtDiscLabel(e.discipline))}</span>
               </div>
@@ -522,8 +532,8 @@
               </div>
             </div>
             <div class="att-controls">
-              <button type="button" class="btn btn-gold btn-sm" data-tp-approve="${esc(e.id)}" aria-label="${esc(e.name)} ${esc(TT('tourn.approve', '✓ Annehmen'))}">${esc(TT('tourn.approve', '✓ Annehmen'))}</button>
-              <button type="button" class="att-status-btn is-reject" data-tp-deny="${esc(e.id)}" aria-label="${esc(e.name)} ${esc(TT('tourn.deny', '✕ Ablehnen'))}">${esc(TT('tourn.deny', '✕ Ablehnen'))}</button>
+              <button type="button" class="btn btn-gold btn-sm" data-tp-approve="${esc(e.id)}" aria-label="${esc(entryName(e))} ${esc(TT('tourn.approve', '✓ Annehmen'))}">${esc(TT('tourn.approve', '✓ Annehmen'))}</button>
+              <button type="button" class="att-status-btn is-reject" data-tp-deny="${esc(e.id)}" aria-label="${esc(entryName(e))} ${esc(TT('tourn.deny', '✕ Ablehnen'))}">${esc(TT('tourn.deny', '✕ Ablehnen'))}</button>
             </div>
           </div>
         `;
@@ -586,7 +596,7 @@
           <div class="flat-list-row" data-te-row="${esc(e.id)}">
             <div style="min-width:0;flex:1 1 240px;">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <strong>${esc(e.name)}</strong>
+                <strong>${esc(entryName(e))}</strong>
                 ${stPill}
                 <span class="pill pill-gold">${esc(fmtDiscLabel(e.discipline))}</span>
                 <span class="pill ${isWeighed ? 'pill-green' : ''} tourn-weigh-pill">${esc(weighLabel)}</span>
@@ -599,15 +609,15 @@
               </div>
             </div>
             <div class="att-controls" style="flex-wrap:wrap;">
-              <input type="number" step="0.1" min="15" max="200" inputmode="decimal" placeholder="kg" value="${e.actual_weight_kg !== null ? esc(e.actual_weight_kg) : ''}" data-te-weight="${esc(e.id)}" aria-label="${esc(TT('tourn.weight_kg_aria', 'Gewicht in kg'))} · ${esc(e.name)}" style="width:82px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
-              <select data-te-div-assign="${esc(e.id)}" aria-label="Klasse für ${esc(e.name)}" style="min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;max-width:190px;">${divOptions}</select>
+              <input type="number" step="0.1" min="15" max="200" inputmode="decimal" placeholder="kg" value="${e.actual_weight_kg !== null ? esc(e.actual_weight_kg) : ''}" data-te-weight="${esc(e.id)}" aria-label="${esc(TT('tourn.weight_kg_aria', 'Gewicht in kg'))} · ${esc(entryName(e))}" style="width:82px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
+              <select data-te-div-assign="${esc(e.id)}" aria-label="${esc(entryName(e))} ${esc(TT('tourn.class_for', 'Klasse wählen'))}" style="min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;max-width:190px;">${divOptions}</select>
               ${isMma ? `
                 <button type="button" class="tourn-gear-btn ${e.has_headgear ? 'is-ok' : 'is-warn'}" data-te-gear="${esc(e.id)}:headgear:${e.has_headgear ? '0' : '1'}">${e.has_headgear ? '✓' : '!'} Kopfschutz</button>
                 <button type="button" class="tourn-gear-btn ${e.has_shinguards ? 'is-ok' : 'is-warn'}" data-te-gear="${esc(e.id)}:shinguards:${e.has_shinguards ? '0' : '1'}">${e.has_shinguards ? '✓' : '!'} Schienbein</button>
               ` : ''}
-              <button type="button" class="att-status-btn is-confirm ${e.status === 'checked_in' ? 'is-active' : ''}" data-te-status="${esc(e.id)}:checked_in" aria-label="${esc(e.name)} einwiegen">✓</button>
-              <button type="button" class="att-status-btn is-reject ${e.status === 'no_show' ? 'is-active' : ''}" data-te-status="${esc(e.id)}:no_show" aria-label="${esc(e.name)} ${esc(TT('tourn.action_no_show', 'No-Show'))}">${esc(TT('tourn.action_no_show', 'No-Show'))}</button>
-              <button type="button" class="att-status-btn is-reject" data-te-del="${esc(e.id)}" aria-label="${esc(e.name)} löschen">✕</button>
+              <button type="button" class="att-status-btn is-confirm ${e.status === 'checked_in' ? 'is-active' : ''}" data-te-status="${esc(e.id)}:checked_in" aria-label="${esc(entryName(e))} ${esc(TT('tourn.weigh_in', 'einwiegen'))}">✓</button>
+              <button type="button" class="att-status-btn is-reject ${e.status === 'no_show' ? 'is-active' : ''}" data-te-status="${esc(e.id)}:no_show" aria-label="${esc(entryName(e))} ${esc(TT('tourn.action_no_show', 'No-Show'))}">${esc(TT('tourn.action_no_show', 'No-Show'))}</button>
+              <button type="button" class="att-status-btn is-reject" data-te-del="${esc(e.id)}" aria-label="${esc(entryName(e))} ${esc(TT('tourn.delete_entry', 'löschen'))}">✕</button>
             </div>
           </div>
         `;
@@ -894,7 +904,7 @@
       const memberId = document.getElementById('te-member').value;
       const guestName = document.getElementById('te-guest-name').value.trim();
       if (!memberId && !guestName) {
-        showStatus('Bitte Club-Mitglied wählen oder Gast-Name eingeben.', 'error');
+        showStatus(TT('form.err_empty', 'Bitte Club-Mitglied wählen oder Gast-Name eingeben.'), 'error');
         return;
       }
       const wRaw = document.getElementById('te-weight').value.trim();
@@ -917,7 +927,7 @@
         }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { showStatus(d.error || 'Teilnehmer konnte nicht eingetragen werden.', 'error'); return; }
+      if (!r.ok) { showStatus(d.error || TT('form.err_failed', 'Teilnehmer konnte nicht eingetragen werden.'), 'error'); return; }
       document.getElementById('tourn-entry-form').reset();
       document.getElementById('te-guest-wrap').style.display = 'block';
       showStatus(TT('tourn.msg_entry_added', 'Teilnehmer eingetragen.'));
@@ -952,6 +962,21 @@ window.addEventListener('tbt:langchange', () => {
   if (!tournBoard) { loadTournamentsAdmin(); return; }
   const pendingWeights = {};
   document.querySelectorAll('[data-te-weight]').forEach((inp) => { pendingWeights[inp.dataset.teWeight] = inp.value; });
+  const formSnapshot = {};
+  ['te-guest-name', 'te-club', 'te-contact', 'te-age', 'te-weight'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) formSnapshot[id] = el.value;
+  });
+  const checkSnapshot = {};
+  ['te-headgear', 'te-shinguards'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) checkSnapshot[id] = el.checked;
+  });
+  const selectSnapshot = {};
+  ['te-member', 'te-disc', 'te-exp', 'te-div', 'te-source'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) selectSnapshot[id] = el.value;
+  });
   const activeWeightId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.teWeight : null;
   renderTournamentSelectors();
   renderTournamentLiveCard();
@@ -963,6 +988,13 @@ window.addEventListener('tbt:langchange', () => {
     const inp = document.querySelector(`[data-te-weight="${id}"]`);
     if (inp && val !== '') inp.value = val;
   });
+  Object.entries(formSnapshot).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
+  Object.entries(selectSnapshot).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (Array.from(el.options).some((o) => o.value === val)) el.value = val;
+  });
+  Object.entries(checkSnapshot).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.checked = val; });
   if (activeWeightId) {
     const el = document.querySelector(`[data-te-weight="${activeWeightId}"]`);
     if (el) el.focus();

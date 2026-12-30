@@ -146,6 +146,8 @@ function tbt_build_tournament_board(string $idOrSlug, bool $includePrivate = fal
             'tournament_id' => $tid,
             'profile_id' => $pid !== '' ? $pid : null,
             'name' => $displayName,
+            // true when the name shown is the server-side guest fallback, not stored data
+            'name_fallback' => $prof === null && trim((string) ($r['guest_name'] ?? '')) === '',
             'club' => $club,
             'is_member' => $pid !== '',
             'discipline' => (string) ($r['discipline'] ?? 'grappling'),
