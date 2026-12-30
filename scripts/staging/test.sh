@@ -312,6 +312,16 @@ p4 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", col_probe],
 check("Public schedule query never selects class_sessions.name",
       p4.returncode == 0 and p4.stdout.strip() == "columns-ok", p4.stdout.strip() or p4.stderr.strip()[:80])
 
+# 12. Isolated schema contract: the real schedule query against a database with the
+#     published shape (no class_sessions.name, no class_sessions.gym_id)
+import os as _os
+_contract = _os.environ.get("TBT_REPO_DIR", "/opt/tbtfight/php") + "/scripts/staging/test_schema_contract.sh"
+p5 = subprocess.run(["bash", _contract],
+                    capture_output=True, text=True, timeout=300)
+check("Public schedule query runs on the published schema (name/gym_id absent)",
+      p5.returncode == 0 and "3 passed, 0 failed" in p5.stdout,
+      (p5.stdout.strip().splitlines() or [""])[-1] or p5.stderr.strip()[:80])
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY
