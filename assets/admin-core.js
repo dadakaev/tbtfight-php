@@ -12,6 +12,17 @@
       'nav.communication': 'Kommunikation',
       'nav.settings': 'Einstellungen',
       'nav.more': 'Mehr',
+      'nav.logout': 'Abmelden',
+      'tourn.entries_title': 'Abwaage & Teilnehmer-Checkliste',
+      'tourn.disc_all': 'Alle Disziplinen',
+      'tourn.no_class_opt': '— Ohne Klasse —',
+      'tourn.exp_beginner': 'Anfänger',
+      'tourn.exp_advanced': 'Fortgeschritten',
+      'tourn.action_no_show': 'No-Show',
+      'tourn.weight_kg_aria': 'Gewicht in kg',
+      'tourn.weight_label': 'Gewicht Abwaage (kg)',
+      'unit.kg': 'kg',
+      'dock.training_aria': 'Trainingsplan',
       'qa.qr_checkin': 'QR Check-In',
       'kpi.checkins_7d': 'Check-ins (7 Tage)',
       'method.transfer': 'Überweisung',
@@ -97,6 +108,17 @@
       'nav.communication': 'Коммуникации',
       'nav.settings': 'Настройки',
       'nav.more': 'Ещё',
+      'nav.logout': 'Выйти',
+      'tourn.entries_title': 'Взвешивание и проверка участников',
+      'tourn.disc_all': 'Все дисциплины',
+      'tourn.no_class_opt': '— Без класса —',
+      'tourn.exp_beginner': 'Начинающие',
+      'tourn.exp_advanced': 'Продвинутые',
+      'tourn.action_no_show': 'Отметить неявку',
+      'tourn.weight_kg_aria': 'Вес в кг',
+      'tourn.weight_label': 'Вес при взвешивании (кг)',
+      'unit.kg': 'кг',
+      'dock.training_aria': 'Расписание тренировок',
       'qa.qr_checkin': 'Отметить по QR-коду',
       'kpi.checkins_7d': 'Посещения за 7 дней',
       'method.transfer': 'Банковский перевод',
@@ -175,7 +197,9 @@
 
   function getLang() {
     try {
-      const saved = (localStorage.getItem('tbt_lang') || document.documentElement.lang || 'de').toLowerCase();
+      const saved = (localStorage.getItem('tbt_lang')
+        || localStorage.getItem('tbt_lang_v1')
+        || document.documentElement.lang || 'de').toLowerCase();
       return saved.startsWith('ru') ? 'ru' : 'de';
     } catch {
       return 'de';
@@ -232,6 +256,8 @@
     const next = String(lang || 'de').toLowerCase().startsWith('ru') ? 'ru' : 'de';
     try {
       localStorage.setItem('tbt_lang', next);
+      // keep the public site's switcher (LANG_KEY in assets/i18n.js) in sync
+      localStorage.setItem('tbt_lang_v1', next);
       document.documentElement.lang = next;
     } catch { /* ignore */ }
     applyI18n(document);

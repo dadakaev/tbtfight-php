@@ -41,6 +41,21 @@
     return dockLabel(meta);
   }
 
+  function escAttr(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // Full accessible name per dock entry; the visible label stays short.
+  function dockAriaLabel(meta) {
+    const core = window.TBTAdminCore;
+    const key = meta.id === 'training' ? 'dock.training_aria' : DOCK_I18N[meta.id];
+    if (core && typeof core.t === 'function' && key) {
+      const v = core.t(key);
+      if (v && v !== key) return v;
+    }
+    return meta.id === 'training' ? 'Trainingsplan' : meta.label;
+  }
+
   function getDockBadges() {
     const base = window.__tbtDockBadges || { turnier: 0, payments: 0, shop: 0 };
     const shopBadge = document.getElementById('tab-badge-shop-open');
@@ -85,7 +100,7 @@
       if (activeId === id) cls.push('is-active');
       if (meta.isPrimaryCta) cls.push('is-center-cta');
       return `
-        <button type="button" class="${cls.join(' ')}" ${activeId === id ? 'aria-current="page"' : ''} data-dock-tab="${id === 'training' ? 'checkin' : id}">
+        <button type="button" class="${cls.join(' ')}" ${activeId === id ? 'aria-current="page"' : ''} data-dock-tab="${id === 'training' ? 'checkin' : id}" aria-label="${escAttr(dockAriaLabel(meta))}">
           ${meta.svg}
           <span class="kab-dock-lbl">${dockLabel(meta)}</span>
           ${bCnt > 0 ? `<span class="kab-dock-badge">${bCnt}</span>` : ''}

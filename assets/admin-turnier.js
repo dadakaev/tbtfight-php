@@ -45,6 +45,13 @@
       return `Sieger: ${winName} (${map[m.result_type] || m.result_type}${m.red_score || m.blue_score ? ` ${m.red_score}:${m.blue_score}` : ''}${dur})`;
     }
 
+    // Calendar dates are stored as date-only (YYYY-MM-DD); never run them through Date()
+    // to avoid a timezone shift of one day.
+    function fmtDateOnlyDE(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || '');
+    }
+
     function TT(key, fallback) {
       const core = window.TBTAdminCore;
       if (core && typeof core.t === 'function') {
@@ -141,7 +148,7 @@
         const preferred = adminTournamentsList.find((t) => t.status === 'live') || adminTournamentsList[0];
         selectedTournamentId = preferred.id;
       }
-      sel.innerHTML = adminTournamentsList.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.date)})</option>`).join('');
+      sel.innerHTML = adminTournamentsList.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(fmtDateOnlyDE(t.date || t.event_date || ''))})</option>`).join('');
       sel.value = selectedTournamentId;
       await loadTournamentBoard();
     }
@@ -193,7 +200,7 @@
           (allMembersCache || []).map((m) => `<option value="${esc(m.id)}">${esc(m.full_name)}</option>`).join('');
         if (cur) teMember.value = cur;
       }
-      const divOpts = '<option value="">— Noch ohne Klasse —</option>' +
+      const divOpts = `<option value="">${esc(TT('tourn.no_class_opt', '— Ohne Klasse —'))}</option>` +
         divs.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
       const teDiv = document.getElementById('te-div');
       if (teDiv) teDiv.innerHTML = divOpts;
@@ -485,7 +492,7 @@
                 <span class="pill pill-gold">${esc(fmtDiscLabel(e.discipline))}</span>
               </div>
               <div class="small muted" style="margin-top:2px;">
-                ${esc(e.club)}${e.age_group ? ` · ${esc(e.age_group)}` : ''}${e.weight_category ? ` · ${esc(e.weight_category)}` : ''} · ${e.experience_level === 'advanced' ? 'Fortgeschritten' : 'Anfänger'}
+                ${esc(e.club)}${e.age_group ? ` · ${esc(e.age_group)}` : ''}${e.weight_category ? ` · ${esc(e.weight_category)}` : ''} · ${e.experience_level === 'advanced' ? esc(TT('tourn.exp_advanced', 'Fortgeschritten')) : esc(TT('tourn.exp_beginner', 'Anfänger'))}
                 ${e.guest_contact ? ` · Kontakt: <strong>${esc(e.guest_contact)}</strong>` : ''}
                 ${isMma ? ` · Kopfschutz: ${e.has_headgear ? 'Ja' : 'Nein'}, Schienbein: ${e.has_shinguards ? 'Ja' : 'Nein'}` : ''}
                 ${e.notes ? ` · Notiz: ${esc(e.notes)}` : ''}
@@ -543,11 +550,11 @@
             : `<span class="pill pill-gold">${esc(TT('tourn.status_approved', 'Gemeldet'))}</span>`);
         const isWeighed = Boolean(e.weighed_in) || (e.actual_weight_kg !== null && e.actual_weight_kg !== undefined && e.actual_weight_kg !== '');
         const weighLabel = isWeighed
-          ? `${TT('tourn.weighed_in', 'Eingewogen')}${e.actual_weight_kg ? ` · ${String(e.actual_weight_kg).replace('.', ',')} kg` : ''}`
+          ? `${TT('tourn.weighed_in', 'Eingewogen')}${e.actual_weight_kg ? ` · ${String(e.actual_weight_kg).replace('.', ',')} ${TT('unit.kg', 'kg')}` : ''}`
           : TT('tourn.not_weighed', 'Nicht eingewogen');
         const divMeta = divs.find((d) => d.id === e.division_id) || null;
         const classLabel = divMeta ? divMeta.name : TT('tourn.no_class', 'Ohne Klasse');
-        const divOptions = `<option value="">— Ohne Klasse —</option>` + divs
+        const divOptions = `<option value="">${esc(TT('tourn.no_class_opt', '— Ohne Klasse —'))}</option>` + divs
           .filter((d) => d.discipline === e.discipline)
           .map((d) => `<option value="${esc(d.id)}" ${e.division_id === d.id ? 'selected' : ''}>${esc(d.name)}</option>`)
           .join('');
@@ -559,24 +566,24 @@
                 <strong>${esc(e.name)}</strong>
                 ${stPill}
                 <span class="pill pill-gold">${esc(fmtDiscLabel(e.discipline))}</span>
-                <span class="tourn-weigh-pill ${isWeighed ? 'is-weighed' : ''}">${esc(weighLabel)}</span>
-                <span class="tourn-weigh-pill tourn-class-pill ${divMeta ? '' : 'is-missing'}">${esc(classLabel)}</span>
+                <span class="pill ${isWeighed ? 'pill-green' : ''} tourn-weigh-pill">${esc(weighLabel)}</span>
+                <span class="pill ${divMeta ? '' : 'pill-red'} tourn-weigh-pill tourn-class-pill">${esc(classLabel)}</span>
               </div>
               <div class="small muted" style="margin-top:2px;">
-                ${esc(e.club)}${e.age_group ? ` · ${esc(e.age_group)}` : ''} · ${e.experience_level === 'advanced' ? 'Fortgeschritten' : 'Anfänger'}
+                ${esc(e.club)}${e.age_group ? ` · ${esc(e.age_group)}` : ''} · ${e.experience_level === 'advanced' ? esc(TT('tourn.exp_advanced', 'Fortgeschritten')) : esc(TT('tourn.exp_beginner', 'Anfänger'))}
                 ${e.guest_contact ? ` · Kontakt: ${esc(e.guest_contact)}` : ''}
                 ${gearMissing ? ` · <span style="color:var(--red-text);font-weight:700;">Schutz unvollständig!</span>` : ''}
               </div>
             </div>
             <div class="att-controls" style="flex-wrap:wrap;">
-              <input type="number" step="0.1" min="15" max="200" inputmode="decimal" placeholder="kg" value="${e.actual_weight_kg !== null ? esc(e.actual_weight_kg) : ''}" data-te-weight="${esc(e.id)}" aria-label="Gewicht in kg für ${esc(e.name)}" style="width:82px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
+              <input type="number" step="0.1" min="15" max="200" inputmode="decimal" placeholder="kg" value="${e.actual_weight_kg !== null ? esc(e.actual_weight_kg) : ''}" data-te-weight="${esc(e.id)}" aria-label="${esc(TT('tourn.weight_kg_aria', 'Gewicht in kg'))} · ${esc(e.name)}" style="width:82px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;" />
               <select data-te-div-assign="${esc(e.id)}" aria-label="Klasse für ${esc(e.name)}" style="min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;max-width:190px;">${divOptions}</select>
               ${isMma ? `
                 <button type="button" class="tourn-gear-btn ${e.has_headgear ? 'is-ok' : 'is-warn'}" data-te-gear="${esc(e.id)}:headgear:${e.has_headgear ? '0' : '1'}">${e.has_headgear ? '✓' : '!'} Kopfschutz</button>
                 <button type="button" class="tourn-gear-btn ${e.has_shinguards ? 'is-ok' : 'is-warn'}" data-te-gear="${esc(e.id)}:shinguards:${e.has_shinguards ? '0' : '1'}">${e.has_shinguards ? '✓' : '!'} Schienbein</button>
               ` : ''}
               <button type="button" class="att-status-btn is-confirm ${e.status === 'checked_in' ? 'is-active' : ''}" data-te-status="${esc(e.id)}:checked_in" aria-label="${esc(e.name)} einwiegen">✓</button>
-              <button type="button" class="att-status-btn is-reject ${e.status === 'no_show' ? 'is-active' : ''}" data-te-status="${esc(e.id)}:no_show" aria-label="${esc(e.name)} No-Show">No-Show</button>
+              <button type="button" class="att-status-btn is-reject ${e.status === 'no_show' ? 'is-active' : ''}" data-te-status="${esc(e.id)}:no_show" aria-label="${esc(e.name)} ${esc(TT('tourn.action_no_show', 'No-Show'))}">${esc(TT('tourn.action_no_show', 'No-Show'))}</button>
               <button type="button" class="att-status-btn is-reject" data-te-del="${esc(e.id)}" aria-label="${esc(e.name)} löschen">✕</button>
             </div>
           </div>
@@ -915,5 +922,25 @@
 
 if (typeof loadTournamentsAdmin === 'function') { loadTournamentsAdmin(); }
 
-// Re-render translated tournament strings after a language switch (keeps selection and inputs).
-window.addEventListener('tbt:langchange', () => { loadTournamentsAdmin(); });
+// Re-render translated tournament strings after a language switch.
+// Keeps the selected tournament, filter/search values and unsaved weight inputs.
+window.addEventListener('tbt:langchange', () => {
+  if (!tournBoard) { loadTournamentsAdmin(); return; }
+  const pendingWeights = {};
+  document.querySelectorAll('[data-te-weight]').forEach((inp) => { pendingWeights[inp.dataset.teWeight] = inp.value; });
+  const activeWeightId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.teWeight : null;
+  renderTournamentSelectors();
+  renderTournamentLiveCard();
+  renderTournamentQueue();
+  renderTournamentPending();
+  renderTournamentEntries();
+  renderTournamentDivisionsAndRankings();
+  Object.entries(pendingWeights).forEach(([id, val]) => {
+    const inp = document.querySelector(`[data-te-weight="${id}"]`);
+    if (inp && val !== '') inp.value = val;
+  });
+  if (activeWeightId) {
+    const el = document.querySelector(`[data-te-weight="${activeWeightId}"]`);
+    if (el) el.focus();
+  }
+});

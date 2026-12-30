@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/styles.css?v=20261229j" />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261229l" />
   <link rel="stylesheet" href="/assets/vintage.css?v=20261229b" />
 </head>
 <body class="admin-page">
@@ -43,7 +43,7 @@
       </a>
 
       <div class="header-actions">
-        <button class="login-back-ticket" type="button" id="logout-btn">Abmelden</button>
+        <button class="login-back-ticket" type="button" id="logout-btn" data-i18n="nav.logout">Abmelden</button>
       </div>
     </div>
   </header>
@@ -736,8 +736,8 @@
               <div>
                 <label class="small muted" for="te-exp">Erfahrung</label>
                 <select id="te-exp" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-                  <option value="beginner">Anfänger</option>
-                  <option value="advanced">Fortgeschritten</option>
+                  <option value="beginner" data-i18n="tourn.exp_beginner">Anfänger</option>
+                  <option value="advanced" data-i18n="tourn.exp_advanced">Fortgeschritten</option>
                 </select>
               </div>
               <div>
@@ -745,7 +745,7 @@
                 <input id="te-age" type="text" maxlength="30" placeholder="z. B. U14, U18, Erw." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               </div>
               <div>
-                <label class="small muted" for="te-weight">Gewicht Abwaage (kg)</label>
+                <label class="small muted" for="te-weight" data-i18n="tourn.weight_label">Gewicht Abwaage (kg)</label>
                 <input id="te-weight" type="number" step="0.1" min="15" max="200" inputmode="decimal" placeholder="z. B. 64.5" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
               </div>
               <div>
@@ -778,11 +778,11 @@
 
           <div class="card" id="tourn-entries-card" data-no-collapse="1">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-              <h3>Abwaage &amp; Teilnehmer-Checkliste</h3>
+              <h3 data-i18n="tourn.entries_title">Abwaage &amp; Teilnehmer-Checkliste</h3>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <input id="tourn-entry-search" class="att-search-input" type="search" placeholder="Name oder Club suchen…" aria-label="Turnier-Teilnehmer suchen" data-i18n-ph="search.tourn_ph" data-i18n-aria="tourn.entry_search_aria" />
                 <select id="tourn-entry-disc-filter" style="min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-size:16px;">
-                  <option value="all">Alle Disziplinen</option>
+                  <option value="all" data-i18n="tourn.disc_all">Alle Disziplinen</option>
                   <option value="grappling">Grappling</option>
                   <option value="mma_sparring">MMA-Sparring</option>
                 </select>
@@ -812,8 +812,8 @@
               <div>
                 <label class="small muted" for="td-exp">Level</label>
                 <select id="td-exp" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">
-                  <option value="beginner">Anfänger</option>
-                  <option value="advanced">Fortgeschritten</option>
+                  <option value="beginner" data-i18n="tourn.exp_beginner">Anfänger</option>
+                  <option value="advanced" data-i18n="tourn.exp_advanced">Fortgeschritten</option>
                   <option value="all">Offen</option>
                 </select>
               </div>
@@ -1223,7 +1223,7 @@
 
   <script src="/assets/auth.js?v=20261215c"></script>
   <script src="/assets/blog.js?v=20261215c"></script>
-  <script src="/assets/admin-core.js?v=20261229j"></script>
+  <script src="/assets/admin-core.js?v=20261229k"></script>
   <script>
     document.getElementById('logout-btn').addEventListener('click', () => window.TBTAuth.signOut());
 
@@ -1461,12 +1461,12 @@
   <script src="/assets/admin-blog.js?v=20261229"></script>
   <script src="/assets/admin-settings.js?v=20261229"></script>
   <script src="/assets/admin-team.js?v=20261229"></script>
-  <script src="/assets/admin-turnier.js?v=20261229j"></script>
+  <script src="/assets/admin-turnier.js?v=20261229m"></script>
   <script src="/assets/admin-members.js?v=20261229i"></script>
   <script src="/assets/admin-member-profile.js?v=20261229"></script>
   <script src="/assets/admin-finance.js?v=20261229"></script>
   <script src="/assets/admin-checkin.js?v=20261229i"></script>
-  <script src="/assets/admin-dock.js?v=20261229h"></script>
+  <script src="/assets/admin-dock.js?v=20261229k"></script>
   <script src="/assets/admin-shell.js?v=20261229"></script>
   <script src="/assets/shop-admin.js?v=20261229b"></script>
   <script src="/assets/collapsible.js?v=1"></script>
