@@ -477,6 +477,36 @@ function fulfillmentLabel(o) {
   return (o.shortKey && tr(o.shortKey)) || o.short || o.label;
 }
 
+// Known system options are recognised by their stable id, so an API payload
+// without `short`/`shortKey` is still shown in the active language. Unknown or
+// individually maintained options keep their original wording.
+const FULFILLMENT_SHORT_KEYS = {
+  pickup: 'shop.fulfillmentPickup',
+  shipping_standard: 'shop.fulfillmentStd',
+  shipping_express: 'shop.fulfillmentExp',
+};
+
+// The pickup address is taken from the option's own label, e.g.
+// "Abholung im Club (Hasnerstraße 76, 1160 Wien)". No hard-coded second address.
+function fulfillmentAddress(o) {
+  if (o.detail) return String(o.detail).trim();
+  const m = String(o.label || '').match(/\(([^()]+)\)\s*$/);
+  return m ? m[1].trim() : '';
+}
+
+function normalizeShippingOptions(list) {
+  return list.map((o) => {
+    const out = Object.assign({}, o);
+    const key = FULFILLMENT_SHORT_KEYS[out.id];
+    if (key && !out.shortKey && !out.short) out.shortKey = key;
+    if (out.id === 'pickup') {
+      const addr = fulfillmentAddress(out);
+      if (addr) out.detail = addr;
+    }
+    return out;
+  });
+}
+
 function renderFulfillmentOptions() {
   const sel = document.querySelector('#shop-fulfillment');
   if (!sel) return;
@@ -484,7 +514,11 @@ function renderFulfillmentOptions() {
   sel.innerHTML = SHIPPING_OPTIONS.map(
     (o) =>
       `<option value="${esc(o.id)}">${esc(fulfillmentLabel(o))}${
-        o.priceCents > 0 ? ` (+${fmt(o.priceCents)})` : ` (${esc(free)})`
+        Number(o.priceCents) > 0
+          ? ` (+${fmt(o.priceCents)})`
+          : Number(o.priceCents) === 0
+            ? ` (${esc(free)})`
+            : ''
       }</option>`
   ).join('');
   sel.value = selectedFulfillment;
@@ -788,7 +822,7 @@ async function loadCatalog() {
       CATEGORIES = data.categories;
     }
     if (Array.isArray(data.shippingOptions) && data.shippingOptions.length) {
-      SHIPPING_OPTIONS = data.shippingOptions;
+      SHIPPING_OPTIONS = normalizeShippingOptions(data.shippingOptions);
     }
     if (data.whatsappNumber) WHATSAPP_NUMBER = String(data.whatsappNumber);
     shopLoadError = false;
@@ -799,6 +833,8 @@ async function loadCatalog() {
     renderFilterBar();
     renderProducts();
     renderCart();
+    renderFulfillmentOptions();
+    syncFulfillmentNote();
   }
 }
 

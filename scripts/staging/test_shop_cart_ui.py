@@ -154,6 +154,75 @@ IMAGE_BOX = """(() => {
 })()"""
 
 
+OPTIONS = """(() => {
+  const sel = document.getElementById('shop-fulfillment');
+  const note = document.querySelector('[data-fulfillment-note]');
+  return {
+    ids: Array.from(sel.options).map(o => o.value),
+    labels: Array.from(sel.options).map(o => o.textContent.trim()),
+    value: sel.value,
+    note: (note || {}).textContent || '',
+    noteHidden: !!(note || {}).hidden,
+    total: (document.querySelector('[data-cart-total]') || {}).textContent,
+  };
+})()"""
+
+# Intercepts only the catalog request: the payload is replaced by a synthetic
+# one, the app itself still runs its normal load path.
+SYNTHETIC_SHIPPING = json.dumps([
+    {"id": "pickup", "label": "Abholung im Club (Testgasse 9, 1010 Teststadt)", "priceCents": 0},
+    {"id": "shipping_standard", "label": "Standard-Versand (AT)", "priceCents": 1234},
+    {"id": "custom_delivery", "label": "Sonderlieferung (nach Absprache)", "priceCents": 500},
+])
+
+
+def install_synthetic_catalog(shipping_json):
+    source = """(() => {
+      const orig = window.fetch;
+      window.fetch = async (...args) => {
+        const res = await orig(...args);
+        try {
+          const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+          if (url.indexOf('/api/shop/products') !== -1) {
+            const data = await res.clone().json();
+            data.shippingOptions = %s;
+            window.__syntheticShippingSeen = true;
+            return new Response(JSON.stringify(data), {
+              status: 200, headers: { 'Content-Type': 'application/json' }
+            });
+          }
+        } catch (e) {}
+        return res;
+      };
+    })()""" % shipping_json
+    res = cdp("Page.addScriptToEvaluateOnNewDocument", source=source)
+    return res.get("identifier")
+
+
+FOCUS_STATE = """(() => {
+  const a = document.activeElement;
+  const drawer = document.querySelector('[data-cart]');
+  return {
+    tag: a ? a.tagName : '',
+    id: a ? a.id || '' : '',
+    cls: a ? String(a.className || '') : '',
+    attr: a ? (a.getAttribute('data-cart-close') !== null ? 'close'
+          : a.getAttribute('data-inc') !== null ? 'inc'
+          : a.getAttribute('data-dec') !== null ? 'dec'
+          : a.getAttribute('data-cart-remove') !== null ? 'remove' : '') : '',
+    inDrawer: !!(drawer && a && drawer.contains(a)),
+    open: !!(drawer && drawer.classList.contains('open')),
+  };
+})()"""
+
+
+def tab(shift=False):
+    kwargs = {"key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9, "modifiers": 8 if shift else 0}
+    cdp("Input.dispatchKeyEvent", type="keyDown", **kwargs)
+    cdp("Input.dispatchKeyEvent", type="keyUp", **kwargs)
+    time.sleep(0.12)
+
+
 def switch_lang(lang):
     js("""(() => { const t = document.querySelector('[data-pub-menu-toggle]');
            if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); })()""")
@@ -295,6 +364,59 @@ def main():
         })()""")
         time.sleep(0.7)
         aligned = js(ALIGNED)
+        # the shipping select must follow the API payload, not only the built-in defaults
+        opts = js(OPTIONS)
+        check("API shipping options are localized in Russian",
+              opts["labels"][0].startswith("\u0421\u0430\u043c\u043e\u0432\u044b\u0432\u043e\u0437 \u0438\u0437 \u043a\u043b\u0443\u0431\u0430")
+              and opts["labels"][1].startswith("\u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u0430\u044f \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0430")
+              and opts["labels"][2].startswith("\u042d\u043a\u0441\u043f\u0440\u0435\u0441\u0441-\u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0430"),
+              json.dumps(opts["labels"], ensure_ascii=False))
+        js("""(() => { const s = document.getElementById('shop-fulfillment');
+               s.value = 'pickup'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""")
+        time.sleep(0.4)
+        opts = js(OPTIONS)
+        check("pickup address is readable below the select",
+              opts["note"] == "Hasnerstra\u00dfe 76, 1160 Wien" and not opts["noteHidden"], str(opts["note"]))
+
+        # a production-like payload without short/shortKey, with a different address,
+        # an unknown option and a fee on the standard option
+        ident = install_synthetic_catalog(SYNTHETIC_SHIPPING)
+        goto("/shop?v=ship_api", wait=3.0)
+        seen = js("window.__syntheticShippingSeen === true")
+        opts = js(OPTIONS)
+        check("synthetic catalog answer reaches the normal load path", seen is True, str(seen))
+        check("synthetic pickup label is localized with its own address",
+              opts["labels"][0].startswith("\u0421\u0430\u043c\u043e\u0432\u044b\u0432\u043e\u0437 \u0438\u0437 \u043a\u043b\u0443\u0431\u0430")
+              and opts["note"] == "Testgasse 9, 1010 Teststadt" and not opts["noteHidden"],
+              json.dumps(opts, ensure_ascii=False))
+        check("unknown option keeps its original wording and shows its own fee",
+              money(opts["labels"][2]) == "Sonderlieferung (nach Absprache) (+\u20ac 5,00)",
+              json.dumps(opts["labels"], ensure_ascii=False))
+        js("""(() => { const s = document.getElementById('shop-fulfillment');
+               s.value = 'shipping_standard'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""")
+        time.sleep(0.5)
+        opts = js(OPTIONS)
+        check("shipping option hides the pickup address and adds its fee",
+              opts["noteHidden"] and money(opts["total"]) == "\u20ac 159,34",
+              json.dumps({"note": opts["note"], "hidden": opts["noteHidden"], "total": opts["total"]}, ensure_ascii=False))
+        js("""(() => { const s = document.getElementById('shop-fulfillment');
+               s.value = 'pickup'; s.dispatchEvent(new Event('change', { bubbles: true })); })()""")
+        time.sleep(0.4)
+        cdp("Page.removeScriptToEvaluateOnNewDocument", identifier=ident)
+
+        # without any API options the built-in defaults stay usable
+        ident = install_synthetic_catalog("[]")
+        goto("/shop?v=ship_none", wait=3.0)
+        opts = js(OPTIONS)
+        check("local default options still work without API options",
+              len(opts["ids"]) == 3 and opts["ids"][0] == "pickup"
+              and opts["labels"][1].startswith("\u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u0430\u044f \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0430")
+              and opts["note"] == "Hasnerstra\u00dfe 76, 1160 Wien",
+              json.dumps(opts, ensure_ascii=False))
+        cdp("Page.removeScriptToEvaluateOnNewDocument", identifier=ident)
+        goto("/shop?v=focus", wait=3.0)
+        time.sleep(0.4)
+
         check("price and add button align across a row with a long size",
               aligned["prices"] == 1 and aligned["buttons"] == 1, json.dumps(aligned))
 
