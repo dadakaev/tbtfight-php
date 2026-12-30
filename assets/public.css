@@ -51,7 +51,8 @@ body.has-pub-dock { padding-bottom: calc(var(--pub-dock-h) + env(safe-area-inset
   min-width: 36px; min-height: 44px; padding: 0 8px; border: 0; background: transparent;
   color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em;
 }
-.pub-lang button.is-active { background: var(--text); color: var(--bg); }
+/* i18n marks the active language with .active, older markup uses .is-active */
+.pub-lang button.is-active, .pub-lang button.active { background: var(--text); color: var(--bg); }
 /* desktop keeps the language switch in the header */
 @media (min-width: 960px) { .pub-header__right .pub-lang { display: inline-flex; } }
 
