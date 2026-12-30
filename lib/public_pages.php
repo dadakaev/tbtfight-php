@@ -552,7 +552,7 @@ function tbt_public_week_plan_html(?DateTimeImmutable $now = null): string
     $now = $now ?? new DateTimeImmutable('now', $tz);
     $sessions = tbt_public_upcoming_sessions(40, $now);
     if (empty($sessions)) {
-        return '<p class="pub-today__empty-text" data-i18n="page.training.empty">Für diese Woche sind keine Einheiten veröffentlicht.</p>';
+        return '<p class="pub-today__empty-text" data-i18n="page.training.empty">Für die nächsten 14 Tage sind keine Termine veröffentlicht.</p>';
     }
     $groups = [];
     foreach ($sessions as $s) {
@@ -563,7 +563,7 @@ function tbt_public_week_plan_html(?DateTimeImmutable $now = null): string
         $groups[$start->format('Y-m-d')][] = $s;
     }
     if (empty($groups)) {
-        return '<p class="pub-today__empty-text" data-i18n="page.training.empty">Für diese Woche sind keine Einheiten veröffentlicht.</p>';
+        return '<p class="pub-today__empty-text" data-i18n="page.training.empty">Für die nächsten 14 Tage sind keine Termine veröffentlicht.</p>';
     }
     $out = '';
     foreach ($groups as $day => $list) {

@@ -27,6 +27,38 @@ PHP_CONTAINER = "tbt-stg-php"
 PRESETS = ("mono-dark", "fight-dark", "vintage")
 WIDTHS = (320, 390)
 
+CSS_BADGE = r"""
+(() => {
+  const parse = (c) => {
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(',').map(x => parseFloat(x));
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  };
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+  const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a),
+                              b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
+  const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+  const hint = document.querySelector('.pub-hint');
+  if (!hint) return { hint: false };
+  const live = hint.querySelector('[data-i18n="home.live"].pub-hint__badge');
+  if (!live) return { hint: true, badge: false, href: hint.getAttribute('href') };
+  const cs = getComputedStyle(live);
+  const pageBg = parse(getComputedStyle(document.body).backgroundColor);
+  let bgc = parse(cs.backgroundColor);
+  if (!bgc || bgc.a === 0) return { hint: true, badge: false, reason: 'transparent background' };
+  bgc = bgc.a < 1 ? over(bgc, pageBg) : bgc;
+  let fgc = parse(cs.color);
+  fgc = fgc.a < 1 ? over(fgc, bgc) : fgc;
+  const box = live.getBoundingClientRect();
+  return { hint: true, badge: true, text: live.textContent.trim(), bg: cs.backgroundColor,
+           color: cs.color, ratio: Math.round(ratio(fgc, bgc) * 100) / 100,
+           visible: box.width > 0 && box.height > 0 };
+})()
+"""
+
 CSS_CONTRAST = r"""
 (() => {
   const parse = (c) => {
@@ -49,7 +81,7 @@ CSS_CONTRAST = r"""
   };
   const pageBg = parse(getComputedStyle(document.body).backgroundColor);
   const out = [];
-  document.querySelectorAll('.pub-btn--primary, .pub-hint__badge').forEach((el) => {
+  document.querySelectorAll('.pub-btn--primary').forEach((el) => {
     const cs = getComputedStyle(el);
     let bgc = parse(cs.backgroundColor);
     if (!bgc) return;
@@ -59,7 +91,7 @@ CSS_CONTRAST = r"""
     out.push({ el: el.className, bg: cs.backgroundColor, color: cs.color,
                ratio: Math.round(ratio(fgc, bgc) * 100) / 100 });
   });
-  if (!out.length) return { error: 'no accent surface found' };
+  if (!out.length) return { error: 'no primary button found' };
   out.sort((a, b) => a.ratio - b.ratio);
   return { lowest: out[0], checked: out.length };
 })()
@@ -135,6 +167,12 @@ def main():
             print(f"contrast {preset}: {m}")
             if not m or m.get("error") or m["lowest"]["ratio"] < 4.5:
                 failures.append(f"contrast {preset}: {m}")
+            b = js(CSS_BADGE)
+            print(f"live badge {preset}: {b}")
+            if b and b.get("hint") and b.get("href") == "/turnier":
+                # a running tournament must show a visible, readable LIVE badge
+                if not b.get("badge") or not b.get("visible") or b["ratio"] < 4.5:
+                    failures.append(f"live badge {preset}: {b}")
         # date must appear only once in the next-training block
         goto("/")
         block = js("""(() => { const t = document.querySelector('.pub-today');
