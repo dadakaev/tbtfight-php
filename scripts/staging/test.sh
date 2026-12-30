@@ -260,15 +260,21 @@ place_probe = (
     '$diff = tbt_public_today_html($now, ["status" => "ok", "items" => ['
     '  $mk("a", "Kinder Grappling (4-13)", "Hasnerstrasse 76", 18),'
     '  $mk("b", "Erwachsene Grappling", "Matte 2", 19)]]);'
+    '$tomorrow = tbt_public_today_html($now, ["status" => "ok", "items" => ['
+    '  ["id" => "c", "title" => "Kids BJJ", "place" => "Hasnerstrasse 76",'
+    '   "starts" => new DateTimeImmutable("2026-03-30 18:00", $tz),'
+    '   "ends" => new DateTimeImmutable("2026-03-30 19:00", $tz)]]]);'
     'echo (substr_count($same, "pub-today__place") === 1 && substr_count($same, "Hasnerstrasse 76") === 1'
     '      && substr_count($same, "pub-nowrap") === 1) ? "same-ok " : "same-FAIL ";'
     'echo (substr_count($diff, "pub-today__place") === 0 && substr_count($diff, "Hasnerstrasse 76") === 1'
-    '      && substr_count($diff, "Matte 2") === 1) ? "diff-ok" : "diff-FAIL";'
+    '      && substr_count($diff, "Matte 2") === 1) ? "diff-ok " : "diff-FAIL ";'
+    'echo (str_contains($tomorrow, \'data-i18n="weekday.\') && !str_contains($tomorrow, \'&lt;span\'))'
+    '      ? "meta-ok" : "meta-FAIL";'
 )
 p2 = subprocess.run(["docker", "exec", "tbt-stg-php", "php", "-r", place_probe],
                     capture_output=True, text=True, timeout=60)
-check("Schedule rows share one location when identical and keep per-row places otherwise",
-      p2.returncode == 0 and p2.stdout.strip() == "same-ok diff-ok", p2.stdout.strip() or p2.stderr.strip()[:80])
+check("Schedule rows share one location, keep per-row places and never escape the weekday markup",
+      p2.returncode == 0 and p2.stdout.strip() == "same-ok diff-ok meta-ok", p2.stdout.strip() or p2.stderr.strip()[:80])
 
 # 10. Tournament hint: only the fixed prefix comes from the dictionary, the name stays verbatim
 hint_php = r'''<?php

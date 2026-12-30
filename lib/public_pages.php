@@ -341,17 +341,19 @@ function tbt_public_today_html(?DateTimeImmutable $now = null, ?array $state = n
 function tbt_public_session_row_html(array $session, bool $withDate, bool $withPlace = true): string
 {
     $time = $session['starts']->format('H:i') . ' – ' . $session['ends']->format('H:i');
+    // The weekday label is trusted markup (it carries its own data-i18n span), the location
+    // is user data — escape only that part, never the joined string.
     $meta = [];
     if ($withDate) {
         $meta[] = tbt_public_weekday_label($session['starts'], 'short') . ', ' . $session['starts']->format('d.m.');
     }
     if ($withPlace && $session['place'] !== '') {
-        $meta[] = $session['place'];
+        $meta[] = tbt_public_e($session['place']);
     }
     return '<li class="pub-today__row">'
         . '<span class="pub-today__time">' . tbt_public_e($time) . '</span>'
         . '<span class="pub-today__body"><strong class="pub-today__name">' . tbt_public_course_name_html($session['title']) . '</strong>'
-        . (empty($meta) ? '' : '<span class="pub-today__meta">' . tbt_public_e(implode(' · ', $meta)) . '</span>')
+        . (empty($meta) ? '' : '<span class="pub-today__meta">' . implode(' · ', $meta) . '</span>')
         . '</span></li>';
 }
 
