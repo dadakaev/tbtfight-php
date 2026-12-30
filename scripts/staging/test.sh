@@ -222,12 +222,20 @@ finally:
     cleanup_sessions()
 
 # 8. Image priority and the two schedule states (empty result vs failed request)
-hero_preload = '<link rel="preload" as="image" href="/assets/images/hero-gym.jpg"' in home
+hero_preload = bool(re.search(r'<link rel="preload" as="image"[^>]*imagesrcset="[^"]*hero-gym-960\.webp', home))
 hero_eager = bool(re.search(r'<img src="/assets/images/hero-gym\.jpg"[^>]*loading="eager"', home))
-tile_loading = re.findall(r'<a class="pub-tile"[^>]*><img src="[^"]+" alt="[^"]*"[^>]*loading="([a-z]+)"', home)
+tile_loading = re.findall(r'<a class="pub-tile"[^>]*><picture>.*?<img src="[^"]+" alt="[^"]*"[^>]*loading="([a-z]+)"', home, re.S)
 check("Hero photo is preloaded and loaded eagerly; the first tile row does not wait for a scroll",
       hero_preload and hero_eager and tile_loading[:2] == ["eager", "eager"],
       f"preload={hero_preload}, eager={hero_eager}, tiles={tile_loading}")
+webp_sources = len(re.findall(r'<source type="image/webp" srcset="[^"]+\.webp', home))
+check("Homepage liefert WebP-Varianten per <picture> (Hero, Kacheln, Trainer)",
+      webp_sources >= 3, f"sources={webp_sources}")
+check("Homepage nutzt self-hosted Fonts statt fonts.googleapis.com",
+      "fonts.googleapis.com" not in home and "/assets/fonts.css" in home,
+      f"google={'fonts.googleapis.com' in home}")
+check("Homepage bildet die Programmkacheln als <picture> mit srcset ab",
+      bool(re.search(r'<source type="image/webp" srcset="[^"]*program-[^"]*400w', home)))
 
 import subprocess
 php_probe = (

@@ -8,10 +8,23 @@
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+    # Versionierte Assets (?v=<filemtime>) für die Cache-Header weiter unten markieren
+    RewriteCond %{QUERY_STRING} (^|&)v=
+    RewriteRule \.(css|js|svg|png|jpg|jpeg|webp|ico|woff2?)$ - [E=TBT_VERSIONED:1]
+
     # Serve existing static assets directly
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule \.(css|js|svg|png|jpg|jpeg|webp|ico|woff2?|json)$ - [L]
 
     # Route everything else through index.php
     RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Cache-Header: versionierte Assets (?v=<filemtime>) dürfen lange liegen bleiben,
+# alles andere (Bilder, Fonts, unversionierte Dateien) nur einen Tag.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|webp|jpg|jpeg|png|svg|ico|woff2)$">
+        Header set Cache-Control "public, max-age=31536000, immutable" env=TBT_VERSIONED
+        Header set Cache-Control "public, max-age=86400" env=!TBT_VERSIONED
+    </FilesMatch>
 </IfModule>

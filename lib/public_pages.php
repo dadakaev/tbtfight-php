@@ -409,6 +409,27 @@ function tbt_public_weekday_label(DateTimeImmutable $when, string $style = 'shor
 }
 
 /**
+ * WebP-Varianten (…-640.webp, …-960.webp …) zu einem Bildpfad als srcset.
+ * Liefert einen leeren String, wenn keine Varianten im Dateisystem liegen.
+ */
+function tbt_public_webp_srcset(string $src): string
+{
+    $path = '/' . ltrim($src, '/');
+    if (!str_starts_with($path, '/assets/images/')) {
+        return '';
+    }
+    $base = (string) preg_replace('/\.[a-z0-9]+$/i', '', $path);
+    $parts = [];
+    foreach ([400, 512, 600, 640, 768, 800, 960, 1024, 1344] as $w) {
+        $file = __DIR__ . '/..' . $base . '-' . $w . '.webp';
+        if (is_file($file)) {
+            $parts[] = $base . '-' . $w . '.webp?v=' . (int) (@filemtime($file) ?: 1) . ' ' . $w . 'w';
+        }
+    }
+    return implode(', ', $parts);
+}
+
+/**
  * Compact program tiles for the homepage (2x2 on mobile, one row on wide screens).
  *
  * @param array<int, array<string, string>> $programs
@@ -429,8 +450,17 @@ function tbt_public_render_program_tiles_html(array $programs): string
         $altAttr = $pair['ru'] !== $pair['de']
             ? ' data-ru-alt="' . tbt_public_e($pair['ru']) . '"'
             : '';
+        $imgHtml = '<img src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '"' . $altAttr . ' width="400" height="300" loading="' . $loading . '" decoding="async" />';
+        $srcset = tbt_public_webp_srcset($img);
+        if ($srcset !== '') {
+            // Auf dem Handy ist die Kachel ~47vw breit: 400w reicht für 2x, statt 1152 px zu laden.
+            $imgHtml = '<picture>'
+                . '<source type="image/webp" srcset="' . tbt_public_e($srcset) . '" sizes="(max-width: 640px) 47vw, (max-width: 960px) 31vw, 380px" />'
+                . $imgHtml
+                . '</picture>';
+        }
         $out .= '<a class="pub-tile" href="/training#prog-' . tbt_public_e((string) ($prog['id'] ?? '')) . '">'
-            . '<img src="' . tbt_public_e($img) . '" alt="' . tbt_public_e($title) . '"' . $altAttr . ' width="400" height="300" loading="' . $loading . '" decoding="async" />'
+            . $imgHtml
             . '<span class="pub-tile__title"' . tbt_program_text_attr($pair) . '>' . tbt_public_e($title) . '</span>'
             . '</a>';
     }

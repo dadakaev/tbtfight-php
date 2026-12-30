@@ -570,6 +570,13 @@ function tbt_bust_asset_versions(string $html): string
         'assets/pwa-install.js',
         'assets/public.css',
         'assets/public-nav.js',
+        'assets/fonts.css',
+        'assets/images/hero-gym-640.webp',
+        'assets/images/hero-gym-960.webp',
+        'assets/images/hero-gym-1344.webp',
+        'assets/images/bekhan-mentor-corner-512.webp',
+        'assets/images/bekhan-mentor-corner-768.webp',
+        'assets/images/bekhan-mentor-corner-1024.webp',
     ];
     foreach ($assets as $rel) {
         $full = __DIR__ . '/' . $rel;

@@ -118,7 +118,7 @@ body.pub-menu-open { overflow: hidden; }
   flex: 1 1 auto; min-width: 0; min-height: 48px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   border: 0; border-radius: 12px; background: transparent; color: var(--muted);
-  font: inherit; font-size: 11px; font-weight: 600; padding: 4px 2px; text-align: center;
+  font: inherit; font-size: 12px; font-weight: 600; padding: 4px 2px; text-align: center;
 }
 .pub-dock__lbl { display: block; max-width: 100%; overflow-wrap: anywhere; line-height: 1.15; }
 .pub-dock__item.is-active { color: var(--text); }
@@ -613,4 +613,24 @@ body.pub-page .product-visual {
   min-height: 44px;
   padding: 12px 14px;
   text-align: center;
+}
+
+/* ------------------------------------------------- mobile touch targets */
+/* Inline-Textlinks waren 17–23 px hoch; auf Phones bekommen sie eine
+   44-px-Zeile, ohne dass sich die Optik (Unterstreichung, Schriftgröße) ändert. */
+@media (max-width: 959px) {
+  .pub-logo { min-height: 44px; }
+  .pub-hint,
+  .pub-link,
+  .pub-contact__list a,
+  .pub-footer__route,
+  .pub-footer__links a,
+  .pub-footer__contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .pub-section-head { align-items: center; }
+  .pub-contact__list { gap: 0 16px; }
+  .pub-footer__links, .pub-footer__contact { gap: 0; }
 }

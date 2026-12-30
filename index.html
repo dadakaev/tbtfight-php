@@ -6,7 +6,9 @@
   <title>TBT Fight Club Wien | Grappling, Kampfsport &amp; Team-Shop</title>
   <meta name="description" content="TBT Fight Club in 1160 Wien (Hasnerstraße 76, U3/U6). Training für Kinder (4–13) und Jugendliche/Erwachsene (14+), Gründer &amp; Cheftrainer Bekhan Bachaev." />
   <meta name="theme-color" content="#1E1E1E" />
-  <link rel="preload" as="image" href="/assets/images/hero-gym.jpg" fetchpriority="high" />
+  <link rel="preload" as="image" type="image/webp" fetchpriority="high"
+        imagesrcset="/assets/images/hero-gym-640.webp 640w, /assets/images/hero-gym-960.webp 960w, /assets/images/hero-gym-1344.webp 1344w"
+        imagesizes="100vw" />
   <link rel="icon" type="image/png" href="/assets/images/tbt-logo.png" />
   <link rel="apple-touch-icon" href="/assets/images/tbt-logo.png" />
   <link rel="image_src" href="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.jpg?v=2" />
@@ -26,9 +28,8 @@
   <meta name="twitter:title" content="TBT Fight Club Wien | Grappling, Kampfsport &amp; Team-Shop" />
   <meta name="twitter:description" content="TBT Fight Club in 1160 Wien (Hasnerstraße 76). Kindertraining (4–13) &amp; Erwachsene (14+)." />
   <meta name="twitter:image" content="https://tbtfight.apps.dadakaev.tech/assets/images/og-logo.jpg?v=2" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Roboto+Slab:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-b65aef.woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/fonts.css" />
   <link rel="stylesheet" href="/assets/styles.css" />
   <link rel="stylesheet" href="/assets/vintage.css" />
   <link rel="stylesheet" href="/assets/mobile-modern.css" />
@@ -40,7 +41,11 @@
   <main id="top">
     <section class="pub-hero" id="probetraining" aria-labelledby="hero-title">
       <div class="pub-hero__media">
-        <img src="/assets/images/hero-gym.jpg" alt="Trainingshalle des TBT Fight Club Wien" width="1344" height="756" loading="eager" fetchpriority="high" decoding="async" />
+        <picture>
+          <source type="image/webp" sizes="100vw"
+                  srcset="/assets/images/hero-gym-640.webp 640w, /assets/images/hero-gym-960.webp 960w, /assets/images/hero-gym-1344.webp 1344w" />
+          <img src="/assets/images/hero-gym.jpg" alt="Trainingshalle des TBT Fight Club Wien" width="1344" height="756" loading="eager" fetchpriority="high" decoding="async" />
+        </picture>
       </div>
       <div class="pub-wrap pub-hero__body">
         <span class="pub-hero__eyebrow" data-i18n="home.eyebrow">Wien · Hasnerstraße 76 · U3 / U6</span>
@@ -88,7 +93,11 @@
         <span id="trainer"></span>
         <h2 class="pub-h2" id="club-title" data-i18n="home.club">Unser Club</h2>
         <div class="pub-club">
-          <img class="pub-club__img" src="/assets/images/bekhan-mentor-corner.jpg" alt="Cheftrainer Bekhan Bachaev beim TBT Fight Club Wien" width="1024" height="1024" loading="lazy" decoding="async" />
+          <picture>
+            <source type="image/webp" sizes="(max-width: 768px) 88vw, 420px"
+                    srcset="/assets/images/bekhan-mentor-corner-512.webp 512w, /assets/images/bekhan-mentor-corner-768.webp 768w, /assets/images/bekhan-mentor-corner-1024.webp 1024w" />
+            <img class="pub-club__img" src="/assets/images/bekhan-mentor-corner.jpg" alt="Cheftrainer Bekhan Bachaev beim TBT Fight Club Wien" width="1024" height="1024" loading="lazy" decoding="async" />
+          </picture>
           <div>
             <p class="pub-text" data-i18n="home.clubText">Der TBT Fight Club trainiert Kinder, Jugendliche und Erwachsene in 1160 Wien. Cheftrainer Bekhan Bachaev leitet jede Einheit persönlich – mit klarer Struktur, Respekt auf der Matte und einem Team, das Anfänger genauso aufnimmt wie Fortgeschrittene.</p>
             <div class="pub-actions" style="margin-top:12px;">
