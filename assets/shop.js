@@ -152,7 +152,10 @@ function renderProducts() {
                 `<option value="${esc(v.id)}"${firstInStock && v.id === firstInStock.id ? ' selected' : ''}${!v.inStock ? ' disabled' : ''}>${esc(v.size || tr('shop.singleSize'))}${esc(variantStockLabel(v))}</option>`
             )
             .join('')}
-        </select>`
+        </select>
+        <p class="shop-variant-note" data-variant-note="${esc(p.id)}">${esc(
+              (firstInStock ? (firstInStock.size || tr('shop.singleSize')) : '') + variantStockLabel(firstInStock)
+            )}</p>`
             : `<p class="muted small shop-no-size" role="status">${esc(tr('shop.noSize'))}</p>`
         }
         <button class="btn btn-red full" type="button" data-add="${esc(p.id)}"${soldOutAll ? ' disabled' : ''}>
@@ -623,7 +626,11 @@ document.addEventListener('change', (e) => {
   if (!prodId) return;
   selectedVariants.set(prodId, target.value);
   const chosenOpt = target.options[target.selectedIndex];
-  if (chosenOpt) target.setAttribute('title', chosenOpt.textContent.trim());
+  if (chosenOpt) {
+    target.setAttribute('title', chosenOpt.textContent.trim());
+    const note = document.querySelector(`[data-variant-note="${prodId}"]`);
+    if (note) note.textContent = chosenOpt.textContent.trim();
+  }
   const p = findProduct(prodId);
   if (!p) return;
   const v = findVariant(p, target.value);
