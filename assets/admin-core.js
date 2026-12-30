@@ -29,7 +29,55 @@
       'shop.pickup': 'Abholung im Gym',
       'task.tournament_open': 'offene Turnieranmeldungen',
       'task.orders_new': 'neue Bestellungen',
-      'search.placeholder': 'Suchen: Mitglied, Training, Artikel… (/)',
+      'search.placeholder': 'Im Club suchen',
+      'search.aria': 'Globale Suche: Mitglieder, Training, Turnier, Artikel, Bestellungen (Taste /)',
+      'tourn.sel_label': 'Ausgewähltes Turnier',
+      'tourn.sel_aria': 'Turnierauswahl',
+      'tourn.tabs_aria': 'Turnier Bereiche',
+      'tourn.status_planned': 'Geplant / Offen',
+      'tourn.status_live': 'LIVE (Läuft)',
+      'tourn.status_completed': 'Beendet',
+      'tourn.status_aria': 'Turnierstatus',
+      'tourn.live_page': 'Live-Seite /turnier ↗',
+      'tourn.qr_btn': 'QR-Codes (Anmeldung & Live)',
+      'tourn.new_btn': '+ Turnier',
+      'tourn.refresh': 'Aktualisieren',
+      'tourn.tab_matches': 'Kämpfe & Live',
+      'tourn.tab_entries': 'Teilnehmer & Waage',
+      'tourn.tab_divisions': 'Klassen & Ranking',
+      'tourn.pending_title': 'Neue Anmeldungen',
+      'tourn.pending_hint': 'Über den QR-Code eingereicht. Mit ✓ Annehmen wird der Teilnehmer offiziell ins Turnier aufgenommen.',
+      'tourn.approve': '✓ Annehmen',
+      'tourn.deny': '✕ Ablehnen',
+      'tourn.pill_new_request': 'Neue Anfrage',
+      'tourn.contact': 'Kontakt',
+      'tourn.headgear': 'Kopfschutz',
+      'tourn.shinguards': 'Schienbein',
+      'tourn.notes': 'Notiz',
+      'tourn.yes': 'Ja',
+      'tourn.no': 'Nein',
+      'tourn.empty_entries': 'Keine Teilnehmer passend gefunden.',
+      'tourn.empty_pending': 'Keine offenen Anmeldungen.',
+      'tourn.msg_updated': 'Teilnehmer aktualisiert.',
+      'tourn.msg_deleted': 'Teilnehmer entfernt.',
+      'tourn.msg_delete_fail': 'Konnte nicht gelöscht werden.',
+      'tourn.msg_created': 'Turnier erstellt.',
+      'tourn.msg_status': 'Turnierstatus aktualisiert.',
+      'tourn.msgs.no_winner': 'Bitte erst Sieger (Rot/Blau) oder Unentschieden antippen.',
+      'tourn.msg_no_winner': 'Bitte erst Sieger (Rot/Blau) oder Unentschieden antippen.',
+      'tourn.msg_class_deleted': 'Klasse gelöscht.',
+      'tourn.msg_entry_added': 'Teilnehmer eingetragen.',
+      'tourn.msg_class_created': 'Klasse erstellt.',
+      'tourn.kpi_new.1': '{n} neue Anfrage',
+      'tourn.kpi_new.n': '{n} neue Anfragen',
+      'tourn.kpi_starters.1': '{n} Starter',
+      'tourn.kpi_starters.n': '{n} Starter',
+      'tourn.kpi_weighed.1': '{n} eingewogen',
+      'tourn.kpi_weighed.n': '{n} eingewogen',
+      'tourn.kpi_matches': '{a} / {b} Kämpfe',
+      'tourn.badge_pending_aria': '{n} offene Anmeldungen',
+      'tourn.badge_pending.1': '{n} offene Anmeldung',
+      'tourn.badge_pending.n': '{n} offene Anmeldungen',
       'search.empty': 'Keine Treffer.',
       'search.loading': 'Suche…',
       'dash.today': 'Heute im Club',
@@ -125,7 +173,58 @@
       'shop.pickup': 'Самовывоз из клуба',
       'task.tournament_open': 'заявки на турнир · Открыты',
       'task.orders_new': 'заказа · Новые',
-      'search.placeholder': 'Поиск: участник, тренировка, статья… (/)',
+      'search.placeholder': 'Поиск по клубу',
+      'search.aria': 'Общий поиск: участники, тренировки, турниры, статьи, заказы (клавиша /)',
+      'tourn.sel_label': 'Выбранный турнир',
+      'tourn.sel_aria': 'Выбор турнира',
+      'tourn.tabs_aria': 'Разделы турнира',
+      'tourn.status_planned': 'Запланирован / открыт',
+      'tourn.status_live': 'В ЭФИРЕ (идёт)',
+      'tourn.status_completed': 'Завершён',
+      'tourn.status_aria': 'Статус турнира',
+      'tourn.live_page': 'Публичная страница /turnier ↗',
+      'tourn.qr_btn': 'QR-коды (заявка и эфир)',
+      'tourn.new_btn': '+ Турнир',
+      'tourn.refresh': 'Обновить',
+      'tourn.tab_matches': 'Бои и эфир',
+      'tourn.tab_entries': 'Участники и взвешивание',
+      'tourn.tab_divisions': 'Категории и рейтинг',
+      'tourn.pending_title': 'Новые заявки',
+      'tourn.pending_hint': 'Подано через QR-код. Кнопка «Принять» официально добавляет участника в турнир.',
+      'tourn.approve': '✓ Принять',
+      'tourn.deny': '✕ Отклонить',
+      'tourn.pill_new_request': 'Новая заявка',
+      'tourn.contact': 'Контакт',
+      'tourn.headgear': 'Шлем',
+      'tourn.shinguards': 'Щитки',
+      'tourn.notes': 'Заметка',
+      'tourn.yes': 'Да',
+      'tourn.no': 'Нет',
+      'tourn.empty_entries': 'Подходящих участников нет.',
+      'tourn.empty_pending': 'Открытых заявок нет.',
+      'tourn.msg_updated': 'Участник обновлён.',
+      'tourn.msg_deleted': 'Участник удалён.',
+      'tourn.msg_delete_fail': 'Не удалось удалить.',
+      'tourn.msg_created': 'Турнир создан.',
+      'tourn.msg_status': 'Статус турнира обновлён.',
+      'tourn.msg_no_winner': 'Сначала выберите победителя (красный/синий) или ничью.',
+      'tourn.msg_class_deleted': 'Категория удалена.',
+      'tourn.msg_entry_added': 'Участник добавлен.',
+      'tourn.msg_class_created': 'Категория создана.',
+      'tourn.kpi_new.1': '{n} заявка',
+      'tourn.kpi_new.2': '{n} заявки',
+      'tourn.kpi_new.5': '{n} заявок',
+      'tourn.kpi_starters.1': '{n} участник',
+      'tourn.kpi_starters.2': '{n} участника',
+      'tourn.kpi_starters.5': '{n} участников',
+      'tourn.kpi_weighed.1': '{n} взвешен',
+      'tourn.kpi_weighed.2': '{n} взвешено',
+      'tourn.kpi_weighed.5': '{n} взвешено',
+      'tourn.kpi_matches': '{a} / {b} боёв',
+      'tourn.badge_pending_aria': '{n} открытых заявок',
+      'tourn.badge_pending.1': '{n} открытая заявка',
+      'tourn.badge_pending.2': '{n} открытых заявки',
+      'tourn.badge_pending.5': '{n} открытых заявок',
       'search.empty': 'Ничего не найдено.',
       'search.loading': 'Поиск…',
       'dash.today': 'Сегодня в клубе',
@@ -231,6 +330,26 @@
     }
   }
 
+  // Plural-aware lookup: keys are stored as base.1 / base.2 / base.5 (ru) and
+  // base.1 / base.n (de). Returns the text with {n} replaced.
+  function tPlural(base, n) {
+    const lang = getLang();
+    const k = Math.max(0, Number(n) || 0);
+    let suffix;
+    if (lang === 'ru') {
+      const m10 = k % 10;
+      const m100 = k % 100;
+      if (m10 === 1 && m100 !== 11) suffix = '1';
+      else if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) suffix = '2';
+      else suffix = '5';
+    } else {
+      suffix = k === 1 ? '1' : 'n';
+    }
+    let txt = t(`${base}.${suffix}`);
+    if (txt === `${base}.${suffix}`) txt = t(`${base}.1`);
+    return String(txt).replace('{n}', String(k));
+  }
+
   function applyI18n(root) {
     const scope = root || document;
     if (!scope || !scope.querySelectorAll) return;
@@ -274,7 +393,7 @@
     }
   }
 
-  window.TBTAdminCore = { I18N, getLang, setLang, t, applyI18n, escHtml, fmtEur, fmtDate, toast };
+  window.TBTAdminCore = { I18N, getLang, setLang, t, tPlural, applyI18n, escHtml, fmtEur, fmtDate, toast };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => applyI18n(document));

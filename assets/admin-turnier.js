@@ -61,6 +61,23 @@
       return fallback;
     }
 
+    function TP(base, n) {
+      const core = window.TBTAdminCore;
+      if (core && typeof core.tPlural === 'function') return core.tPlural(base, n);
+      return `${n}`;
+    }
+
+    // Mirrors the native select value into a wrapping line so long titles stay readable.
+    function updateSelectedTournamentText() {
+      const el = document.getElementById('tourn-selected-full');
+      const sel = document.getElementById('tourn-select');
+      if (!el || !sel) return;
+      const opt = sel.options[sel.selectedIndex];
+      const txt = opt && opt.value ? opt.textContent.trim() : '';
+      el.textContent = txt;
+      el.style.display = txt ? 'block' : 'none';
+    }
+
     function setTournNotice(kind) {
       const el = document.getElementById('tourn-state-notice');
       if (!el) return;
@@ -150,6 +167,7 @@
       }
       sel.innerHTML = adminTournamentsList.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(fmtDateOnlyDE(t.date || t.event_date || ''))})</option>`).join('');
       sel.value = selectedTournamentId;
+      updateSelectedTournamentText();
       await loadTournamentBoard();
     }
 
@@ -175,10 +193,15 @@
       window.__tbtDockBadges.turnier = pendCnt;
       if (typeof renderAdminDock === 'function') renderAdminDock();
       if (subBadge) { subBadge.textContent = String(pendCnt); subBadge.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
-      if (kpiPend) { kpiPend.textContent = `${pendCnt} neue Anfrage${pendCnt === 1 ? '' : 'n'}`; kpiPend.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
-      document.getElementById('tourn-kpi-entries').textContent = `${sum.entriesCount || 0} Starter`;
-      document.getElementById('tourn-kpi-weighed').textContent = `${sum.checkedInCount || 0} eingewogen`;
-      document.getElementById('tourn-kpi-matches').textContent = `${sum.matchesCompleted || 0} / ${sum.matchesTotal || 0} Kämpfe`;
+      if (kpiPend) { kpiPend.textContent = TP('tourn.kpi_new', pendCnt); kpiPend.style.display = pendCnt > 0 ? 'inline-flex' : 'none'; }
+      document.getElementById('tourn-kpi-entries').textContent = TP('tourn.kpi_starters', Number(sum.entriesCount || 0));
+      document.getElementById('tourn-kpi-weighed').textContent = TP('tourn.kpi_weighed', Number(sum.checkedInCount || 0));
+      document.getElementById('tourn-kpi-matches').textContent = String(TT('tourn.kpi_matches', '{a} / {b} Kämpfe'))
+        .replace('{a}', String(Number(sum.matchesCompleted || 0)))
+        .replace('{b}', String(Number(sum.matchesTotal || 0)));
+      const badgeAria = TP('tourn.badge_pending', pendCnt);
+      if (subBadge) subBadge.setAttribute('aria-label', badgeAria);
+      if (tabBadge) tabBadge.setAttribute('aria-label', badgeAria);
 
       renderTournamentSelectors();
       renderTournamentLiveCard();
@@ -391,7 +414,7 @@
       document.getElementById('tourn-pause-back-btn').addEventListener('click', () => updateMatchResult(activeMatch.id, { action: 'undo' }));
       document.getElementById('tourn-save-result-btn').addEventListener('click', async () => {
         if (!tournLiveDraft.winnerId) {
-          showStatus('Bitte erst Sieger (Rot/Blau) oder Unentschieden antippen.', 'error');
+          showStatus(TT('tourn.msg_no_winner', 'Bitte erst Sieger (Rot/Blau) oder Unentschieden antippen.'), 'error');
           return;
         }
         const isDraw = tournLiveDraft.winnerId === 'draw';
@@ -488,19 +511,19 @@
             <div style="min-width:0;flex:1 1 240px;">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <strong>${esc(e.name)}</strong>
-                <span class="pill pill-red">Neue Anfrage</span>
+                <span class="pill pill-red">${esc(TT('tourn.pill_new_request', 'Neue Anfrage'))}</span>
                 <span class="pill pill-gold">${esc(fmtDiscLabel(e.discipline))}</span>
               </div>
               <div class="small muted" style="margin-top:2px;">
                 ${esc(e.club)}${e.age_group ? ` · ${esc(e.age_group)}` : ''}${e.weight_category ? ` · ${esc(e.weight_category)}` : ''} · ${e.experience_level === 'advanced' ? esc(TT('tourn.exp_advanced', 'Fortgeschritten')) : esc(TT('tourn.exp_beginner', 'Anfänger'))}
-                ${e.guest_contact ? ` · Kontakt: <strong>${esc(e.guest_contact)}</strong>` : ''}
-                ${isMma ? ` · Kopfschutz: ${e.has_headgear ? 'Ja' : 'Nein'}, Schienbein: ${e.has_shinguards ? 'Ja' : 'Nein'}` : ''}
-                ${e.notes ? ` · Notiz: ${esc(e.notes)}` : ''}
+                ${e.guest_contact ? ` · ${esc(TT('tourn.contact', 'Kontakt'))}: <strong>${esc(e.guest_contact)}</strong>` : ''}
+                ${isMma ? ` · ${esc(TT('tourn.headgear', 'Kopfschutz'))}: ${e.has_headgear ? esc(TT('tourn.yes', 'Ja')) : esc(TT('tourn.no', 'Nein'))}, ${esc(TT('tourn.shinguards', 'Schienbein'))}: ${e.has_shinguards ? esc(TT('tourn.yes', 'Ja')) : esc(TT('tourn.no', 'Nein'))}` : ''}
+                ${e.notes ? ` · ${esc(TT('tourn.notes', 'Notiz'))}: ${esc(e.notes)}` : ''}
               </div>
             </div>
             <div class="att-controls">
-              <button type="button" class="btn btn-gold btn-sm" data-tp-approve="${esc(e.id)}">✓ Annehmen</button>
-              <button type="button" class="att-status-btn is-reject" data-tp-deny="${esc(e.id)}" aria-label="${esc(e.name)} ablehnen">✕ Ablehnen</button>
+              <button type="button" class="btn btn-gold btn-sm" data-tp-approve="${esc(e.id)}">${esc(TT('tourn.approve', '✓ Annehmen'))}</button>
+              <button type="button" class="att-status-btn is-reject" data-tp-deny="${esc(e.id)}" aria-label="${esc(e.name)} ${esc(TT('tourn.deny', '✕ Ablehnen'))}">${esc(TT('tourn.deny', '✕ Ablehnen'))}</button>
             </div>
           </div>
         `;
@@ -528,7 +551,7 @@
         return true;
       });
       if (!rows.length) {
-        listEl.innerHTML = '<p class="small muted">Keine Teilnehmer passend gefunden.</p>';
+        listEl.innerHTML = `<p class="small muted">${esc(TT('tourn.empty_entries', 'Keine Teilnehmer passend gefunden.'))}</p>`;
         return;
       }
 
@@ -713,21 +736,21 @@
         showStatus(d.error || 'Speichern fehlgeschlagen.', 'error');
         return;
       }
-      showStatus('Teilnehmer aktualisiert.');
+      showStatus(TT('tourn.msg_updated', 'Teilnehmer aktualisiert.'));
       await loadTournamentBoard();
     }
 
     async function deleteTournamentEntry(regId) {
       const r = await window.TBTAuth.apiFetch(`/api/admin/tournament-registrations/${encodeURIComponent(regId)}`, { method: 'DELETE' });
-      if (!r.ok) { showStatus('Konnte nicht gelöscht werden.', 'error'); return; }
-      showStatus('Teilnehmer entfernt.');
+      if (!r.ok) { showStatus(TT('tourn.msg_delete_fail', 'Konnte nicht gelöscht werden.'), 'error'); return; }
+      showStatus(TT('tourn.msg_deleted', 'Teilnehmer entfernt.'));
       await loadTournamentBoard();
     }
 
     async function deleteTournamentDivision(divId) {
       const r = await window.TBTAuth.apiFetch(`/api/admin/tournament-divisions/${encodeURIComponent(divId)}`, { method: 'DELETE' });
       if (!r.ok) { showStatus('Klasse konnte nicht gelöscht werden.', 'error'); return; }
-      showStatus('Klasse gelöscht.');
+      showStatus(TT('tourn.msg_class_deleted', 'Klasse gelöscht.'));
       await loadTournamentBoard();
     }
 
@@ -780,6 +803,7 @@
 
     document.getElementById('tourn-select').addEventListener('change', (e) => {
       selectedTournamentId = e.target.value;
+      updateSelectedTournamentText();
       loadTournamentBoard();
     });
     document.getElementById('tourn-refresh-btn').addEventListener('click', () => loadTournamentBoard());
@@ -790,7 +814,7 @@
         body: JSON.stringify({ id: selectedTournamentId, status: e.target.value }),
       });
       if (r.ok) {
-        showStatus('Turnierstatus aktualisiert.');
+        showStatus(TT('tourn.msg_status', 'Turnierstatus aktualisiert.'));
         await loadTournamentBoard();
       }
     });
@@ -833,7 +857,7 @@
       selectedTournamentId = d.tournament.id;
       document.getElementById('tourn-new-form').reset();
       document.getElementById('tourn-new-form').style.display = 'none';
-      showStatus('Turnier erstellt.');
+      showStatus(TT('tourn.msg_created', 'Turnier erstellt.'));
       await loadTournamentsAdmin();
     });
     document.getElementById('tourn-gen-all-btn').addEventListener('click', () => generatePoolMatches('generate_all'));
@@ -896,7 +920,7 @@
       if (!r.ok) { showStatus(d.error || 'Teilnehmer konnte nicht eingetragen werden.', 'error'); return; }
       document.getElementById('tourn-entry-form').reset();
       document.getElementById('te-guest-wrap').style.display = 'block';
-      showStatus('Teilnehmer eingetragen.');
+      showStatus(TT('tourn.msg_entry_added', 'Teilnehmer eingetragen.'));
       await loadTournamentBoard();
     });
     document.getElementById('tourn-entry-search').addEventListener('input', () => renderTournamentEntries());
@@ -916,7 +940,7 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { showStatus(d.error || 'Klasse konnte nicht erstellt werden.', 'error'); return; }
       document.getElementById('tourn-div-form').reset();
-      showStatus('Klasse erstellt.');
+      showStatus(TT('tourn.msg_class_created', 'Klasse erstellt.'));
       await loadTournamentBoard();
     });
 

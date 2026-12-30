@@ -3193,3 +3193,94 @@ body.admin-page .session-time-range {
   color: var(--red-text, #b41f1a);
 }
 .tourn-state-notice.is-loading { color: var(--text-muted, #5A5043); }
+
+/* === Tournament header: keep the select inside the card's inner width === */
+.admin-page .tourn-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.admin-page .tourn-head-picker {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-page .tourn-head-selects {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 6px;
+  min-width: 0;
+}
+.admin-page #tourn-select {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-page #tourn-status-select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+}
+.admin-page .tourn-selected-full {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.admin-page .tourn-head-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+
+/* === Tournament sub tabs: wrap instead of clipping, visible keyboard focus === */
+.admin-page .members-view-toggle.tourn-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  inline-size: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+.admin-page .members-view-toggle.tourn-subtabs .members-view-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.admin-page .members-view-toggle.tourn-subtabs .members-view-btn:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid var(--text, #fff);
+  outline-offset: -3px;
+}
+.admin-page .members-view-toggle.tourn-subtabs .admin-tab-badge {
+  flex: 0 0 auto;
+}
