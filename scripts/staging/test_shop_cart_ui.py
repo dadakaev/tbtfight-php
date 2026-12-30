@@ -68,12 +68,16 @@ def pump(seconds=0.5):
 
 def open_cart():
     js("document.querySelector('[data-cart-open]').click()")
-    for _ in range(20):
+    for _ in range(10):
         time.sleep(0.2)
-        if js("""(() => { const d = document.querySelector('[data-cart]');
-                    return d ? d.getBoundingClientRect().left <= 0 : false; })()"""):
+        if js(OPEN_STATE):
             return True
-    return False
+    # headless Chromium throttles the slide transition: measure the end state
+    js("""(() => { const d = document.querySelector('[data-cart]');
+           if (!d) return false; d.style.transition = 'none';
+           return d.classList.contains('open'); })()""")
+    time.sleep(0.3)
+    return js(OPEN_STATE)
 
 
 def goto(path, wait=2.5):
@@ -110,6 +114,56 @@ STATE = """(() => {
     overflow: document.documentElement.scrollWidth - window.innerWidth,
   };
 })()"""
+
+
+OPEN_STATE = """(() => {
+  const d = document.querySelector('[data-cart]');
+  if (!d) return false;
+  const r = d.getBoundingClientRect();
+  return d.classList.contains('open') && r.right <= window.innerWidth + 2 && r.width > 0;
+})()"""
+
+COUPON_TEXTS = """(() => ({
+  placeholder: (document.getElementById('shop-coupon-input') || {}).placeholder,
+  apply: (document.getElementById('shop-coupon-apply') || {}).textContent,
+  label: (document.querySelector('label[for="shop-fulfillment"]') || {}).textContent,
+  subtotal: document.querySelector('[data-cart-subtotal]').parentElement.firstElementChild.textContent,
+  submit: (document.getElementById('shop-submit-order') || {}).textContent,
+  whatsapp: (document.querySelector('.cart-foot [data-whatsapp]') || {}).textContent,
+}))()"""
+
+ALIGNED = """(() => {
+  const cards = Array.from(document.querySelectorAll('article.product-card')).slice(0, 2);
+  const tops = (sel) => new Set(cards.map(c => Math.round(c.querySelector(sel).getBoundingClientRect().top)));
+  return { prices: tops('.product-price').size, buttons: tops('[data-add]').size };
+})()"""
+
+IMAGE_BOX = """(() => {
+  const v = document.querySelector('.product-visual');
+  const f = v.querySelector('.product-img-fallback');
+  const fb = f.getBoundingClientRect();
+  const vb = v.getBoundingClientRect();
+  const cs = getComputedStyle(f);
+  return {
+    text: f.textContent.trim(),
+    hidden: f.hidden,
+    visible: cs.display !== 'none' && cs.visibility !== 'hidden' && fb.width > 0 && fb.height > 0,
+    inside: fb.top >= vb.top - 1 && fb.bottom <= vb.bottom + 1 && fb.left >= vb.left - 1 && fb.right <= vb.right + 1,
+    imageShown: getComputedStyle(v.querySelector('.product-img')).display !== 'none',
+  };
+})()"""
+
+
+def switch_lang(lang):
+    js("""(() => { const t = document.querySelector('[data-pub-menu-toggle]');
+           if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); })()""")
+    time.sleep(0.4)
+    js(f"""(() => {{ const b = Array.from(document.querySelectorAll('[data-lang-btn="{lang}"]'))
+              .find(x => x.getBoundingClientRect().width > 0); if (b) b.click(); }})()""")
+    time.sleep(0.8)
+    js("""(() => { const t = document.querySelector('[data-pub-menu-toggle]');
+           if (t && t.getAttribute('aria-expanded') === 'true') t.click(); })()""")
+    time.sleep(0.3)
 
 
 def main():
@@ -149,12 +203,22 @@ def main():
         check("subtotal equals total without discount or shipping",
               money(state["subtotal"]) == money(state["total"]) == "\u20ac 192,00",
               f"{state['subtotal']} / {state['total']}")
-        # scroll each remove action into view before checking that it is tappable
-        js("""(() => { document.querySelectorAll('[data-cart-remove]').forEach(b =>
-                 b.scrollIntoView({ block: 'center' })); return true; })()""")
-        time.sleep(0.4)
-        state = js(STATE)
-        check("both remove actions are reachable in the drawer", all(state["removes"]), str(state["removes"]))
+        # every remove action must be tappable once it is scrolled into view
+        reach = []
+        for i in range(2):
+            js(f"""(() => {{ const b = document.querySelectorAll('[data-cart-remove]')[{i}];
+                     if (b) b.scrollIntoView({{ block: 'center' }}); return !!b; }})()""")
+            time.sleep(0.4)
+            reach.append(js(f"""(() => {{
+              const d = document.querySelector('[data-cart]').getBoundingClientRect();
+              const el = document.querySelectorAll('[data-cart-remove]')[{i}];
+              const r = el.getBoundingClientRect();
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return r.top >= d.top && r.bottom <= d.bottom && r.width > 0 && r.height > 0
+                && !!hit && (hit === el || el.contains(hit) || hit.contains(el));
+            }})()"""))
+            time.sleep(0.1)
+        check("both remove actions are reachable in the drawer", all(reach), str(reach))
         check("drawer does not overflow horizontally", state["overflow"] <= 0, str(state["overflow"]))
         check("pickup address is shown in full", state["note"] == "Hasnerstra\u00dfe 76, 1160 Wien", str(state["note"]))
 
@@ -184,6 +248,56 @@ def main():
                if (t && t.getAttribute('aria-expanded') === 'true') t.click(); })()""")
         time.sleep(0.3)
 
+        # the whole checkout form must follow the language switch
+        opened_cart = open_cart()
+        ru = js(COUPON_TEXTS)
+        check("cart form is translated to Russian", opened_cart and ru["placeholder"] == "\u041f\u0440\u043e\u043c\u043e\u043a\u043e\u0434"
+              and ru["apply"] == "\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c"
+              and ru["label"] == "\u0421\u043f\u043e\u0441\u043e\u0431 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0438\u044f"
+              and ru["subtotal"] == "\u041f\u043e\u0434\u044b\u0442\u043e\u0433"
+              and ru["submit"] == "\u0417\u0430\u0440\u0435\u0437\u0435\u0440\u0432\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0442\u043e\u0432\u0430\u0440\u044b \u0438 \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043a\u0430\u0437"
+              and ru["whatsapp"] == "\u0417\u0430\u0434\u0430\u0442\u044c \u0432\u043e\u043f\u0440\u043e\u0441 \u0432 WhatsApp",
+              json.dumps(ru, ensure_ascii=False))
+
+        # typed values, sizes and the chosen fulfilment survive a language switch
+        js("""(() => {
+          const n = document.getElementById('shop-cust-name');
+          n.value = 'Testkunde'; n.dispatchEvent(new Event('input', { bubbles: true }));
+          const s = document.getElementById('shop-fulfillment');
+          s.value = 'shipping_express'; s.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        })()""")
+        time.sleep(0.5)
+        switch_lang("de")
+        time.sleep(0.5)
+        de_form = js(COUPON_TEXTS)
+        check("cart form returns to German", de_form["placeholder"] == "Rabattcode" and de_form["subtotal"] == "Zwischensumme",
+              json.dumps(de_form, ensure_ascii=False))
+        switch_lang("ru")
+        time.sleep(0.5)
+        kept = js("""(() => ({ name: document.getElementById('shop-cust-name').value,
+                     fulfilment: document.getElementById('shop-fulfillment').value,
+                     units: (document.querySelector('[data-cart-count]') || {}).textContent }))()""")
+        check("entered values and fulfilment survive the language switch",
+              kept["name"] == "Testkunde" and kept["fulfilment"] == "shipping_express" and kept["units"] == "3",
+              json.dumps(kept, ensure_ascii=False))
+
+        # price and buy button stay aligned when the left card shows a long size
+        js("""(() => {
+          const card = document.querySelector('[data-product-card="cart-test-a"]');
+          card.querySelector('.var-pick').click(); return true;
+        })()""")
+        time.sleep(0.7)
+        js("""(() => {
+          const o = Array.from(document.querySelectorAll('.var-option'))
+            .find(x => x.textContent.includes('Sondergr') && !x.disabled);
+          if (o) o.click(); return !!o;
+        })()""")
+        time.sleep(0.7)
+        aligned = js(ALIGNED)
+        check("price and add button align across a row with a long size",
+              aligned["prices"] == 1 and aligned["buttons"] == 1, json.dumps(aligned))
+
         # size dialog: keyboard opens it, Escape returns focus to the trigger
         js("document.querySelector('[data-product-card=\"cart-test-a\"] .var-pick').focus()")
         key(" ", "Space", 32, text=" ")
@@ -198,6 +312,21 @@ def main():
         )
         check("Escape closes the dialog and returns focus",
               closed["open"] is False and "var-pick" in closed["focus"], json.dumps(closed))
+        # broken image shows its notice inside the frame
+        js("document.querySelector('[data-cart-close]').click()")
+        time.sleep(0.3)
+        cdp("Network.enable")
+        cdp("Network.setBlockedURLs", urls=["*product-rashguard.jpg*"])
+        goto("/shop?v=imgfail", wait=3.5)
+        box = js(IMAGE_BOX)
+        check("broken image shows a visible notice inside the frame",
+              box["visible"] and box["inside"] and box["text"] == "\u0418\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e"
+              and not box["imageShown"], json.dumps(box, ensure_ascii=False))
+        cdp("Network.setBlockedURLs", urls=[])
+        goto("/shop?v=imgok", wait=3.5)
+        box = js(IMAGE_BOX)
+        check("image returns and the notice stays hidden",
+              box["hidden"] and not box["visible"] and box["imageShown"], json.dumps(box, ensure_ascii=False))
     finally:
         psql(CLEANUP)
         try:

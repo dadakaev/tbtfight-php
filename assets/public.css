@@ -354,14 +354,23 @@ body.pub-page .product-visual {
   transition: opacity 0.2s ease;
 }
 .pub-shop .product-img.is-loaded { opacity: 1; }
+/* the broken image must not push the notice out of the frame */
+.pub-shop .product-img[hidden] { display: none; }
 .pub-shop .product-img-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 26px 10px 10px;
   font-size: 0.78rem;
   line-height: 1.25;
   text-align: center;
   color: var(--muted, #9a9a9a);
-  padding: 6px;
   overflow-wrap: anywhere;
+  pointer-events: none;
 }
+.pub-shop .product-img-fallback[hidden] { display: none; }
 
 /* --- Shop: kompakter Einstieg, Filter, Karten, Varianten, Warenkorb ---------- */
 .pub-shop .shop-head {
@@ -431,10 +440,10 @@ body.pub-page .product-visual {
 .pub-shop .product-controls { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
 
 .pub-shop .var-pick {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  column-gap: 10px;
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -447,7 +456,7 @@ body.pub-page .product-visual {
   text-align: left;
   cursor: pointer;
 }
-.pub-shop .var-pick__label { min-width: 0; display: grid; gap: 2px; line-height: 1.2; }
+.pub-shop .var-pick__label { grid-column: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.2; }
 .pub-shop .var-pick__size { overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .pub-shop .var-pick__stock {
   font-size: 0.74rem;
@@ -456,7 +465,16 @@ body.pub-page .product-visual {
   overflow-wrap: break-word;
   word-break: normal;
 }
-.pub-shop .var-pick__chev { flex: 0 0 auto; opacity: 0.7; }
+.pub-shop .var-pick__chev {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  padding-bottom: 1px;
+  opacity: 0.7;
+}
 .pub-shop .var-pick:focus-visible { outline: 3px solid var(--text, #fff); outline-offset: 2px; }
 
 .var-modal { position: fixed; inset: 0; z-index: 300; display: none; }
@@ -546,6 +564,22 @@ body.pub-page .product-visual {
 .pub-shop .shop-coupon-row { grid-template-columns: minmax(0, 1fr) auto; }
 .pub-shop .cart-head { min-width: 0; }
 
+/* Align price, size picker and add button across the cards of one grid row,
+   even when a long size wraps into more lines. */
+@supports (grid-template-rows: subgrid) {
+  .pub-shop .product-grid { grid-auto-rows: auto; }
+  .pub-shop .product-card {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 6;
+    gap: 0;
+  }
+  .pub-shop .product-price { margin-top: 0; align-self: end; }
+  .pub-shop .product-card > h3,
+  .pub-shop .product-card > .product-sub,
+  .pub-shop .product-card > .product-desc { align-self: start; }
+}
+
 /* Mobile cart: one continuous scroll column, items before the checkout form. */
 @media (max-width: 768px) {
   .cart-drawer[data-cart] {
@@ -568,3 +602,15 @@ body.pub-page .product-visual {
 }
 
 .pub-shop .shop-fulfillment-note { margin: 6px 0 0; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* long checkout labels wrap inside the button instead of running out of the drawer */
+.cart-foot .btn,
+.cart-foot button.btn {
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.15;
+  height: auto;
+  min-height: 44px;
+  padding: 12px 14px;
+  text-align: center;
+}

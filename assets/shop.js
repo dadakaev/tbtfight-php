@@ -12,11 +12,12 @@ let SHIPPING_OPTIONS = [
     id: 'pickup',
     label: 'Abholung im Club (Hasnerstraße 76, 1160 Wien)',
     short: 'Abholung im Club',
+    shortKey: 'shop.fulfillmentPickup',
     detail: 'Hasnerstraße 76, 1160 Wien',
     priceCents: 0,
   },
-  { id: 'shipping_standard', label: 'Standard-Versand (AT)', priceCents: 1000 },
-  { id: 'shipping_express', label: 'Express-Versand (AT)', priceCents: 1000 },
+  { id: 'shipping_standard', label: 'Standard-Versand (AT)', shortKey: 'shop.fulfillmentStd', priceCents: 1000 },
+  { id: 'shipping_express', label: 'Express-Versand (AT)', shortKey: 'shop.fulfillmentExp', priceCents: 1000 },
 ];
 
 let activeFilter = 'all';
@@ -26,6 +27,8 @@ let selectedFulfillment = 'pickup';
 let lastOrder = null;
 let shopLoaded = false;
 let shopLoadError = false;
+// last status message of the checkout, kept so a language switch can re-render it
+let orderStatus = null;
 // productId -> variantId, so a language switch keeps the chosen size
 const selectedVariants = new Map();
 
@@ -156,7 +159,7 @@ function renderProducts() {
         <span class="product-img-fallback" hidden>${esc(tr('shop.imageError') || 'Bild nicht verfügbar')}</span>
       </div>
       <h3>${esc(p.name)}</h3>
-      ${p.subtitle ? `<p class="product-sub">${esc(p.subtitle)}</p>` : ''}
+      <p class="product-sub">${esc(p.subtitle || '')}</p>
       <p class="product-desc">${esc(p.desc)}</p>
       <div class="product-price" data-price-for="${esc(p.id)}">${fmt(initialPrice)}</div>
       <div class="product-controls">
@@ -469,6 +472,43 @@ function syncFulfillmentNote() {
   note.hidden = !text;
 }
 
+// Display labels come from the dictionary; `label` stays the untouched order text.
+function fulfillmentLabel(o) {
+  return (o.shortKey && tr(o.shortKey)) || o.short || o.label;
+}
+
+function renderFulfillmentOptions() {
+  const sel = document.querySelector('#shop-fulfillment');
+  if (!sel) return;
+  const free = tr('shop.free') || 'Gratis';
+  sel.innerHTML = SHIPPING_OPTIONS.map(
+    (o) =>
+      `<option value="${esc(o.id)}">${esc(fulfillmentLabel(o))}${
+        o.priceCents > 0 ? ` (+${fmt(o.priceCents)})` : ` (${esc(free)})`
+      }</option>`
+  ).join('');
+  sel.value = selectedFulfillment;
+}
+
+// Status text of the checkout, translated through the dictionary and re-rendered
+// when the language changes.
+function setOrderStatus(kind, key, fallback) {
+  orderStatus = { kind, key, fallback };
+  renderOrderStatus();
+}
+
+function renderOrderStatus() {
+  const el = document.getElementById('shop-order-status');
+  if (!el) return;
+  if (!orderStatus) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  el.className = `inline-status is-${orderStatus.kind}`;
+  el.textContent = tr(orderStatus.key) || orderStatus.fallback;
+}
+
 function ensureCheckoutUI() {
   const foot = document.querySelector('.cart-foot');
   if (!foot || foot.dataset.upgraded === '1') return;
@@ -476,41 +516,38 @@ function ensureCheckoutUI() {
   foot.innerHTML = `
     <div id="shop-checkout-box" class="shop-checkout-box">
       <div class="shop-coupon-row">
-        <input type="text" id="shop-coupon-input" placeholder="Rabattcode" autocomplete="off" />
-        <button type="button" class="btn btn-ghost btn-sm" id="shop-coupon-apply">Einlösen</button>
+        <input type="text" id="shop-coupon-input" placeholder="${esc(tr('shop.couponPlaceholder') || 'Rabattcode')}" data-i18n-ph="shop.couponPlaceholder" autocomplete="off" />
+        <button type="button" class="btn btn-ghost btn-sm" id="shop-coupon-apply" data-i18n="shop.couponApply">${esc(tr('shop.couponApply') || 'Einlösen')}</button>
       </div>
       <div id="shop-coupon-msg" class="small" style="display:none;"></div>
-      <label class="small muted" for="shop-fulfillment">Übergabe / Versand</label>
+      <label class="small muted" for="shop-fulfillment" data-i18n="shop.fulfillmentLabel">${esc(tr('shop.fulfillmentLabel') || 'Übergabe / Versand')}</label>
       <select id="shop-fulfillment"></select>
       <p class="shop-fulfillment-note small muted" data-fulfillment-note hidden></p>
-      <input type="text" id="shop-cust-name" placeholder="Dein Name *" autocomplete="name" />
-      <input type="tel" id="shop-cust-phone" placeholder="Telefon / WhatsApp" autocomplete="tel" />
-      <input type="text" id="shop-cust-address" placeholder="Lieferadresse (Straße, PLZ, Ort) *" style="display:none;" />
-      <input type="text" id="shop-cust-notes" placeholder="Notiz (optional)" />
+      <input type="text" id="shop-cust-name" placeholder="${esc(tr('shop.custName') || 'Dein Name *')}" data-i18n-ph="shop.custName" autocomplete="name" />
+      <input type="tel" id="shop-cust-phone" placeholder="${esc(tr('shop.custPhone') || 'Telefon / WhatsApp')}" data-i18n-ph="shop.custPhone" autocomplete="tel" />
+      <input type="text" id="shop-cust-address" placeholder="${esc(tr('shop.custAddress') || 'Lieferadresse (Straße, PLZ, Ort) *')}" data-i18n-ph="shop.custAddress" style="display:none;" />
+      <input type="text" id="shop-cust-notes" placeholder="${esc(tr('shop.custNotes') || 'Notiz (optional)')}" data-i18n-ph="shop.custNotes" />
     </div>
     <div class="shop-totals">
-      <div class="shop-total-line"><span>Zwischensumme</span><span data-cart-subtotal>€ 0,00</span></div>
-      <div class="shop-total-line" id="shop-discount-line" style="display:none;"><span>Rabatt</span><span data-cart-discount>-€ 0,00</span></div>
-      <div class="shop-total-line"><span>Versand</span><span data-cart-shipping>€ 0,00</span></div>
+      <div class="shop-total-line"><span data-i18n="shop.subtotal">${esc(tr('shop.subtotal') || 'Zwischensumme')}</span><span data-cart-subtotal>€ 0,00</span></div>
+      <div class="shop-total-line" id="shop-discount-line" style="display:none;"><span data-i18n="shop.discount">${esc(tr('shop.discount') || 'Rabatt')}</span><span data-cart-discount>-€ 0,00</span></div>
+      <div class="shop-total-line"><span data-i18n="shop.shipping">${esc(tr('shop.shipping') || 'Versand')}</span><span data-cart-shipping>€ 0,00</span></div>
       <div class="cart-total">
-        <span>Gesamt</span>
+        <span data-i18n="shop.total">${esc(tr('shop.total') || 'Gesamt')}</span>
         <strong data-cart-total>€ 0,00</strong>
       </div>
     </div>
     <div id="shop-order-status" class="inline-status" style="display:none;"></div>
     <div id="shop-order-success" class="shop-order-success" style="display:none;"></div>
-    <button type="button" class="btn btn-red full" id="shop-submit-order">Bestellung reservieren &amp; senden</button>
-    <a class="btn btn-ghost full btn-sm" data-whatsapp target="_blank" rel="noopener">Direkt per WhatsApp fragen</a>
-    <button class="btn btn-ghost full btn-sm" type="button" data-cart-clear>${esc(tr('shop.cartClear') || 'Warenkorb leeren')}</button>
+    <button type="button" class="btn btn-red full" id="shop-submit-order" data-i18n="shop.submitOrder">${esc(tr('shop.submitOrder') || 'Bestellung reservieren & senden')}</button>
+    <a class="btn btn-ghost full btn-sm" data-whatsapp target="_blank" rel="noopener" data-i18n="shop.askWhatsApp">${esc(tr('shop.askWhatsApp') || 'Direkt per WhatsApp fragen')}</a>
+    <button class="btn btn-ghost full btn-sm" type="button" data-cart-clear data-i18n="shop.cartClear">${esc(tr('shop.cartClear') || 'Warenkorb leeren')}</button>
   `;
+  if (window.TBTI18n && typeof window.TBTI18n.applyDOM === 'function') window.TBTI18n.applyDOM();
 
   const fulSel = foot.querySelector('#shop-fulfillment');
   if (fulSel) {
-    fulSel.innerHTML = SHIPPING_OPTIONS.map(
-      (o) =>
-        `<option value="${esc(o.id)}">${esc(o.short || o.label)}${o.priceCents > 0 ? ` (+${fmt(o.priceCents)})` : ' (Gratis)'}</option>`
-    ).join('');
-    fulSel.value = selectedFulfillment;
+    renderFulfillmentOptions();
     syncFulfillmentNote();
     fulSel.addEventListener('change', () => {
       selectedFulfillment = fulSel.value;
@@ -544,14 +581,16 @@ function ensureCheckoutUI() {
         if (msg) {
           msg.style.display = 'block';
           msg.style.color = '#e05252';
-          msg.textContent = data.error || 'Code ungültig.';
+          msg.textContent = data.error || tr('shop.couponInvalid') || 'Code ungültig.';
         }
       } else {
         appliedCoupon = { code: data.code, discountCents: Number(data.discountCents) || 0 };
         if (msg) {
           msg.style.display = 'block';
           msg.style.color = '#3cb371';
-          msg.textContent = `Code ${data.code} aktiviert (-${fmt(data.discountCents)})`;
+          msg.textContent =
+            tr('shop.couponActive', { code: data.code, amount: fmt(data.discountCents) }) ||
+            `Code ${data.code} aktiviert (-${fmt(data.discountCents)})`;
         }
       }
       renderCart();
@@ -576,27 +615,20 @@ async function submitOrder() {
   const notes = (document.getElementById('shop-cust-notes')?.value || '').trim();
 
   if (!customerName) {
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.className = 'inline-status is-error';
-      statusEl.textContent = 'Bitte gib deinen Namen an.';
-    }
+    setOrderStatus('error', 'shop.nameRequired', 'Bitte gib deinen Namen an.');
     return;
   }
   if (selectedFulfillment !== 'pickup' && !shippingAddress) {
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.className = 'inline-status is-error';
-      statusEl.textContent = 'Bitte gib eine Lieferadresse an.';
-    }
+    setOrderStatus('error', 'shop.addressRequired', 'Bitte gib eine Lieferadresse an.');
     return;
   }
 
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Speichere Bestellung...';
+    submitBtn.textContent = tr('shop.savingOrder') || 'Speichere Bestellung...';
   }
-  if (statusEl) statusEl.style.display = 'none';
+  orderStatus = null;
+  renderOrderStatus();
 
   try {
     const res = await fetch('/api/shop/orders', {
@@ -619,11 +651,7 @@ async function submitOrder() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (statusEl) {
-        statusEl.style.display = 'block';
-        statusEl.className = 'inline-status is-error';
-        statusEl.textContent = data.error || 'Bestellung konnte nicht gespeichert werden.';
-      }
+      setOrderStatus('error', 'shop.orderError', data.error || 'Bestellung konnte nicht gespeichert werden.');
       return;
     }
 
@@ -636,22 +664,18 @@ async function submitOrder() {
     if (successEl && lastOrder) {
       successEl.style.display = 'block';
       successEl.innerHTML = `
-        <strong>Bestellung ${esc(lastOrder.orderNumber)} reserviert!</strong>
-        <p class="small" style="margin:6px 0 10px;">Gesamt: ${fmt(lastOrder.totalCents)}. Bitte bestätige sie kurz per WhatsApp:</p>
-        <a class="btn btn-red full btn-sm" href="${esc(lastOrder.whatsappUrl)}" target="_blank" rel="noopener">Jetzt per WhatsApp bestätigen</a>
+        <strong>${esc(tr('shop.orderReserved', { number: lastOrder.orderNumber }) || `Bestellung ${lastOrder.orderNumber} reserviert!`)}</strong>
+        <p class="small" style="margin:6px 0 10px;">${esc(tr('shop.orderConfirmText', { total: fmt(lastOrder.totalCents) }) || `Gesamt: ${fmt(lastOrder.totalCents)}.`)}</p>
+        <a class="btn btn-red full btn-sm" href="${esc(lastOrder.whatsappUrl)}" target="_blank" rel="noopener">${esc(tr('shop.orderConfirmNow') || 'Jetzt per WhatsApp bestätigen')}</a>
       `;
     }
-    showToast(`Bestellung ${lastOrder.orderNumber} gespeichert.`);
+    showToast(tr('shop.orderSaved', { number: lastOrder.orderNumber }) || `Bestellung ${lastOrder.orderNumber} gespeichert.`);
   } catch {
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.className = 'inline-status is-error';
-      statusEl.textContent = 'Netzwerkfehler beim Speichern der Bestellung.';
-    }
+    setOrderStatus('error', 'shop.orderNetworkError', 'Netzwerkfehler beim Speichern der Bestellung.');
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Bestellung reservieren & senden';
+      submitBtn.textContent = tr('shop.submitOrder') || 'Bestellung reservieren & senden';
     }
   }
 }
@@ -894,6 +918,9 @@ if (window.TBTI18n) {
     renderFilterBar();
     renderProducts();
     renderCart();
+    renderFulfillmentOptions();
+    syncFulfillmentNote();
+    renderOrderStatus();
   });
 }
 
