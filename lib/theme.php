@@ -402,6 +402,7 @@ function tbt_build_theme_style_tag(array $theme): string
   --red: {$accent};
   --red-hover: {$accentHover};
   --red-text: {$redTextSignal};
+  --on-accent: {$accentText};
   --gold: {$goldSignal};
   --gold-light: {$goldSignal};
 }

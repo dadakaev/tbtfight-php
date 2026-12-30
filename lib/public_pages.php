@@ -324,6 +324,14 @@ function tbt_public_today_html(?DateTimeImmutable $now = null, ?array $state = n
         $shown = array_slice($coming, 0, 3);
         $withDate = true;
     }
+    // The heading already names one day; repeat the date only inside rows of a different day.
+    if ($withDate) {
+        $shownDays = array_values(array_unique(array_map(
+            static fn (array $s): string => $s['starts']->format('Y-m-d'),
+            $shown
+        )));
+        $withDate = count($shownDays) > 1;
+    }
 
     // One identical location for every listed session is stated once below the list.
     $places = array_values(array_unique(array_map(static fn (array $s): string => $s['place'], $shown)));
