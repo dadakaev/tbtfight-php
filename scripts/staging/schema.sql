@@ -179,27 +179,165 @@ CREATE TABLE IF NOT EXISTS public.tournament_matches (
   status text NOT NULL DEFAULT 'scheduled'
 );
 
+-- Shop tables mirror the column names the public shop queries and the admin writes expect
+-- (verified against the published PostgREST response: shop_categories.gym_id/is_active/
+-- sort_order, shop_products.gym_id/status/category_slug/sort_order/created_at,
+-- shop_variants.is_active/size_label/stock_qty). Column types and defaults are inferred from
+-- the application code; only the names are proven by the live endpoint.
+
 CREATE TABLE IF NOT EXISTS public.shop_categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  gym_id uuid,
   name text NOT NULL,
-  slug text UNIQUE NOT NULL
+  slug text UNIQUE NOT NULL,
+  sort_order int NOT NULL DEFAULT 10,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS public.shop_products (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  category_id uuid REFERENCES public.shop_categories(id) ON DELETE SET NULL,
-  name text NOT NULL,
+  gym_id uuid,
+  category_slug text NOT NULL DEFAULT 'gear',
   slug text UNIQUE NOT NULL,
+  code text NOT NULL DEFAULT '',
+  name text NOT NULL,
+  subtitle text NOT NULL DEFAULT '',
+  description text NOT NULL DEFAULT '',
   price_cents int NOT NULL DEFAULT 0,
-  active boolean NOT NULL DEFAULT true
+  currency text NOT NULL DEFAULT 'EUR',
+  image_url text NOT NULL DEFAULT '',
+  images jsonb NOT NULL DEFAULT '[]'::jsonb,
+  badge text NOT NULL DEFAULT '',
+  badge_type text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'draft',
+  sort_order int NOT NULL DEFAULT 0,
+  view_count int NOT NULL DEFAULT 0,
+  supplier_name text NOT NULL DEFAULT '',
+  source_url text NOT NULL DEFAULT '',
+  external_id text NOT NULL DEFAULT '',
+  cost_usd numeric,
+  sample_cost_usd numeric,
+  margin_percent numeric,
+  usd_to_eur numeric,
+  rounding_rule text NOT NULL DEFAULT '',
+  calculated_price_cents int,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS public.shop_variants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   product_id uuid REFERENCES public.shop_products(id) ON DELETE CASCADE,
-  size text NOT NULL,
-  stock int NOT NULL DEFAULT 0
+  size_label text NOT NULL DEFAULT '',
+  sku text NOT NULL DEFAULT '',
+  price_cents int,
+  stock_qty int NOT NULL DEFAULT 0,
+  reserved_qty int NOT NULL DEFAULT 0,
+  manage_inventory boolean NOT NULL DEFAULT true,
+  allow_backorder boolean NOT NULL DEFAULT false,
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order int NOT NULL DEFAULT 0,
+  cost_usd numeric,
+  margin_percent numeric,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- An existing staging database keeps its tables; add every column the shop queries
+-- rely on if it is still missing.
+ALTER TABLE public.shop_categories ADD COLUMN IF NOT EXISTS gym_id uuid;
+ALTER TABLE public.shop_categories ADD COLUMN IF NOT EXISTS sort_order int NOT NULL DEFAULT 10;
+ALTER TABLE public.shop_categories ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true;
+ALTER TABLE public.shop_categories ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS gym_id uuid;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS category_slug text NOT NULL DEFAULT 'gear';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS code text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS subtitle text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'EUR';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS image_url text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS images jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS badge text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS badge_type text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'draft';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS sort_order int NOT NULL DEFAULT 0;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS view_count int NOT NULL DEFAULT 0;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS supplier_name text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS source_url text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS external_id text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS cost_usd numeric;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS sample_cost_usd numeric;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS margin_percent numeric;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS usd_to_eur numeric;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS rounding_rule text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS calculated_price_cents int;
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS size_label text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS sku text NOT NULL DEFAULT '';
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS price_cents int;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS stock_qty int NOT NULL DEFAULT 0;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS reserved_qty int NOT NULL DEFAULT 0;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS manage_inventory boolean NOT NULL DEFAULT true;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS allow_backorder boolean NOT NULL DEFAULT false;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS sort_order int NOT NULL DEFAULT 0;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS cost_usd numeric;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS margin_percent numeric;
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+-- Upgrade path for an existing staging database that still carries the legacy columns
+-- (shop_products.category_id/active, shop_variants.size/stock, shop_categories.active).
+-- Values are carried over before the legacy columns are dropped, so no data is lost.
+DO $shop_upgrade$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'shop_categories' AND column_name = 'active') THEN
+    ALTER TABLE public.shop_categories ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true;
+    EXECUTE 'UPDATE public.shop_categories SET is_active = active';
+    ALTER TABLE public.shop_categories DROP COLUMN active;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'shop_products' AND column_name = 'active') THEN
+    ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'draft';
+    EXECUTE 'UPDATE public.shop_products SET status = CASE WHEN active THEN ''published'' ELSE ''draft'' END';
+    ALTER TABLE public.shop_products DROP COLUMN active;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'shop_products' AND column_name = 'category_id') THEN
+    ALTER TABLE public.shop_products ADD COLUMN IF NOT EXISTS category_slug text NOT NULL DEFAULT 'gear';
+    EXECUTE 'UPDATE public.shop_products p SET category_slug = c.slug FROM public.shop_categories c WHERE p.category_id = c.id';
+    ALTER TABLE public.shop_products DROP COLUMN category_id;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'shop_variants' AND column_name = 'size') THEN
+    ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS size_label text NOT NULL DEFAULT '';
+    EXECUTE 'UPDATE public.shop_variants SET size_label = size';
+    ALTER TABLE public.shop_variants DROP COLUMN size;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'shop_variants' AND column_name = 'stock') THEN
+    ALTER TABLE public.shop_variants ADD COLUMN IF NOT EXISTS stock_qty int NOT NULL DEFAULT 0;
+    EXECUTE 'UPDATE public.shop_variants SET stock_qty = stock';
+    ALTER TABLE public.shop_variants DROP COLUMN stock;
+  END IF;
+END
+$shop_upgrade$;
+
+-- Rows created before the shop contract existed carry no gym_id. Assign the single gym
+-- when the database has exactly one (the staging setup), never a guess among several.
+UPDATE public.shop_categories SET gym_id = (SELECT id FROM public.gyms)
+ WHERE gym_id IS NULL AND (SELECT count(*) FROM public.gyms) = 1;
+UPDATE public.shop_products SET gym_id = (SELECT id FROM public.gyms)
+ WHERE gym_id IS NULL AND (SELECT count(*) FROM public.gyms) = 1;
 
 CREATE TABLE IF NOT EXISTS public.shop_coupons (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

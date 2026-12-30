@@ -369,6 +369,14 @@ check("Public schedule query runs on the published schema (name/gym_id absent)",
       p5.returncode == 0 and "3 passed, 0 failed" in p5.stdout,
       (p5.stdout.strip().splitlines() or [""])[-1] or p5.stderr.strip()[:80])
 
+# 13. Isolated shop contract: real catalogue path against fresh and upgraded shop tables
+_shop = _os.environ.get("TBT_REPO_DIR", "/opt/tbtfight/php") + "/scripts/staging/test_shop_contract.sh"
+p8 = subprocess.run(["bash", _shop],
+                    capture_output=True, text=True, timeout=400)
+check("Public shop path works on the staging shop contract (fresh and upgraded)",
+      p8.returncode == 0 and "8 passed, 0 failed" in p8.stdout,
+      (p8.stdout.strip().splitlines() or [""])[-1] or p8.stderr.strip()[:80])
+
 print(f"\nSTAGING E2E SUMMARY: {passed} passed, {failed} failed")
 sys.exit(0 if failed == 0 else 1)
 PY
