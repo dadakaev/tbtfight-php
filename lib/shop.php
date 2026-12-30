@@ -141,6 +141,55 @@ function tbt_shop_clean_text($value, int $maxLength): ?string
 }
 
 /**
+ * Does the connected database carry the column? A missing translation column
+ * must not break the German-only shop, so the admin routes ask first.
+ */
+function tbt_shop_column_exists(string $table, string $column): bool
+{
+    static $cache = [];
+    $key = $table . '.' . $column;
+    if (isset($cache[$key])) {
+        return $cache[$key];
+    }
+    $res = SupabaseClient::request('GET', '/rest/v1/' . $table . '?select=' . rawurlencode($column) . '&limit=1');
+    $cache[$key] = (bool) $res['ok'];
+    return $cache[$key];
+}
+
+/**
+ * True when both catalogue tables carry their Russian columns.
+ */
+function tbt_shop_translations_supported(): bool
+{
+    return tbt_shop_column_exists('shop_products', 'name_ru')
+        && tbt_shop_column_exists('shop_categories', 'name_ru');
+}
+
+/**
+ * Classify the RU keys of a request body.
+ *
+ * @param array<string, mixed> $body
+ * @param array<int, string>   $fields
+ * @return string "none" (no RU key), "empty" (only blank values) or "text"
+ */
+function tbt_shop_ru_payload_state(array $body, array $fields): string
+{
+    $state = 'none';
+    foreach ($fields as $field) {
+        if (!array_key_exists($field, $body)) {
+            continue;
+        }
+        if ($state === 'none') {
+            $state = 'empty';
+        }
+        if (trim((string) ($body[$field] ?? '')) !== '') {
+            return 'text';
+        }
+    }
+    return $state;
+}
+
+/**
  * Load categories, products and variants for the TBT gym.
  *
  * @return array{categories: array<int, array<string, mixed>>, products: array<int, array<string, mixed>>, variantsByProduct: array<string, array<int, array<string, mixed>>>}

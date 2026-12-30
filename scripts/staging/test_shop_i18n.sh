@@ -214,6 +214,33 @@ VALUES ('b2000000-0000-4000-8000-000000000001', '{GYM2}', 'tbt-ru-test', '{PROD_
     check("a foreign club product is not part of this club's catalogue",
           all(x.get("dbId") != "b2000000-0000-4000-8000-000000000001" for x in data.get("products", [])))
 
+    # 10b. Product deletion keeps the owner reservation: staff with shop.manage
+    #      but without the owner role must not delete, the owner may.
+    tok_trainer = login("trainer@tbt-staging.invalid", accts["STG_TRAINER_PASSWORD"])
+    code_tr, _ = admin(tok_trainer, "/api/admin/shop/products/b2000000-0000-4000-8000-000000000001", "DELETE")
+    exists = subprocess.run(
+        ["docker", "exec", "tbt-stg-db", "psql", "-U", "postgres", "-d", "postgres", "-tAc",
+         "select count(*) from shop_products where id = 'b2000000-0000-4000-8000-000000000001'"],
+        capture_output=True, text=True).stdout.strip()
+    check("a trainer with shop.manage but no owner role cannot delete a product",
+          code_tr == 403 and exists == "1", f"HTTP {code_tr}, rows={exists}")
+
+    code_del, _ = admin(tok_owner, "/api/admin/shop/products/b2000000-0000-4000-8000-000000000001", "DELETE")
+    exists = subprocess.run(
+        ["docker", "exec", "tbt-stg-db", "psql", "-U", "postgres", "-d", "postgres", "-tAc",
+         "select count(*) from shop_products where id = 'b2000000-0000-4000-8000-000000000001'"],
+        capture_output=True, text=True).stdout.strip()
+    check("the owner still cannot delete a product of another club",
+          exists == "1", f"HTTP {code_del}, rows={exists}")
+
+    # 10c. The public payload stays free of internal purchase data
+    internal_keys = {"cost_usd", "sample_cost_usd", "margin_percent", "usd_to_eur", "rounding_rule",
+                     "calculated_price_cents", "supplier_name", "source_url", "external_id"}
+    public_blob = json.dumps(data2, ensure_ascii=False)
+    check("the public catalogue exposes no internal purchase fields",
+          all(('"' + k + '"') not in public_blob for k in internal_keys),
+          ", ".join(k for k in internal_keys if ('"' + k + '"') in public_blob) or "none")
+
     # 11. Category translations can be edited and cleared
     cid = cat_row.get("id", "")
     code, upd = admin(tok_owner, f"/api/admin/shop/categories/{cid}", "PATCH", {"name_ru": "Аксессуары и экипировка"})

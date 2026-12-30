@@ -567,6 +567,9 @@ def main():
         js("document.querySelector('[data-cart-close]').click()")
         time.sleep(0.3)
         cdp("Network.enable")
+        # the profile keeps images in cache across runs; without this the blocked
+        # request is served from memory and the failure case never occurs
+        cdp("Network.clearBrowserCache")
         cdp("Network.setBlockedURLs", urls=["*product-rashguard.jpg*"])
         goto("/shop?v=imgfail", wait=3.5)
         box = js(IMAGE_BOX)

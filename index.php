@@ -4585,6 +4585,7 @@ function handle_api(string $method, string $pathname): never
             'products' => $productsOut,
             'orders' => $orders,
             'coupons' => $coupons,
+            'features' => ['catalogTranslations' => tbt_shop_translations_supported()],
             'summary' => [
                 'total_views' => $totalViews,
                 'tracked_products' => $trackedProducts,
@@ -4660,12 +4661,19 @@ function handle_api(string $method, string $pathname): never
             $status = 'draft';
         }
         // Optional Russian counterparts of the editorial texts (German stays the source).
+        // Without the translation columns the German admin work keeps working, while an
+        // explicit translation request is refused instead of being silently dropped.
         $ruFields = [
             'name_ru' => [160, 'Russischer Name'],
             'subtitle_ru' => [200, 'Russischer Untertitel'],
             'description_ru' => [2000, 'Russische Beschreibung'],
             'badge_ru' => [40, 'Russisches Badge'],
         ];
+        $ruRequested = tbt_shop_ru_payload_state($body, array_keys($ruFields));
+        $translations = tbt_shop_translations_supported();
+        if ($ruRequested === 'text' && !$translations) {
+            send_json(409, ['error' => 'Russische Übersetzungen sind in dieser Datenbank nicht verfügbar (Migration fehlt). Das Produkt wurde nicht gespeichert.']);
+        }
         $ruValues = [];
         foreach ($ruFields as $field => [$maxLen, $label]) {
             $clean = tbt_shop_clean_text($body[$field] ?? '', $maxLen);
@@ -4674,6 +4682,7 @@ function handle_api(string $method, string $pathname): never
             }
             $ruValues[$field] = $clean;
         }
+        $ruValues = $translations ? $ruValues : null;
         $images = is_array($body['images'] ?? null) ? array_values(array_filter(array_map('trim', $body['images']))) : [];
         $imageUrl = trim((string) ($body['image_url'] ?? ''));
         if ($imageUrl !== '' && !in_array($imageUrl, $images, true)) {
@@ -4708,11 +4717,7 @@ function handle_api(string $method, string $pathname): never
             'usd_to_eur' => $usdToEur,
             'rounding_rule' => $rounding,
             'calculated_price_cents' => $calcCents,
-            'name_ru' => $ruValues['name_ru'],
-            'subtitle_ru' => $ruValues['subtitle_ru'],
-            'description_ru' => $ruValues['description_ru'],
-            'badge_ru' => $ruValues['badge_ru'],
-        ], ['Prefer' => 'return=representation']);
+        ] + ($ruValues ?? []), ['Prefer' => 'return=representation']);
 
         if (!$res['ok'] || !is_array($res['data']) || empty($res['data'][0])) {
             send_json(500, ['error' => 'Produkt konnte nicht angelegt werden (Slug evtl. schon vergeben).']);
@@ -4754,7 +4759,15 @@ function handle_api(string $method, string $pathname): never
         $body = read_json_body();
         $patch = ['updated_at' => gmdate('c')];
         $ruFieldLimits = ['name_ru' => [160, 'Russischer Name'], 'subtitle_ru' => [200, 'Russischer Untertitel'], 'description_ru' => [2000, 'Russische Beschreibung'], 'badge_ru' => [40, 'Russisches Badge']];
+        $ruRequested = tbt_shop_ru_payload_state($body, array_keys($ruFieldLimits));
+        $translations = tbt_shop_translations_supported();
+        if ($ruRequested === 'text' && !$translations) {
+            send_json(409, ['error' => 'Russische Übersetzungen sind in dieser Datenbank nicht verfügbar (Migration fehlt). Die Änderung wurde nicht gespeichert.']);
+        }
         foreach ($ruFieldLimits as $ruField => [$ruMax, $ruLabel]) {
+            if (!$translations) {
+                continue; // blank RU fields from an old form must not break the German update
+            }
             if (!array_key_exists($ruField, $body)) {
                 continue; // absent keeps the stored translation
             }
@@ -4918,14 +4931,17 @@ function handle_api(string $method, string $pathname): never
         if ($nameRu === null) {
             send_json(400, ['error' => 'Russischer Kategoriename ist zu lang (max. 120 Zeichen).']);
         }
+        $translations = tbt_shop_translations_supported();
+        if (tbt_shop_ru_payload_state($body, ['name_ru']) === 'text' && !$translations) {
+            send_json(409, ['error' => 'Russische Übersetzungen sind in dieser Datenbank nicht verfügbar (Migration fehlt). Die Kategorie wurde nicht gespeichert.']);
+        }
         $res = SupabaseClient::request('POST', '/rest/v1/shop_categories', [
             'gym_id' => $gymId,
             'slug' => $slug,
             'name' => $name,
-            'name_ru' => $nameRu,
             'sort_order' => (int) ($body['sort_order'] ?? 10),
             'is_active' => true,
-        ], ['Prefer' => 'return=representation']);
+        ] + ($translations ? ['name_ru' => (string) $nameRu] : []), ['Prefer' => 'return=representation']);
         if (!$res['ok'] || empty($res['data'][0])) {
             send_json(500, ['error' => 'Kategorie konnte nicht erstellt werden.']);
         }
@@ -4948,7 +4964,11 @@ function handle_api(string $method, string $pathname): never
             }
             $patch['name'] = $cleanName;
         }
-        if (array_key_exists('name_ru', $body)) {
+        $translations = tbt_shop_translations_supported();
+        if (tbt_shop_ru_payload_state($body, ['name_ru']) === 'text' && !$translations) {
+            send_json(409, ['error' => 'Russische Übersetzungen sind in dieser Datenbank nicht verfügbar (Migration fehlt). Die Änderung wurde nicht gespeichert.']);
+        }
+        if (array_key_exists('name_ru', $body) && $translations) {
             $cleanRu = tbt_shop_clean_text($body['name_ru'] ?? '', 120);
             if ($cleanRu === null) {
                 send_json(400, ['error' => 'Russischer Kategoriename ist zu lang (max. 120 Zeichen).']);

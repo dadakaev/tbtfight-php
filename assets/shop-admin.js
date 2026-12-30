@@ -2,6 +2,7 @@
   let state = {
     loaded: false,
     subtab: 'products',
+    ruSupported: true,
     categories: [],
     products: [],
     orders: [],
@@ -69,6 +70,7 @@
       state.products = data.products || [];
       state.orders = data.orders || [];
       state.coupons = data.coupons || [];
+      state.ruSupported = !(data.features && data.features.catalogTranslations === false);
       state.summary = data.summary || {};
       const badge = document.getElementById('tab-badge-shop-open');
       if (badge) {
@@ -151,6 +153,11 @@
             <option value="gold"${editing?.badge_type === 'gold' ? ' selected' : ''}>Gold</option>
           </select></div>
           <div style="grid-column:1/-1;"><label class="small muted">Beschreibung</label><textarea id="sp-desc" rows="2" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">${esc(editing?.description || '')}</textarea></div>
+          ${!state.ruSupported ? `
+          <div style="grid-column:1/-1;padding-top:10px;border-top:1px solid var(--border);">
+            <strong class="small" style="color:var(--gold,#c9a24b);">${esc(at('shop.ru_section', 'Russische Fassung (optional)'))}</strong>
+            <p class="small muted" style="margin:4px 0 0;">${esc(at('shop.ru_unavailable', 'Russische Texte sind in dieser Datenbank noch nicht verfügbar. Die deutsche Pflege funktioniert weiter.'))}</p>
+          </div>` : `
           <div style="grid-column:1/-1;padding-top:10px;border-top:1px solid var(--border);">
             <strong class="small" style="color:var(--gold,#c9a24b);">${esc(at('shop.ru_section', 'Russische Fassung (optional)'))}</strong>
             <p class="small muted" style="margin:4px 0 0;">${esc(at('shop.ru_hint', 'Leer = im Shop erscheint der deutsche Text.'))}</p>
@@ -158,7 +165,7 @@
           <div><label class="small muted" for="sp-name-ru">${esc(at('shop.ru_name', 'Name (RU)'))}</label><input id="sp-name-ru" maxlength="160" value="${esc(editing?.name_ru || '')}" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" /></div>
           <div><label class="small muted" for="sp-subtitle-ru">${esc(at('shop.ru_subtitle', 'Untertitel (RU)'))}</label><input id="sp-subtitle-ru" maxlength="200" value="${esc(editing?.subtitle_ru || '')}" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" /></div>
           <div><label class="small muted" for="sp-badge-ru">${esc(at('shop.ru_badge', 'Badge (RU)'))}</label><input id="sp-badge-ru" maxlength="40" value="${esc(editing?.badge_ru || '')}" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" /></div>
-          <div style="grid-column:1/-1;"><label class="small muted" for="sp-desc-ru">${esc(at('shop.ru_desc', 'Beschreibung (RU)'))}</label><textarea id="sp-desc-ru" rows="2" maxlength="2000" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">${esc(editing?.description_ru || '')}</textarea></div>
+          <div style="grid-column:1/-1;"><label class="small muted" for="sp-desc-ru">${esc(at('shop.ru_desc', 'Beschreibung (RU)'))}</label><textarea id="sp-desc-ru" rows="2" maxlength="2000" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);">${esc(editing?.description_ru || '')}</textarea></div>`}
           <div><label class="small muted">Bild-URL</label><input id="sp-image" value="${esc(editing?.image_url || '')}" placeholder="assets/images/..." style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" /></div>
           <div><label class="small muted">oder Bild hochladen</label><input id="sp-upload" type="file" accept="image/*" style="width:100%;margin-top:4px;" /></div>
           ${!editing ? `
@@ -313,8 +320,8 @@
       <div data-cat-row="${esc(c.id)}" style="display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--border);">
         <label class="small muted" for="cat-de-${esc(c.id)}">${esc(at('shop.cat_name', 'Kategoriename *'))}</label>
         <input id="cat-de-${esc(c.id)}" data-cat-name maxlength="120" value="${esc(c.name)}" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
-        <label class="small muted" for="cat-ru-${esc(c.id)}">${esc(at('shop.ru_name', 'Name (RU)'))}</label>
-        <input id="cat-ru-${esc(c.id)}" data-cat-ru maxlength="120" value="${esc(c.name_ru || '')}" placeholder="${esc(at('shop.ru_hint', 'Leer = im Shop erscheint der deutsche Text.'))}" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />
+        ${state.ruSupported ? `<label class="small muted" for="cat-ru-${esc(c.id)}">${esc(at('shop.ru_name', 'Name (RU)'))}</label>
+        <input id="cat-ru-${esc(c.id)}" data-cat-ru maxlength="120" value="${esc(c.name_ru || '')}" placeholder="${esc(at('shop.ru_hint', 'Leer = im Shop erscheint der deutsche Text.'))}" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" />` : ''}
         <div><button type="button" class="btn btn-ghost btn-sm" data-cat-save="${esc(c.id)}">${esc(at('shop.cat_save', 'Speichern'))}</button></div>
       </div>`)
       .join('');
@@ -338,8 +345,9 @@
         <form id="shop-cat-form" class="admin-form-grid" style="margin-top:8px;">
           <div><label class="small muted" for="cat-name">${esc(at('shop.cat_name', 'Kategoriename *'))}</label>
             <input id="cat-name" required placeholder="z.B. Hoodies, Shorts, Kids" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" /></div>
-          <div><label class="small muted" for="cat-name-ru">${esc(at('shop.ru_name', 'Name (RU)'))}</label>
-            <input id="cat-name-ru" maxlength="120" placeholder="${esc(at('shop.ru_hint', 'Leer = im Shop erscheint der deutsche Text.'))}" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" /></div>
+          ${state.ruSupported ? `<div><label class="small muted" for="cat-name-ru">${esc(at('shop.ru_name', 'Name (RU)'))}</label>
+            <input id="cat-name-ru" maxlength="120" placeholder="${esc(at('shop.ru_hint', 'Leer = im Shop erscheint der deutsche Text.'))}" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);" /></div>`
+            : `<p class="small muted" style="grid-column:1/-1;margin:0;">${esc(at('shop.ru_unavailable', 'Russische Texte sind in dieser Datenbank noch nicht verfügbar. Die deutsche Pflege funktioniert weiter.'))}</p>`}
           <div style="grid-column:1/-1;"><button type="submit" class="btn btn-red">+ Kategorie</button></div>
         </form>
         <div style="margin-top:12px;">${catsHtml || '<p class="muted small">Noch keine Kategorien.</p>'}</div>
@@ -412,18 +420,14 @@
       e.preventDefault();
       const payload = {
         name: document.getElementById('sp-name').value,
-        name_ru: document.getElementById('sp-name-ru').value,
         subtitle: document.getElementById('sp-subtitle').value,
-        subtitle_ru: document.getElementById('sp-subtitle-ru').value,
         category_slug: document.getElementById('sp-cat').value,
         code: document.getElementById('sp-code').value,
         price_cents: Math.round((parseFloat(document.getElementById('sp-price').value) || 0) * 100),
         status: document.getElementById('sp-status').value,
         badge: document.getElementById('sp-badge').value,
-        badge_ru: document.getElementById('sp-badge-ru').value,
         badge_type: document.getElementById('sp-badge-type').value,
         description: document.getElementById('sp-desc').value,
-        description_ru: document.getElementById('sp-desc-ru').value,
         image_url: document.getElementById('sp-image').value,
         supplier_name: document.getElementById('sp-supplier').value,
         source_url: document.getElementById('sp-source-url').value,
@@ -433,6 +437,12 @@
         usd_to_eur: parseFloat(document.getElementById('sp-rate').value) || 0.92,
         rounding_rule: document.getElementById('sp-rounding').value,
       };
+      if (state.ruSupported) {
+        payload.name_ru = document.getElementById('sp-name-ru').value;
+        payload.subtitle_ru = document.getElementById('sp-subtitle-ru').value;
+        payload.badge_ru = document.getElementById('sp-badge-ru').value;
+        payload.description_ru = document.getElementById('sp-desc-ru').value;
+      }
       try {
         if (state.editingProductId) {
           await api(`/api/admin/shop/products/${encodeURIComponent(state.editingProductId)}`, {
@@ -611,10 +621,11 @@
         try {
           await api(`/api/admin/shop/categories/${encodeURIComponent(id)}`, {
             method: 'PATCH',
-            body: JSON.stringify({
-              name: row.querySelector('[data-cat-name]').value,
-              name_ru: row.querySelector('[data-cat-ru]').value,
-            }),
+            body: JSON.stringify(
+              state.ruSupported
+                ? { name: row.querySelector('[data-cat-name]').value, name_ru: row.querySelector('[data-cat-ru]').value }
+                : { name: row.querySelector('[data-cat-name]').value }
+            ),
           });
           setStatus(at('shop.cat_saved', 'Kategorie gespeichert.'));
           await loadOverview();
@@ -629,10 +640,11 @@
       try {
         await api('/api/admin/shop/categories', {
           method: 'POST',
-          body: JSON.stringify({
-            name: document.getElementById('cat-name').value,
-            name_ru: document.getElementById('cat-name-ru').value,
-          }),
+          body: JSON.stringify(
+            state.ruSupported
+              ? { name: document.getElementById('cat-name').value, name_ru: document.getElementById('cat-name-ru').value }
+              : { name: document.getElementById('cat-name').value }
+          ),
         });
         setStatus(at('shop.cat_created', 'Kategorie angelegt.'));
         await loadOverview();
